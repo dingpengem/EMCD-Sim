@@ -256,3 +256,75 @@ def test_mistilt_rejects_nonfinite_or_invalid_offsets(tmp_path, capsys, value):
     assert err.value.code == 2
     assert 'finite signed offset' in capsys.readouterr().err
     assert not (tmp_path / 'new').exists()
+
+
+@pytest.fixture
+def standalone_fe_inputs(tmp_path):
+    import yaml
+
+    inputs = tmp_path / 'inputs'
+    inputs.mkdir()
+    cif = inputs / 'fe.cif'
+    shutil.copyfile(Path(__file__).resolve().parent / 'fixtures' / 'alpha_Fe_bcc_Im-3m.cif', cif)
+    (inputs / 'fe.xmcd').write_text('#ENERGY(eV) RIGHT_POL(RP) LEFT_POL(LP) XMCD XAS\n'
+                                  '680 1 1 0 2\n688.793 2 1 1 3\n701.166 1 3 -2 4\n710 1 1 0 2\n',
+                                  encoding='ascii')
+    doc = dict(
+        structure=cif.name,
+        geometry=dict(zone=[0, 1, 7], target=[2, 0, 0], voltage_kv=300, thickness_nm=3,
+                      beam_cutoff=1.2, potential_cutoff=2.4, exact_bragg=True, tilt_mrad=[1., 0.]),
+        xmcd=dict(path='fe.xmcd', element='Fe', edge='L2,3', selected_ev={'L3': 688.793, 'L2': 701.166},
+                  magnetization_crystal=[0., 1., 7.], handedness='RP_minus_LP_in_declared_axis'),
+        detector=dict(centers=[[.35, .35], [.35, -.35]], radius=.11, halfwidth=.6, grid=9, subpixels=4),
+        solver=dict(propagation='bloch', channeling_model='double', depth=9,
+                    energy_scope='edges', angular_maps=False),
+    )
+    recipe = inputs / 'fe.yaml'
+    recipe.write_text(yaml.safe_dump(doc), encoding='utf-8')
+    return recipe
+
+
+def test_standalone_yaml_uses_no_saved_project_and_preserves_effective_tilt(standalone_fe_inputs, tmp_path,
+                                                                         monkeypatch):
+    recipe = standalone_fe_inputs
+    before = {p.name: p.read_bytes() for p in recipe.parent.iterdir()}
+    assert before.keys() == {'fe.yaml', 'fe.cif', 'fe.xmcd'}
+    cwd = tmp_path / 'unrelated'
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    output = tmp_path / 'fresh-result'
+    actual_load = io.load_project
+    loaded = []
+
+    def validate_new_output_only(path, *args, **kwargs):
+        path = Path(path)
+        assert path.parent == output.parent and path.name.startswith('.r_')
+        loaded.append(path)
+        return actual_load(path, *args, **kwargs)
+
+    monkeypatch.setattr(io, 'load_project', validate_new_output_only)
+    assert main(['run', str(recipe), '--thickness-nm', '20', '--mistilt-x-mrad', '-2.5',
+                 '--mistilt-y-mrad', '15', '--output', str(output)]) == 0
+    assert len(loaded) == 1  # The save transaction validates only its newly emitted files.
+    fresh = actual_load(output)
+    assert fresh['settings'].thickness == fresh['depth_nm'][-1] == 20.
+    assert fresh['settings'].zone == (0, 1, 7)
+    assert fresh['config'].model == 'xmcd' and fresh['config'].channeling_model == 'double'
+    assert fresh['config'].ionizing_element == 'Fe' and fresh['config'].provider_schema == 1
+    np.testing.assert_array_equal(fresh['spectra']['energy_ev'], [688.793, 701.166])
+    tilt = fresh['metadata']['replay_overrides']['mistilt_mrad']
+    assert tilt['requested_offset_mrad'] == [-2.5, 15.]
+    assert tilt['effective_tilt_mrad'] == list(fresh['settings'].tilt)
+    assert fresh['settings'].tilt == (tilt['reference_tilt_mrad'][0] - 2.5, 15.)
+    np.testing.assert_allclose(tilt['s_g_cycles_per_angstrom'], -0.0025 * 2 / 2.8665, atol=1e-14, rtol=0)
+    assert not io.rerun_reason(fresh)
+    assert {p.name: p.read_bytes() for p in recipe.parent.iterdir()} == before
+
+
+def test_standalone_yaml_identifies_missing_xmcd_file(standalone_fe_inputs, tmp_path, capsys):
+    recipe = standalone_fe_inputs
+    (recipe.parent / 'fe.xmcd').unlink()
+    output = tmp_path / 'new'
+    assert main(['run', str(recipe), '--output', str(output)]) != 0
+    assert 'YAML xmcd.path file not found' in capsys.readouterr().err
+    assert not output.exists()

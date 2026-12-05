@@ -54,7 +54,7 @@ its reference geometry. The project path is relative to the YAML file.
 The saved calculation still provides the structure, source declarations,
 detectors, and numerical settings.
 
-+```yaml
+```yaml
 project: saved/project.json
 geometry:
   thickness_nm: 33
@@ -68,4 +68,55 @@ The CLI adds any supplied offsets after doing this alignment.
 
 ```powershell
 emcd-sim run .\ni.yaml --thickness-nm 33 --mistilt-x-mrad -2.5 --mistilt-y-mrad 15 --output .\ni-offset
+```
+
+## Standalone YAML with a CIF and an XMCD spectrum
+
+Use `structure`, `geometry`, `xmcd`, and `detector` instead of
+`project` to calculate without a saved project. Both file paths are
+relative to the YAML file. The five-column WIEN2k XMCD input supplies
+the native energy grid. The declared axis, handedness and edge samples
+select the uniform ferromagnetic effective tensor, not a full DFT MDFF.
+
++```yaml
+structure: alpha_Fe_bcc_Im-3m.cif
+geometry:
+  zone: [0, 1, 7]
+  target: [2, 0, 0]
+  voltage_kv: 300
+  thickness_nm: 20
+  tilt_mrad: [0, 0]
+  exact_bragg: true
+  beam_cutoff: 5.0
+  potential_cutoff: 12.0
+xmcd:
+  path: Fe_bcc_fm_k24_native.xmcd
+  element: Fe
+  edge: "L2,3"
+  selected_ev: {L3: 688.793, L2: 701.166}
+  magnetization_crystal: [0, 0.1414213562373095, 0.9899494936611665]
+  handedness: RP_minus_LP_in_declared_axis
+detector:
+  centers: [[0.34885749171463465, 0.34885749171463465],
+            [0.34885749171463465, -0.34885749171463465]]
+  radius: 0.11163439736877726
+  halfwidth: 0.6146869004011861
+  grid: 65
+  subpixels: 128
+solver:
+  propagation: bloch
+  channeling_model: double
+  energy_scope: edges
+  depth: 257
+  angular_maps: false
+```
+
+All cutoffs and detector coordinates are in reciprocal angstroms in the
+crystallographic convention. Detector centers are `[qx, qy]`, in A then B
+order. `depth` is the number of depth samples. As in a project-backed YAML
+run, CLI thickness overrides replace the YAML thickness, and mistilt offsets
+are added after the reference tilt is resolved.
+
+```powershell
+emcd-sim run .\fe-017.yaml --thickness-nm 20 --output .\fe-20nm
 ```

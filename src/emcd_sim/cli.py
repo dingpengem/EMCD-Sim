@@ -1,10 +1,12 @@
-"""Headless replay of a saved, specific EMCD calculation."""
+"""Headless EMCD runs from a saved calculation or YAML."""
 import argparse
 from dataclasses import replace
 import json
 from math import isfinite
 from pathlib import Path
 import sys
+
+from .yaml_input import number as _yaml_number
 
 
 def _calculation_manifest(path):
@@ -50,28 +52,22 @@ def _parse_mistilt_mrad(value):
     return offset
 
 
-def _yaml_number(value, name):
-    if type(value) not in (int, float) or not isfinite(value):
-        raise ValueError(f'YAML {name} must be a finite number')
-    return float(value)
-
-
-def _replay_input(path):
-    path = path.expanduser().resolve()
+def _read_yaml(path):
     if path.suffix.lower() not in ('.yaml', '.yml'):
-        return _calculation_manifest(path), {}
+        return None
 
     import yaml
 
-    recipe = yaml.safe_load(path.read_text(encoding='utf-8'))
-    if not isinstance(recipe, dict) or recipe.keys() - {'project', 'geometry'}:
-        raise ValueError('A YAML recipe requires a project path and accepts an optional geometry mapping')
-    project = recipe.get('project')
-    if not isinstance(project, str) or not project.strip():
-        raise ValueError('YAML project must point to a saved calculation project.json')
-    geometry = recipe.get('geometry', {})
+    data = yaml.safe_load(path.read_text(encoding='utf-8'))
+    if not isinstance(data, dict):
+        raise ValueError('YAML input must be a mapping for a standalone calculation or a project recipe')
+    return data
+
+
+def _geometry_options(geometry):
     if not isinstance(geometry, dict) or geometry.keys() - {'thickness_nm', 'tilt_mrad', 'exact_bragg'}:
         raise ValueError('YAML geometry accepts thickness_nm, tilt_mrad, and exact_bragg')
+    geometry = dict(geometry)
     if type(geometry.get('exact_bragg', False)) is not bool:
         raise ValueError('YAML exact_bragg must be true or false')
     if 'thickness_nm' in geometry:
@@ -81,7 +77,18 @@ def _replay_input(path):
         if not isinstance(tilt, list) or len(tilt) != 2:
             raise ValueError('YAML tilt_mrad must be an [x, y] pair')
         geometry['tilt_mrad'] = tuple(_yaml_number(v, 'tilt_mrad') for v in tilt)
-    return _calculation_manifest(path.parent / Path(project).expanduser()), geometry
+    return geometry
+
+
+def _replay_input(path, recipe):
+    if recipe is None:
+        return _calculation_manifest(path), {}
+    if recipe.keys() - {'project', 'geometry'}:
+        raise ValueError('A project-backed YAML recipe accepts only project and geometry')
+    project = recipe['project']
+    if not isinstance(project, str) or not project.strip():
+        raise ValueError('YAML project must point to a saved calculation project.json')
+    return _calculation_manifest(path.parent / Path(project).expanduser()), _geometry_options(recipe.get('geometry', {}))
 
 
 def _effective_settings(structure, settings, cfg, recipe, thickness_nm, mistilt):
@@ -124,7 +131,6 @@ def _recalculate(record, *, recipe=None, thickness_nm=None, mistilt=(None, None)
     import numpy as np
 
     from emcd_sim.crystal_geometry.structure import restore_structure
-    from emcd_sim.forward_pipeline import calculate
     from emcd_sim.gui.project_io import rerun_reason, source_status
     from emcd_sim.magnetic_sites.site_groups import validate_site_rows
 
@@ -136,7 +142,6 @@ def _recalculate(record, *, recipe=None, thickness_nm=None, mistilt=(None, None)
     if 'cif' in sources:
         structure = replace(structure, source=sources['cif']['path'])
     settings, cfg = record['settings'], record['config']
-    settings, overrides = _effective_settings(structure, settings, cfg, recipe or {}, thickness_nm, mistilt)
     energy = record['spectra']['energy_ev']
     if any(not np.array_equal(method['spectra']['energy_ev'], energy)
            for method in record['methods'].values()):
@@ -149,14 +154,22 @@ def _recalculate(record, *, recipe=None, thickness_nm=None, mistilt=(None, None)
             for row in state['group_records'] if row.get('enabled', True)
         ]
         sites = validate_site_rows(structure.atoms, rows)
-        fresh = calculate(structure, settings, cfg, sites=sites, energy_ev=energy,
-                          energy_windows=state['energy_windows'],
-                          reverse_magnetization=state['reverse_magnetization'])
+        provider_inputs = dict(sites=sites, energy_windows=state['energy_windows'],
+                               reverse_magnetization=state['reverse_magnetization'])
     else:
         source = sources.get('xmcd') or sources.get('mdff')
         if source:
             cfg = replace(cfg, source=source['path'], source_sha256=source['sha256'])
-        fresh = calculate(structure, settings, cfg, energy_ev=energy)
+        provider_inputs = {}
+    return _calculate_with_overrides(structure, settings, cfg, recipe or {}, thickness_nm, mistilt,
+                                     energy_ev=energy, **provider_inputs)
+
+
+def _calculate_with_overrides(structure, settings, cfg, recipe, thickness_nm, mistilt, **inputs):
+    from emcd_sim.forward_pipeline import calculate
+
+    settings, overrides = _effective_settings(structure, settings, cfg, recipe, thickness_nm, mistilt)
+    fresh = calculate(structure, settings, cfg, **inputs)
     if overrides:
         for result in (fresh, *fresh['methods'].values()):
             metadata = result['metadata']
@@ -170,23 +183,35 @@ def _recalculate(record, *, recipe=None, thickness_nm=None, mistilt=(None, None)
 def _run(project, output, *, thickness_nm=None, mistilt=(None, None)):
     from emcd_sim.gui.project_io import load_project, save_project
 
-    manifest, recipe = _replay_input(project)
+    path = project.expanduser().resolve()
+    document = _read_yaml(path)
+    standalone = document is not None and 'project' not in document
+    if not standalone:
+        manifest, recipe = _replay_input(path, document)
     output = output.expanduser()
     if output.exists() or output.is_symlink():
         raise FileExistsError(f'Output already exists: {output.absolute()}. Choose a new directory.')
     output = output.resolve()
-    if output.is_relative_to(manifest.parent):
+    if not standalone and output.is_relative_to(manifest.parent):
         raise ValueError('Choose an output directory outside the input calculation folder.')
-    fresh = _recalculate(load_project(manifest), recipe=recipe, thickness_nm=thickness_nm, mistilt=mistilt)
+    if standalone:
+        from .yaml_input import standalone_inputs
+
+        structure, settings, cfg, controls = standalone_inputs(path, document)
+        fresh = _calculate_with_overrides(structure, settings, cfg, _geometry_options(controls),
+                                          thickness_nm, mistilt)
+    else:
+        fresh = _recalculate(load_project(manifest), recipe=recipe, thickness_nm=thickness_nm, mistilt=mistilt)
     saved = save_project(fresh, output)
     settings = fresh['settings']
     methods = ', '.join(fresh['methods'])
     samples = len(fresh['spectra']['energy_ev'])
-    print(f"Completed {fresh['config'].channeling_model}-channeling replay ({methods}) at "
+    operation = 'calculation' if standalone else 'replay'
+    print(f"Completed {fresh['config'].channeling_model}-channeling {operation} ({methods}) at "
           f'{settings.voltage:g} kV, {settings.thickness:g} nm, with {samples} energy samples.')
     if thickness_nm is not None:
         thickness = fresh['metadata']['replay_overrides']['thickness_nm']
-        print(f"Thickness override: {thickness['original']:g} nm saved, {thickness['effective']:g} nm used.")
+        print(f"Thickness override: {thickness['original']:g} nm from input, {thickness['effective']:g} nm used.")
     tilt = fresh['metadata'].get('replay_overrides', {}).get('mistilt_mrad')
     if tilt is not None:
         x, y = tilt['effective_tilt_mrad']
@@ -197,8 +222,9 @@ def _run(project, output, *, thickness_nm=None, mistilt=(None, None)):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='emcd-sim', description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    run = commands.add_parser('run', help='Recalculate a saved calculation without Qt')
-    run.add_argument('project', type=Path, help='Saved calculation project.json or a project-backed YAML recipe')
+    run = commands.add_parser('run', help='Run a saved calculation or a YAML input without Qt')
+    run.add_argument('project', type=Path,
+                     help='Saved calculation project.json, project-backed YAML recipe, or standalone YAML')
     run.add_argument('--thickness-nm', type=_parse_thickness_nm,
                      help='Override the saved thickness within the same range as the GUI')
     run.add_argument('--mistilt-x-mrad', type=_parse_mistilt_mrad, help='Signed offset along GUI tilt X')
