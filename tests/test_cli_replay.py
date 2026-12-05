@@ -91,7 +91,7 @@ def test_thickness_override_rejects_invalid_values(tmp_path, capsys, value):
 @pytest.mark.parametrize('value', [0.1, 1000.0])
 def test_thickness_override_allows_gui_endpoints(monkeypatch, value):
     received = []
-    monkeypatch.setattr('emcd_sim.cli._run', lambda *args, thickness_nm: received.append(thickness_nm))
+    monkeypatch.setattr('emcd_sim.cli._run', lambda *args, thickness_nm, **kwargs: received.append(thickness_nm))
     assert main(['run', 'input.json', '--thickness-nm', str(value), '--output', 'new']) == 0
     assert received == [value]
 
@@ -173,3 +173,86 @@ def test_retired_processing_is_not_silently_replaced(calculation, tmp_path, caps
     assert main(['run', str(manifest), '--output', str(output)]) != 0
     assert 'retired XMCD post-edge scaling' in capsys.readouterr().err
     assert not output.exists()
+
+
+def test_zero_mistilt_matches_plain_replay(calculation, tmp_path):
+    _, manifest, _ = calculation
+    plain, zero = tmp_path / 'plain', tmp_path / 'zero'
+    assert main(['run', str(manifest), '--output', str(plain)]) == 0
+    assert main(['run', str(manifest), '--mistilt-x-mrad', '0', '--mistilt-y-mrad', '0',
+                 '--output', str(zero)]) == 0
+    a, b = map(io.load_project, (plain, zero))
+    assert a['settings'] == b['settings']
+    tilt = b['metadata']['replay_overrides']['mistilt_mrad']
+    assert tilt['reference_tilt_mrad'] == tilt['effective_tilt_mrad'] == list(a['settings'].tilt)
+    assert tilt['requested_offset_mrad'] == [0., 0.]
+    assert tilt['s_g_cycles_per_angstrom'] == a['metadata']['s_target']
+    for key, value in a['spectra'].items():
+        assert value.tobytes() == b['spectra'][key].tobytes()
+
+
+@pytest.mark.parametrize('yaml_input, x, y', [
+    (False, -2.5, None), (False, None, 15.), (False, -2.5, 15.),
+    (True, -2.5, None), (True, None, 15.), (True, -2.5, 15.),
+])
+def test_mistilt_with_thickness_preserves_signed_axes(calculation, tmp_path, monkeypatch, yaml_input, x, y):
+    original, manifest, _ = calculation
+    manifest_bytes = manifest.read_bytes()
+    recipe_bytes = None
+    input_path = manifest
+    if yaml_input:
+        input_path = tmp_path / 'ni.yaml'
+        input_path.write_text('project: saved/project.json\ngeometry:\n  tilt_mrad: [2, 3]\n'
+                              '  thickness_nm: 8\n  exact_bragg: true\n', encoding='utf-8')
+        recipe_bytes = input_path.read_bytes()
+    unrelated = tmp_path / 'another-cwd'
+    unrelated.mkdir()
+    monkeypatch.chdir(unrelated)
+    output = tmp_path / 'offset'
+    args = ['run', str(input_path), '--thickness-nm', '33', '--output', str(output)]
+    args.extend(f'--mistilt-{axis}-mrad={v}' for axis, v in (('x', x), ('y', y)) if v is not None)
+    assert main(args) == 0
+    fresh = io.load_project(output)
+    updates = fresh['metadata']['replay_overrides']
+    assert updates['thickness_nm'] == {'original': 8. if yaml_input else 1., 'effective': 33.}
+    assert fresh['settings'].thickness == 33. == fresh['depth_nm'][-1]
+    dx, dy = x or 0., y or 0.
+    tilt = updates['mistilt_mrad']
+    assert tilt['requested_offset_mrad'] == [dx, dy]
+    reference = tilt['reference_tilt_mrad']
+    assert tilt['effective_tilt_mrad'] == list(fresh['settings'].tilt)
+    np.testing.assert_allclose(fresh['settings'].tilt, np.asarray(reference) + [dx, dy], rtol=0, atol=1e-13)
+    g = np.asarray(fresh['metadata']['g'])[fresh['metadata']['beam_hkl'].index([2, 0, 0])]
+    s_g = tilt['s_g_cycles_per_angstrom']
+    assert s_g == fresh['metadata']['s_target']
+    if yaml_input:
+        assert reference[1] == 3.
+        np.testing.assert_allclose(s_g, float(np.dot(g, [dx, dy])) * 1e-3, rtol=0, atol=1e-14)
+        assert input_path.read_bytes() == recipe_bytes
+    else:
+        assert reference == list(original['settings'].tilt)
+        np.testing.assert_allclose(s_g - original['metadata']['s_target'],
+                                   float(np.dot(g, [dx, dy])) * 1e-3, rtol=0, atol=1e-14)
+    assert manifest.read_bytes() == manifest_bytes
+
+
+def test_replay_does_not_apply_mistilt_twice(calculation, tmp_path):
+    _, manifest, _ = calculation
+    offset, replay = tmp_path / 'offset', tmp_path / 'replay'
+    assert main(['run', str(manifest), '--mistilt-x-mrad=-3', '--mistilt-y-mrad', '15',
+                 '--output', str(offset)]) == 0
+    assert main(['run', str(offset / 'project.json'), '--output', str(replay)]) == 0
+    a, b = map(io.load_project, (offset, replay))
+    assert a['settings'] == b['settings']
+    assert a['metadata']['s_target'] == b['metadata']['s_target']
+    for key, value in a['spectra'].items():
+        assert value.tobytes() == b['spectra'][key].tobytes()
+
+
+@pytest.mark.parametrize('value', ['nan', '-inf', 'invalid'])
+def test_mistilt_rejects_nonfinite_or_invalid_offsets(tmp_path, capsys, value):
+    with pytest.raises(SystemExit) as err:
+        main(['run', 'input.json', '--mistilt-x-mrad='+value, '--output', str(tmp_path / 'new')])
+    assert err.value.code == 2
+    assert 'finite signed offset' in capsys.readouterr().err
+    assert not (tmp_path / 'new').exists()

@@ -32,3 +32,40 @@ recorded thickness unchanged.
 ```powershell
 emcd-sim run "C:\Projects\My EMCD\calculations\<id>\project.json" --thickness-nm 20 --output "C:\Projects\Replayed 20 nm"
 ```
+
+## Mistilt from the resolved tilt
+
+`--mistilt-x-mrad` and `--mistilt-y-mrad` add signed offsets in the same
+directions as the GUI tilt controls. Each omitted component is zero.
+Use either flag on its own or combine both with `--thickness-nm`.
+For a saved calculation, the reference is its stored tilt. The offsets
+are applied once, and there is no alignment after the offsets.
+
+The result saves the effective tilt in its settings. Under
+`replay_overrides.mistilt_mrad`, the metadata records the reference
+tilt, requested offsets, effective tilt, and target excitation error
+`s_g` in inverse angstrom. Plain replay of that result uses its effective
+tilt directly.
+
+## YAML replay recipes
+
+A `.yaml` or `.yml` input references a saved calculation and can set
+its reference geometry. The project path is relative to the YAML file.
+The saved calculation still provides the structure, source declarations,
+detectors, and numerical settings.
+
++```yaml
+project: saved/project.json
+geometry:
+  thickness_nm: 33
+  tilt_mrad: [0.0, 0.0]
+  exact_bragg: true
+```
+
+The geometry fields are optional. With `exact_bragg: true`, the
+production Bragg routine adjusts x while keeping the reference y tilt.
+The CLI adds any supplied offsets after doing this alignment.
+
+```powershell
+emcd-sim run .\ni.yaml --thickness-nm 33 --mistilt-x-mrad -2.5 --mistilt-y-mrad 15 --output .\ni-offset
+```

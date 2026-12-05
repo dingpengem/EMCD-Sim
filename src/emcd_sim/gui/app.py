@@ -9,7 +9,8 @@ from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 from .responsive import ResponsiveCanvas as FigureCanvasQTAgg
 from matplotlib.patches import Circle
 from emcd_sim.crystal_geometry.structure import (
-    Structure, Settings, THICKNESS_INPUT_RANGE_NM, geometry, excitation, align_bragg, za_from_tilt, tilt_from_za,
+    Structure, Settings, THICKNESS_INPUT_RANGE_NM, TILT_INPUT_RANGE_MRAD,
+    geometry, excitation, align_bragg, za_from_tilt, tilt_from_za,
 )
 from .geometry import indices, preview
 
@@ -69,8 +70,8 @@ class MainWindow(ProjectWorkspace,CalculationControls,QtWidgets.QMainWindow):
         self.lock=QtWidgets.QComboBox();self.lock.addItems(['None','X','Y']);self.form.addRow('Lock for Bragg alignment',self.lock)
         self.form=geometry_form
         from emcd_sim.study_presets import nickel_geometry_settings
-        self.number('tx','Tilt X (mrad)',nickel_geometry_settings().tilt[0],-100,100,self.tilt_changed)
-        self.number('ty','Tilt Y (mrad)',0,-100,100,self.tilt_changed)
+        self.number('tx','Tilt X (mrad)',nickel_geometry_settings().tilt[0],*TILT_INPUT_RANGE_MRAD,self.tilt_changed)
+        self.number('ty','Tilt Y (mrad)',0,*TILT_INPUT_RANGE_MRAD,self.tilt_changed)
         self.step=QtWidgets.QComboBox();self.step.addItems(['0.01','0.1','1']);self.step.setCurrentText('0.1');self.step.currentTextChanged.connect(self.step_changed);self.form.addRow('Tilt step (mrad)',self.step)
         self.align_button=self.button('Align to selected Bragg',self.align)
         self.button('Reset to zone axis',lambda:self.set_tilt((0,0)))

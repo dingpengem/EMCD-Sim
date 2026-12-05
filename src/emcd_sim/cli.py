@@ -2,6 +2,7 @@
 import argparse
 from dataclasses import replace
 import json
+from math import isfinite
 from pathlib import Path
 import sys
 
@@ -38,7 +39,88 @@ def _parse_thickness_nm(value):
     return thickness
 
 
-def _recalculate(record, *, thickness_nm=None):
+def _parse_mistilt_mrad(value):
+    message = 'mistilt must be a finite signed offset in mrad'
+    try:
+        offset = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(message) from None
+    if not isfinite(offset):
+        raise argparse.ArgumentTypeError(message)
+    return offset
+
+
+def _yaml_number(value, name):
+    if type(value) not in (int, float) or not isfinite(value):
+        raise ValueError(f'YAML {name} must be a finite number')
+    return float(value)
+
+
+def _replay_input(path):
+    path = path.expanduser().resolve()
+    if path.suffix.lower() not in ('.yaml', '.yml'):
+        return _calculation_manifest(path), {}
+
+    import yaml
+
+    recipe = yaml.safe_load(path.read_text(encoding='utf-8'))
+    if not isinstance(recipe, dict) or recipe.keys() - {'project', 'geometry'}:
+        raise ValueError('A YAML recipe requires a project path and accepts an optional geometry mapping')
+    project = recipe.get('project')
+    if not isinstance(project, str) or not project.strip():
+        raise ValueError('YAML project must point to a saved calculation project.json')
+    geometry = recipe.get('geometry', {})
+    if not isinstance(geometry, dict) or geometry.keys() - {'thickness_nm', 'tilt_mrad', 'exact_bragg'}:
+        raise ValueError('YAML geometry accepts thickness_nm, tilt_mrad, and exact_bragg')
+    if type(geometry.get('exact_bragg', False)) is not bool:
+        raise ValueError('YAML exact_bragg must be true or false')
+    if 'thickness_nm' in geometry:
+        geometry['thickness_nm'] = _parse_thickness_nm(_yaml_number(geometry['thickness_nm'], 'thickness_nm'))
+    if 'tilt_mrad' in geometry:
+        tilt = geometry['tilt_mrad']
+        if not isinstance(tilt, list) or len(tilt) != 2:
+            raise ValueError('YAML tilt_mrad must be an [x, y] pair')
+        geometry['tilt_mrad'] = tuple(_yaml_number(v, 'tilt_mrad') for v in tilt)
+    return _calculation_manifest(path.parent / Path(project).expanduser()), geometry
+
+
+def _effective_settings(structure, settings, cfg, recipe, thickness_nm, mistilt):
+    from emcd_sim.crystal_geometry.structure import TILT_INPUT_RANGE_MRAD, align_bragg, geometry
+
+    if 'tilt_mrad' in recipe:
+        settings = replace(settings, tilt=recipe['tilt_mrad'])
+    if 'thickness_nm' in recipe:
+        settings = replace(settings, thickness=recipe['thickness_nm'])
+    overrides = {}
+    if thickness_nm is not None:
+        overrides['thickness_nm'] = {'original': settings.thickness, 'effective': thickness_nm}
+        settings = replace(settings, thickness=thickness_nm)
+    if recipe.get('exact_bragg'):
+        _, _, hkls, vectors, _ = geometry(structure, settings, systematic_row=cfg.systematic_row)
+        if settings.target not in hkls:
+            raise ValueError('The target must be in the beam basis to align it to exact Bragg')
+        tilt = align_bragg(vectors[hkls.index(settings.target)], settings.tilt, settings.voltage, lock='Y')
+        settings = replace(settings, tilt=tuple(map(float, tilt)))
+
+    if any(v is not None for v in mistilt) or 'tilt_mrad' in recipe or recipe.get('exact_bragg'):
+        reference = settings.tilt
+        offset = tuple(0.0 if v is None else v for v in mistilt)
+        effective = tuple(v + d if d else v for v, d in zip(reference, offset))
+        lower, upper = TILT_INPUT_RANGE_MRAD
+        if (effective != reference or 'tilt_mrad' in recipe or recipe.get('exact_bragg')) and not all(
+            lower <= v <= upper for v in effective
+        ):
+            raise ValueError(f'Effective tilt x and y must be within the GUI range of {lower:g} to {upper:g} mrad')
+        settings = replace(settings, tilt=effective)
+        overrides['mistilt_mrad'] = {
+            'reference_tilt_mrad': reference,
+            'requested_offset_mrad': offset,
+            'effective_tilt_mrad': effective,
+        }
+    return settings, overrides
+
+
+def _recalculate(record, *, recipe=None, thickness_nm=None, mistilt=(None, None)):
     import numpy as np
 
     from emcd_sim.crystal_geometry.structure import restore_structure
@@ -54,9 +136,7 @@ def _recalculate(record, *, thickness_nm=None):
     if 'cif' in sources:
         structure = replace(structure, source=sources['cif']['path'])
     settings, cfg = record['settings'], record['config']
-    original_thickness = settings.thickness
-    if thickness_nm is not None:
-        settings = replace(settings, thickness=thickness_nm)
+    settings, overrides = _effective_settings(structure, settings, cfg, recipe or {}, thickness_nm, mistilt)
     energy = record['spectra']['energy_ev']
     if any(not np.array_equal(method['spectra']['energy_ev'], energy)
            for method in record['methods'].values()):
@@ -77,25 +157,27 @@ def _recalculate(record, *, thickness_nm=None):
         if source:
             cfg = replace(cfg, source=source['path'], source_sha256=source['sha256'])
         fresh = calculate(structure, settings, cfg, energy_ev=energy)
-    if thickness_nm is not None:
+    if overrides:
         for result in (fresh, *fresh['methods'].values()):
-            result['metadata']['replay_overrides'] = {
-                'thickness_nm': {'original': original_thickness, 'effective': settings.thickness},
-            }
+            metadata = result['metadata']
+            metadata['replay_overrides'] = dict(overrides)
+            if 'mistilt_mrad' in overrides:
+                metadata['replay_overrides']['mistilt_mrad'] = dict(
+                    overrides['mistilt_mrad'], s_g_cycles_per_angstrom=metadata['s_target'])
     return fresh
 
 
-def _run(project, output, *, thickness_nm=None):
+def _run(project, output, *, thickness_nm=None, mistilt=(None, None)):
     from emcd_sim.gui.project_io import load_project, save_project
 
-    manifest = _calculation_manifest(project)
+    manifest, recipe = _replay_input(project)
     output = output.expanduser()
     if output.exists() or output.is_symlink():
         raise FileExistsError(f'Output already exists: {output.absolute()}. Choose a new directory.')
     output = output.resolve()
     if output.is_relative_to(manifest.parent):
         raise ValueError('Choose an output directory outside the input calculation folder.')
-    fresh = _recalculate(load_project(manifest), thickness_nm=thickness_nm)
+    fresh = _recalculate(load_project(manifest), recipe=recipe, thickness_nm=thickness_nm, mistilt=mistilt)
     saved = save_project(fresh, output)
     settings = fresh['settings']
     methods = ', '.join(fresh['methods'])
@@ -105,6 +187,10 @@ def _run(project, output, *, thickness_nm=None):
     if thickness_nm is not None:
         thickness = fresh['metadata']['replay_overrides']['thickness_nm']
         print(f"Thickness override: {thickness['original']:g} nm saved, {thickness['effective']:g} nm used.")
+    tilt = fresh['metadata'].get('replay_overrides', {}).get('mistilt_mrad')
+    if tilt is not None:
+        x, y = tilt['effective_tilt_mrad']
+        print(f"Effective tilt ({x:.12g}, {y:.12g}) mrad; s_g={tilt['s_g_cycles_per_angstrom']:.6g} inverse angstrom.")
     print(f'Saved calculation to {saved}')
 
 
@@ -112,13 +198,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog='emcd-sim', description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     run = commands.add_parser('run', help='Recalculate a saved calculation without Qt')
-    run.add_argument('project', type=Path, help='Saved calculation project.json, including calculations/<id>/project.json')
+    run.add_argument('project', type=Path, help='Saved calculation project.json or a project-backed YAML recipe')
     run.add_argument('--thickness-nm', type=_parse_thickness_nm,
                      help='Override the saved thickness within the same range as the GUI')
+    run.add_argument('--mistilt-x-mrad', type=_parse_mistilt_mrad, help='Signed offset along GUI tilt X')
+    run.add_argument('--mistilt-y-mrad', type=_parse_mistilt_mrad, help='Signed offset along GUI tilt Y')
     run.add_argument('--output', type=Path, required=True, help='New directory for the complete saved result')
     args = parser.parse_args(argv)
     try:
-        _run(args.project, args.output, thickness_nm=args.thickness_nm)
+        _run(args.project, args.output, thickness_nm=args.thickness_nm,
+             mistilt=(args.mistilt_x_mrad, args.mistilt_y_mrad))
     except KeyboardInterrupt:
         print('EMCD-Sim replay cancelled.', file=sys.stderr)
         return 130
