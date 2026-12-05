@@ -209,7 +209,8 @@ def load_configuration(path,*,cancelled=lambda:False,progress=lambda s:None):
             if old:
                 if old['sha256']!=cfg.source_sha256:raise ValueError('Legacy attachment identity mismatch')
                 attachment = old['path']
-        effective_path = str(io.safe_path(root,attachment)) if attachment else descriptor.get('resolved_path',cfg.source)
+        effective_path = str(io.safe_path(root,attachment) if attachment else
+                             io.declared_source_path(descriptor.get('resolved_path',cfg.source),root))
         if attachment and manifest['files'].get(attachment)!=cfg.source_sha256:raise ValueError('Portable source identity mismatch')
         status = _source_state(cfg,effective_path,saved_metadata if key=='config' else None)
         status.update(original_path=original,portable=bool(attachment));state['source_states'][key] = status

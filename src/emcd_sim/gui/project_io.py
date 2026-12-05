@@ -359,7 +359,10 @@ def save_project(result,path,*,replace_existing=False,cancelled=lambda:False,pro
         if result.get('input_configuration') is not None:manifest['run_inputs']='run_inputs'
         _json(temp/'project.json',manifest);check('Validating saved project');load_project(temp,progress=lambda s:None)
         check('Finalizing complete project')
-        if root.exists():_rename_folder(root,backup,cancelled)
+        if root.exists() or root.is_symlink():
+            if not replace_existing:
+                raise FileExistsError('Output folder appeared during Save As; choose a new folder: '+str(root))
+            _rename_folder(root,backup,cancelled)
         try:_rename_folder(temp,root,cancelled)
         except BaseException:
             if backup.exists():_rename_folder(backup,root)
@@ -370,27 +373,35 @@ def save_project(result,path,*,replace_existing=False,cancelled=lambda:False,pro
         if temp.exists() and temp.resolve().parent==root.parent and temp.name.startswith('.r_'):shutil.rmtree(temp)
 
 
+def declared_source_path(path, base):
+    """Resolve external declarations from the project, not the process CWD."""
+    path = Path(path)
+    return (Path(base)/path).resolve() if base is not None and not path.is_absolute() else path
+
+
 def source_status(result):
     cfg=result['config'];status={}
-    def entry(path,expected,original):
+    overrides=result.get('source_overrides',{})
+    def entry(key,expected,original):
+        # A live Locate operation already chose a path in the caller's context.
+        # Only the saved external declaration is relative to the project.
+        path=Path(overrides[key]).resolve() if key in overrides else declared_source_path(original,result.get('project_path'))
         try:available=path.is_file();verified=bool(expected and available and sha256(path)==expected)
         except OSError:available=False;verified=False
         return dict(path=str(path),original_path=original,sha256=expected,available=available,verified=verified)
     if cfg.model=='xmcd':
         expected=cfg.source_sha256 or (result['metadata'].get('source_audit') or {}).get('sha256','')
-        p=Path(result.get('source_overrides',{}).get('xmcd',cfg.source))
-        status['xmcd']=entry(p,expected,cfg.source)
+        status['xmcd']=entry('xmcd',expected,cfg.source)
     if cfg.model=='imported' or (cfg.model=='atomic' and getattr(cfg,'provider_schema',None)==1):
-        p=Path(result.get('source_overrides',{}).get('mdff',cfg.source))
-        status['mdff']=entry(p,cfg.source_sha256,cfg.source)
+        status['mdff']=entry('mdff',cfg.source_sha256,cfg.source)
     if cfg.model=='multisite':
         for gid,group in result.get('groups',{}).items():
             source=group['metadata']['source'];original=source['path']
-            p=Path(result.get('source_overrides',{}).get('group:'+gid,original))
-            status['group:'+gid]=entry(p,source.get('sha256',''),original)
+            key='group:'+gid
+            status[key]=entry(key,source.get('sha256',''),original)
     s=result.get('structure_snapshot')
     if s and s.get('sha256'):
-        p=Path(result.get('source_overrides',{}).get('cif',s['source']));status['cif']=entry(p,s['sha256'],s['source'])
+        status['cif']=entry('cif',s['sha256'],s['source'])
     return status
 
 
@@ -440,7 +451,8 @@ def rerun_reason(result):
     reason=frame_rerun_reason(result)
     if reason:return reason
     for name,s in source_status(result).items():
-        if not s['verified']:return name+' source unavailable or SHA256 mismatch; locate the original source before rerunning.'
+        if not s['verified']:return (name+' source unavailable or SHA256 mismatch at '+s['path']+
+            '; locate the original source before rerunning.')
     if result['config'].model=='multisite' and not result.get('configuration'):
         return 'Complete multi-site provider configuration declarations are unavailable; saved results remain viewable.'
     return ''
@@ -471,7 +483,9 @@ def saved_fft_generators(arrays,mesh,*,row_complement=None):
 
 
 def load_project(path,*,legacy=False,cancelled=lambda:False,progress=lambda s:None):
-    root=Path(path).resolve();manifest_path=root/'project.json';manifest=None
+    requested=Path(path).resolve()
+    root,manifest_path=(requested.parent,requested) if requested.is_file() else (requested,requested/'project.json')
+    manifest=None
     check=partial(progress_checkpoint,cancelled=cancelled,progress=progress)
     check('Validating project metadata')
     if manifest_path.exists():
