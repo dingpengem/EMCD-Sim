@@ -3,14 +3,14 @@ import json
 import numpy as np
 import pytest
 
-from emcd_sim.multislice_reference import _projected_ni_potential, fft_multislice_ni
-from emcd_sim.scattering import FourierCutoffPotential
+from fft_reference import _projected_ni_potential, fft_multislice_ni
+from emcd_sim.elastic_propagation.potentials import FourierCutoffPotential
 from runtime_fixtures import _compare_spots
-from emcd_sim.scattering import IndependentAtomPotential
-from emcd_sim.crystal import fcc_nickel
-from emcd_sim.geometry import electron_wavelength_angstrom, Microscope
-from emcd_sim.elastic import BeamSet
-from emcd_sim.physical_elastic import PhysicalElasticModel
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
+from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom, Microscope
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
 
 
 def test_fft_potential_matches_physical_structure_factor_and_reality():

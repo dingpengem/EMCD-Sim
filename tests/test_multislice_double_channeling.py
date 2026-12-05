@@ -3,12 +3,49 @@ from dataclasses import replace
 import numpy as np
 from numpy.testing import assert_allclose
 import pytest
-from emcd_sim.multislice_double_channeling import (transition_modes,FFTSplitStep,
-    propagate_slices,forward_event_amplitudes,depth_quadrature,ProjectedFFT,
-    incident_fields,multislice_double_channeling_response)
-from emcd_sim.double_channeling import dipole_kernel,intensities_from_response
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.elastic import BeamSet
+from emcd_sim.elastic_propagation.multislice_fft import transition_modes, FFTSplitStep, propagate_slices, depth_quadrature, ProjectedFFT, incident_fields, multislice_double_channeling_response
+from fft_reference import forward_event_amplitudes
+from emcd_sim.inelastic_transitions.bloch_double_channeling import dipole_kernel, intensities_from_response
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
+
+
+from emcd_sim.memory_budget import reserve_memory
+
+
+def run_tensor_multislice_double_channeling(model,tensor,*,thickness_nm=30.,grid_size=65,
+        map_halfwidth_q=1.,reference_energy_ev=852.7,integration_mode='binary',
+        aperture_subpixels=64,memory_budget_mib=2048,**propagation):
+    """Explicit opt-in angular maps/EELS on the existing SimulationResult API."""
+    from emcd_sim.detector_response.result_types import SimulationResult
+    from emcd_sim.inelastic_transitions.bloch_double_channeling import intensities_from_response
+    if not isinstance(grid_size,int) or grid_size<9 or not np.isfinite(map_halfwidth_q) or map_halfwidth_q<=0:
+        raise ValueError('Integer map grid >=9 and positive finite halfwidth required')
+    if not np.isfinite(reference_energy_ev) or reference_energy_ev<=0:raise ValueError('Positive reference energy required')
+    working=((192+32*len(model.detectors))*grid_size**2+16*len(model.detectors)*len(tensor.energy_ev))/2**20
+    with reserve_memory(working,memory_budget_mib):
+        q=np.linspace(-map_halfwidth_q,map_halfwidth_q,grid_size)
+        qx,qy=np.meshgrid(q,q,indexing='xy');pixels=np.column_stack((qx.ravel(),qy.ravel()))
+        masks={k:d.mask(qx,qy) for k,d in model.detectors.items()}
+        weights={k:d.integration_weights(qx,qy,mode=integration_mode,subpixels=aperture_subpixels)
+            for k,d in model.detectors.items()}
+        if not all(w.any() for w in weights.values()):raise ValueError('A detector is outside map')
+        spectra={k:np.empty(len(tensor.energy_ev)) for k in weights}
+        selected=int(np.argmin(abs(tensor.energy_ev-reference_energy_ev)))
+        for i,e in enumerate(tensor.energy_ev):
+            transition_modes(tensor.tensor_angstrom2_per_ev[i])
+            response,_=multislice_double_channeling_response(model.elastic,float(e),pixels,thickness_nm,
+                memory_budget_mib=memory_budget_mib,**propagation)
+            t=tensor.tensor_angstrom2_per_ev[i]
+            total=intensities_from_response(response,t).reshape(qx.shape)
+            for k in spectra:
+                spectra[k][i]=(total[masks[k]].sum() if integration_mode=='binary' else
+                    (total*weights[k]).sum())*(q[1]-q[0])**2
+            if i==selected:
+                even=np.einsum('pab,ba->p',response,t.real).real.reshape(qx.shape)
+                odd=np.einsum('pab,ba->p',response,1j*t.imag).real.reshape(qx.shape)
+        return SimulationResult(tensor.energy_ev,qx,qy,even,odd,spectra,masks,None,thickness_nm,
+            0.,model.chiral_groups,weights,integration_mode,aperture_subpixels)
 
 
 def test_factorized_complex_mdff_against_dense_reference():
@@ -84,7 +121,7 @@ def row():
 
 
 def test_projected_potential_and_legacy_entrance_fields(row):
-    from emcd_sim.multislice_reference import _projected_ni_potential,fft_multislice_ni
+    from fft_reference import _projected_ni_potential, fft_multislice_ni
     g=ProjectedFFT.build(row.elastic,grid_points=16,potential_cutoff=.75,systematic_row=True,row_reduction=True)
     b=row.elastic.potential.debye_waller_b_angstrom2[0]
     u,h,gv=_projected_ni_potential(16,row.elastic.microscope.acceleration_kv,b,.75,systematic_row_hkl=(2,0,0))
@@ -99,8 +136,8 @@ def test_projected_potential_and_legacy_entrance_fields(row):
 
 
 def test_disabled_outgoing_recovers_entrance_and_reversal(row):
-    from emcd_sim.multislice_reference import coherence_from_amplitudes
-    from emcd_sim.single_channeling_tensor import _tensor_angular_maps,historical_ni_site_phase_matrix
+    from emcd_sim.elastic_propagation.beam_basis import coherence_from_amplitudes
+    from emcd_sim.inelastic_transitions.single_channeling import _tensor_angular_maps, historical_ni_site_phase_matrix
     g=ProjectedFFT.build(row.elastic,grid_points=16,potential_cutoff=.75,systematic_row=True,row_reduction=True)
     fields,z,w,n,dz=incident_fields(g,3.,depth_steps=33)
     coh=coherence_from_amplitudes(z,fields[:,g.indices(row.elastic.beams.hkl)])
@@ -136,7 +173,7 @@ def test_depth_endpoints_and_zero_thin_limit(row):
     def run(t):return multislice_double_channeling_response(row.elastic,831.4778,q,t,fft_grid=16,
         potential_cutoff=.75,systematic_row=True,row_reduction=True,depth_steps=17)[0]
     assert_allclose(run(0),0,atol=0)
-    from emcd_sim.detector_signals import relative_dichroism_percent
+    from emcd_sim.detector_response.signals import relative_dichroism_percent
     percent,_=relative_dichroism_percent(np.array([0.]),np.array([0.]))
     assert np.isnan(percent[0])
     a,b=run(1e-5),run(2e-5)
@@ -172,7 +209,7 @@ def test_basis_fft_grid_and_potential_cutoff_sensitivity(row):
 
 
 def test_outgoing_energy_kinematics_and_full_2d_fft():
-    from emcd_sim.geometry import electron_wavelength_angstrom
+    from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
     model=nickel_physical_benchmark()
     grid=ProjectedFFT.build(model.elastic,grid_points=16,potential_cutoff=.75)
     out=grid.plan(831.4778,[.2,-.3])
@@ -190,8 +227,7 @@ def test_outgoing_energy_kinematics_and_full_2d_fft():
 
 
 def test_map_interface_fractional_weights_and_nonmagnetic_reversal(row):
-    from emcd_sim.multislice_double_channeling import run_tensor_multislice_double_channeling
-    from emcd_sim.mdff_tensor import DipoleTensor
+    from emcd_sim.inelastic_transitions.tensors import DipoleTensor
     tensor=DipoleTensor(np.array([831.4778]),np.eye(3)[None],'synthetic nonmagnetic')
     result=run_tensor_multislice_double_channeling(row,tensor,thickness_nm=1.,grid_size=9,
         integration_mode='fractional',fft_grid=16,potential_cutoff=.75,systematic_row=True,
@@ -205,7 +241,7 @@ def test_map_interface_fractional_weights_and_nonmagnetic_reversal(row):
 
 
 def test_complete_direct_forward_depth_sum_matches_adjoint(row):
-    from emcd_sim.geometry import characteristic_qz_angstrom_inv
+    from emcd_sim.crystal_geometry.electron_beam import characteristic_qz_angstrom_inv
     grid=ProjectedFFT.build(row.elastic,grid_points=16,potential_cutoff=.75,systematic_row=True,row_reduction=True)
     fields,z,w,n,dz=incident_fields(grid,2.,depth_steps=9,slice_step_nm=.04)
     ii=grid.indices(row.elastic.beams.hkl)

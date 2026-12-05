@@ -2,11 +2,12 @@
 import csv
 import numpy as np
 import pytest
-from emcd_sim.crystal import fcc_nickel
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
 from runtime_fixtures import diffraction_preset as select_diffraction_setup
-from emcd_sim.physical_elastic import bragg_tilt_mrad, excitation_errors_angstrom_inv
-from emcd_sim.geometry import Microscope
-from emcd_sim.physical_elastic import PhysicalElasticModel
+from fft_reference import bragg_tilt_mrad
+from emcd_sim.elastic_propagation.bloch_wave import excitation_errors_angstrom_inv
+from emcd_sim.crystal_geometry.electron_beam import Microscope
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
 
 
 def make_model(condition):

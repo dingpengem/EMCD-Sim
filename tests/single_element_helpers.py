@@ -1,7 +1,7 @@
 """Original synthetic data, deliberately not a measured or DFT-derived Fe MDFF."""
 import json
 import numpy as np
-from emcd_sim.imported_mdff import CONVENTION
+from emcd_sim.inelastic_transitions.imported_tensor import CONVENTION
 
 
 def document(element='Fe',nonmagnetic=False):

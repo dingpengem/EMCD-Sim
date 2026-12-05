@@ -3,6 +3,10 @@
 Run --probe first. --run compares three unchanged energy samples at the full
 configured q grid. The baseline is the exact pre-scheduler GUI source in Git.
 """
+
+import importlib.util
+if importlib.util.find_spec('emcd_sim.xmcd_postedge_normalization') is None:
+    raise SystemExit('This historical benchmark expects the retired post-edge settings and original checkpoints. Run it at Git revision b6bdb0c8d0169d12a5e75cdf18987fea4a63ea57.')
 from emcd_sim.study_presets import nickel_geometry_settings
 from emcd_sim.forward_settings import DEFAULT_NI_SOURCE
 from emcd_sim.forward_settings import NiForwardSettings

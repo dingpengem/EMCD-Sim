@@ -1,7 +1,7 @@
 """Derived visualization only. Pure NumPy; no source reads or forward model."""
 from dataclasses import dataclass, field
 import numpy as np
-from ..detector_signals import POLICY,EELS_FLOOR,scale95,divide_percent
+from emcd_sim.detector_response.signals import POLICY, EELS_FLOOR, scale95, divide_percent
 
 MODES = {'raw': 'Raw (a.u.)', 'asymmetry': 'Asymmetry (%)', 'peak': 'EELS Peak (%)'}
 MAP_MODES = {'raw': 'Raw (a.u.)', 'local': 'Local magnetic fraction (%)', 'paired': 'Paired angular asymmetry (%)'}
@@ -136,10 +136,10 @@ def percentage_metrics(result,windows=None,reference_result=None):
             a['metadata'].get('intensity_convention')!=b['metadata'].get('intensity_convention')):
             raise ValueError('Shared scalar peak unavailable across different models/source normalizations/units.')
     s=result['spectra'];e=s['energy_ev'];sigma=sigma_even(s);rows={}
-    from ..mdff_edges import selected_samples
+    from emcd_sim.inelastic_transitions.edge_sampling import selected_samples
     for edge,energy in selected_samples(result['config']):
         i=int(np.argmin(abs(e-energy)));row={};p=peak_reference(reference_result or result,edge,windows)
-        for key in ('D_mag','D_nonmag','D_raw','D_corrected','D_mag_processed_obs','D_nonmag_residual_obs','magnetic_bias'):
+        for key in ('D_mag','D_nonmag','D_raw'):
             if key not in s:continue
             asym,_=divide_percent(s[key],sigma)
             row[key+'_asymmetry_percent']=float(asym[i]) if np.isfinite(asym[i]) else None

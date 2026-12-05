@@ -6,9 +6,9 @@ import sys
 import numpy as np
 import pytest
 
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.geometry import VirtualDetector
-from emcd_sim.xmcd_effective_mdff import effective_tensor_from_xmcd
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.detector_response.apertures import VirtualDetector
+from emcd_sim.inelastic_transitions.xmcd_constrained import effective_tensor_from_xmcd
 from runtime_fixtures import run_xmcd_reversal, normalized_signal, parity_spectra
 
 
@@ -61,7 +61,7 @@ def test_parity_and_geometry(xmcd, condition):
     if condition == 'symmetric-3bc':
         assert model.chiral_groups == {'A': ('RU', 'LD'), 'B': ('RD', 'LU')}
     # Check grouping against the existing forward solver, independently of parity.
-    from emcd_sim.single_channeling_tensor import run_tensor_single_channeling
+    from emcd_sim.inelastic_transitions.single_channeling import run_tensor_single_channeling
     forward = run_tensor_single_channeling(model, effective_tensor_from_xmcd(xmcd), **kw)
     names = model.chiral_groups['A'] if model.chiral_groups else ('A',)
     np.testing.assert_allclose(s['I_A_plus'], sum(forward.detector_spectra[n] for n in names))

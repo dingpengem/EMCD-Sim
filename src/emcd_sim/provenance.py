@@ -1,7 +1,7 @@
 """Source/frozen asset locations and recorded scientific build provenance.
 
-Frozen metadata is returned unchanged. Source mode retains existing inventory
-keys, follows current scientific owners, and adds grouped integration coverage.
+Frozen metadata is returned unchanged. Source mode records the current owners
+using paths relative to the package.
 """
 from pathlib import Path
 import hashlib,json,subprocess,sys
@@ -33,7 +33,12 @@ def resource_root():
 
 
 def reference_source():
-    return resource_root() / 'data/wien2k_ni/Ni_fm.xmcd'
+    relative_path = Path('data/wien2k_ni/Ni_fm.xmcd')
+    if not getattr(sys, 'frozen', False):
+        installed = Path(__file__).resolve().parent / relative_path
+        if installed.is_file():
+            return installed
+    return resource_root() / relative_path
 
 
 def build_info():
@@ -42,10 +47,13 @@ def build_info():
     root = resource_root()
     try:
         commit = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True, stderr=subprocess.DEVNULL).strip()
-        dirty = bool(subprocess.check_output(['git', '-C', str(root), 'status', '--porcelain'], text=True, stderr=subprocess.DEVNULL))
+        dirty = bool(subprocess.check_output(['git', '--no-optional-locks', '-C', str(root), 'status', '--porcelain'], text=True, stderr=subprocess.DEVNULL))
     except (OSError, subprocess.CalledProcessError):
         commit, dirty = 'unknown', None
+    package=Path(__file__).parent
+    owners=('forward_pipeline.py','gui/geometry.py','crystal_geometry/structure.py',
+            'elastic_propagation/sampling_plan.py','elastic_propagation/dispatch.py',
+            'inelastic_transitions/group_integration.py','gui/result_export.py')
     return dict(label=LABEL, application_version=__version__, display_version=__display_version__, commit=commit, dirty=dirty, build_utc=None,
                 physics_convention=PHYSICS_CONVENTION,
-                implementation_sha256={p: hashlib.sha256((Path(__file__).with_name(p) if p in ('structure_geometry.py','propagation.py','channeling.py','multisite_integration.py','forward_pipeline.py') else Path(__file__).parent/'gui'/p).read_bytes()).hexdigest()
-                                       for p in ('forward_pipeline.py', 'geometry.py', 'propagation.py', 'channeling.py', 'result_export.py', 'structure_geometry.py', 'multisite_integration.py')})
+                implementation_sha256={p: hashlib.sha256((package/p).read_bytes()).hexdigest() for p in owners})

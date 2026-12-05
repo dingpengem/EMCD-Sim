@@ -5,7 +5,7 @@ historical provider remains responsible for calculation and numerical preview.
 """
 import numpy as np
 from PySide6 import QtCore
-from ..atomic_dipole import hydrogenic_radial_dipole_angstrom
+from emcd_sim.inelastic_transitions.atomic_dipoles import hydrogenic_radial_dipole_angstrom
 
 
 def set_read_only(editor,enabled):

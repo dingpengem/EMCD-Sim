@@ -4,8 +4,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.emcd_angular_plots import decorate_reciprocal_map
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.detector_response.angular_maps import decorate_reciprocal_map
 
 
 class AngularOverlayTests(unittest.TestCase):

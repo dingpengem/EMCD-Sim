@@ -2,7 +2,7 @@
 from dataclasses import asdict
 from pathlib import Path
 from PySide6 import QtWidgets,QtCore
-from ..imported_mdff import ImportedMDFF
+from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
 import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
@@ -171,7 +171,7 @@ class ImportedTensorUI:
             self.manual_tensor.error.setText(str(exc));raise
 
     def draw_manual_preview(self,cfg=None):
-        from ..mdff_providers import source_for
+        from emcd_sim.inelastic_transitions.source_providers import source_for
         if cfg is None:cfg=self.forward_settings()
         source=source_for(cfg)
         if self.manual_model.currentIndex()==1:
@@ -200,21 +200,6 @@ class ImportedTensorUI:
     def browse_imported_mdff(self):
         path,_=QtWidgets.QFileDialog.getOpenFileName(self,'Import declared dipole MDFF','','Tensor JSON (*.json)')
         if path:self.imported_path.setText(path);self.validate_imported_mdff()
-
-    def generate_atomic_tensor(self):
-        """Opt-in declared configuration, not migration of the legacy Ni panel."""
-        from ..atomic_ionization import export_atomic_parameters
-        parameters,_=QtWidgets.QFileDialog.getOpenFileName(self,'Fully declared atomic research parameters','','Atomic parameter JSON (*.json)')
-        if not parameters:return
-        output,_=QtWidgets.QFileDialog.getSaveFileName(self,'New approximate atomic tensor (existing files preserved)','','Tensor JSON (*.json)')
-        if not output:return
-        try:
-            source=export_atomic_parameters(parameters,output)
-            self.imported_path.setText(source.path);self.validate_imported_mdff(expected_sha256=source.sha256)
-        except Exception as exc:
-            self.imported_info=None;self.imported_declaration.setChecked(False)
-            self.imported_status.setText('Atomic model rejected: '+str(exc))
-            self.emcd_stale()
 
     def validate_imported_mdff(self,*_,expected_sha256=None):
         try:
@@ -260,7 +245,7 @@ class ImportedTensorUI:
                 (float(self.manual_l3.text()),float(self.manual_l2.text())),tuple(float(v) for v in self.axis.text().split()))
             raise ValueError('Manual draft ready for explicit preview or calculation')
         self.prepare_manual_tensor()
-        from ..mdff_providers import settings_from_source
+        from emcd_sim.inelastic_transitions.source_providers import settings_from_source
         source=self.imported_info
         if source is None or source.path!=str(Path(self.imported_path.text()).resolve()):raise ValueError('Validate the current imported MDFF source first')
         if self.manual_source_kind(source)!=self._manual_key:raise ValueError('Selected manual model differs from its authenticated provider; restore or validate its own source')

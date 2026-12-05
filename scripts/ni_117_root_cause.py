@@ -6,10 +6,11 @@ not claims of reproducing the user's original figure.
 """
 from pathlib import Path
 from dataclasses import replace
-import argparse, hashlib, json, os
+import argparse, hashlib, json, os, sys
 import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 OUT=ROOT/'outputs/ni_117_emcd_validation/root_cause'
 
 
@@ -69,14 +70,15 @@ def inventory():
 
 
 def worker(destination):
-    from emcd_sim.structure_geometry import Structure, Settings, elastic_model, orientation, excitation
+    from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model, orientation, excitation
     from emcd_sim.forward_settings import NiForwardSettings
     from emcd_sim.historical_ni import tensors
-    from emcd_sim.geometry import electron_wavelength_angstrom,VirtualDetector
-    from emcd_sim.elastic import BeamSet
-    from emcd_sim.simulation import EMCDSimulation
-    from emcd_sim.multislice_reference import coherence_from_amplitudes
-    from emcd_sim.single_channeling_tensor import _tensor_angular_maps,historical_ni_site_phase_matrix
+    from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
+    from emcd_sim.detector_response.apertures import VirtualDetector
+    from emcd_sim.elastic_propagation.beam_basis import BeamSet
+    from emcd_sim.detector_response.result_types import EMCDSimulation
+    from emcd_sim.elastic_propagation.beam_basis import coherence_from_amplitudes
+    from emcd_sim.inelastic_transitions.single_channeling import _tensor_angular_maps, historical_ni_site_phase_matrix
     structure=Structure.nickel();R=orientation(structure.atoms.cell.array,(1,1,7))
     desired=np.array([[1,-1,0],[7,7,-2],[1,1,7]],float);desired/=np.linalg.norm(desired,axis=1)[:,None]
     S=R@desired.T;g=np.sqrt(8)/3.524;tx=-500*electron_wavelength_angstrom(200)*g
@@ -139,7 +141,7 @@ def summarize():
 
 def incident_controls():
     from ni_117_emcd_validation import configurations,run_case,sha,PHYSICS_FILES
-    from emcd_sim.study_presets import NickelStudyGeometry
+    from benchmarks.ni_geometry import NickelStudyGeometry
     Ni117Geometry=lambda a_angstrom=3.524: NickelStudyGeometry((1,1,7),(2,-2,0),a_angstrom)
     hashes={p:sha(ROOT/'src/emcd_sim'/p) for p in PHYSICS_FILES};records=[]
     for label,s,cfg in configurations():

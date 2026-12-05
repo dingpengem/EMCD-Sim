@@ -52,7 +52,7 @@ from emcd_sim import __version__
 info['application_version']=__version__
 info['runtime_source_sha256']={str(p.relative_to(root/'src')).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in (root/'src/emcd_sim').rglob('*.py')}
 info['gui_source_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (root/'src/emcd_sim/gui').glob('*.py')}
-from emcd_sim.adaptive_scattering import provenance as elastic_provenance
+from emcd_sim.elastic_propagation.adaptive_factors import provenance as elastic_provenance
 info['bundled_elastic_provider']=elastic_provenance()
 info['new_gui_elastic_default']='adaptive-dirac-pade-2026'
 (stage / 'build_info.json').write_text(json.dumps(info, indent=2), encoding='utf-8')

@@ -12,12 +12,12 @@ from types import SimpleNamespace
 from datetime import datetime,timezone
 import hashlib,json,os,shutil,uuid,zipfile,time
 import numpy as np
-from emcd_sim.structure_geometry import Settings, excitation
-from emcd_sim import structure_geometry as structure_data
+from emcd_sim.crystal_geometry.structure import Settings, excitation
+from emcd_sim.crystal_geometry import structure as structure_data
 from emcd_sim.forward_settings import ForwardSettings, NiForwardSettings
 from ..cancellation import Cancelled
 from ..historical_ni import NiLocalConfig
-from ..geometry import VirtualDetector
+from emcd_sim.detector_response.apertures import VirtualDetector
 
 SCHEMA=1
 ARRAY_FILES=('angular_maps.npz','virtual_detector_eels.npz','diffraction_pattern.npz')
@@ -82,8 +82,24 @@ def load_elastic_project(path):
     return result
 
 
+def retired_processing_reason(mdff, metadata):
+    """A saved request for retired processing may be viewed but never rerun."""
+    if not isinstance(mdff,dict) or not mdff.get('correction'):
+        return ''
+    revision=metadata.get('software_commit')
+    if not isinstance(revision,str) or not 7<=len(revision)<=40 or any(c not in '0123456789abcdef' for c in revision):
+        revision=None
+    return ('The saved run used retired XMCD post-edge scaling. Saved arrays are unchanged. '
+            + (f'Use its recorded Git revision {revision} to reproduce it.'
+               if revision else 'Use the original release or Git revision to reproduce it.'))
+
+
 def config_from_dict(value):
     d=dict(value)
+    # These keys occur in old project JSON only. The readers retain the
+    # original record separately and mark an enabled request as view-only.
+    d.pop('correction',None)
+    d.pop('window',None)
     declared=d.get('model') in ('multisite','imported') or 'provider_schema' in d
     if not declared and any(k in d for k in ('provider_declaration','ionizing_element','site_indices','selected_edges')):
         raise ValueError('Declared MDFF settings require their provider schema/model')
@@ -101,14 +117,14 @@ def config_from_dict(value):
         # Old Atomic schemas may omit redundant selected-energy fields. Only
         # absent keys inherit their saved atomic peaks; explicit values survive.
         d.setdefault('l3',d['atomic'].l3_ev);d.setdefault('l2',d['atomic'].l2_ev)
-    for k in ('magnetization','centers','window','fft_generators'):
+    for k in ('magnetization','centers','fft_generators'):
         if k in d and d[k] is not None:d[k]=tuple(tuple(v) if isinstance(v,list) else v for v in d[k])
     if d.get('model')=='multisite':
         from emcd_sim.forward_settings import MultiSiteForwardSettings
         d['selected_edges']=tuple(tuple(v) for v in d.get('selected_edges',()))
         return MultiSiteForwardSettings(**d)
     if d.get('model')=='imported' or 'provider_schema' in d:
-        from emcd_sim.material_inputs import ImportedSettings, ProviderSettings
+        from emcd_sim.forward_settings import ImportedSettings, ProviderSettings
         if d.get('site_indices') is not None:d['site_indices']=tuple(d['site_indices'])
         if d.get('selected_edges') is not None:d['selected_edges']=tuple(tuple(v) for v in d.get('selected_edges',()))
         if 'provider_schema' in d:
@@ -154,7 +170,7 @@ def pack_arrays(result):
             continue
         angular.update({name+'__'+edge+'__'+k:v for edge,m in r['maps'].items() for k,v in m.items()})
         angular[name+'__coherence']=r['coherence']
-        from emcd_sim.detector_signals import benchmark_spectra
+        from emcd_sim.detector_response.signals import benchmark_spectra
         sp=dict(r['spectra'],**benchmark_spectra(r['spectra'])[0])
         spectra.update({name+'__'+k:v for k,v in sp.items()})
         diffraction[name+'__amplitudes']=r['amplitudes']
@@ -199,7 +215,7 @@ def portable_mdff_bytes(cfg,source_path,embedded=None):
             except (ValueError,KeyError,TypeError):managed=False
             if managed:return raw
     elif cfg.model=='imported':
-        from ..imported_mdff import ImportedMDFF
+        from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
         source=ImportedMDFF.load(source_path,cfg.source_sha256)
         if (source.metadata.get('manual_constant_editor')==1 or source.metadata.get('manual_constant_pair_editor')==1
                 or 'manual_l23_model' in source.metadata):return Path(source_path).read_bytes()
@@ -262,11 +278,13 @@ def save_project(result,path,*,replace_existing=False,cancelled=lambda:False,pro
             from .project_configuration import _encode_config
             saved_cfg=_encode_config(result['config'])
         else:saved_cfg=asdict(result['config'])
+        if retired_processing_reason(meta.get('mdff',{}),meta):
+            saved_cfg=meta['mdff']
         _json(temp/'input_parameters.json',dict(settings=asdict(result['settings']),mdff=saved_cfg,structure_snapshot=snapshot))
         _json(temp/'structure.json',snapshot)
         if result.get('display_state') is not None:_json(temp/'display_state.json',result['display_state'])
-        from emcd_sim.forward_results import selected_edge_metrics
-        _json(temp/'validity.json',{name:dict(postedge_valid=r['metadata']['alpha'] is not None,
+        from emcd_sim.detector_response.results import selected_edge_metrics
+        _json(temp/'validity.json',{name:dict(
             paired_map_valid={edge:'D_raw' in m for edge,m in r['maps'].items()},available_fields={edge:list(m) for edge,m in r['maps'].items()},
             scalar_metric_valid={edge:{key:value is not None for key,value in row.items()} for edge,row in ({} if multisite else selected_edge_metrics(r)).items()}) for name,r in methods.items()})
         if snapshot:
@@ -386,7 +404,7 @@ def frame_rerun_reason(result):
     except (TypeError,ValueError):return 'Saved frame is invalid; re-enter orientation-dependent inputs before rerunning.'
     if frame.shape!=(3,3) or not np.isfinite(frame).all():
         return 'Saved frame is invalid; re-enter orientation-dependent inputs before rerunning.'
-    from emcd_sim.structure_geometry import orientation
+    from emcd_sim.crystal_geometry.structure import orientation
     try:expected=orientation(structure_data.restore_structure(snapshot).atoms.cell.array,result['settings'].zone,result['settings'].target)
     except (ValueError,TypeError,np.linalg.LinAlgError):
         return 'Saved structural orientation/target is incompatible; saved results remain viewable, but re-enter geometry before rerunning.'
@@ -400,7 +418,7 @@ def elastic_provider_reason(result):
     recorded=result.get('metadata',{}).get('elastic_provider')
     if recorded:
         try:
-            from ..elastic_providers import provider_provenance
+            from emcd_sim.elastic_propagation.factor_providers import provider_provenance
             species=result['structure_snapshot']['species']
             actual=provider_provenance(species,result['settings'].elastic_provider)
             for key in ('provider','coefficient_data_sha256','source_sha256','upstream_commit'):
@@ -412,6 +430,9 @@ def elastic_provider_reason(result):
 
 
 def rerun_reason(result):
+    meta=result.get('metadata',{})
+    retired=retired_processing_reason(meta.get('mdff',{}),meta)
+    if retired:return retired
     provider_reason=elastic_provider_reason(result)
     if provider_reason:return provider_reason
     if result.get('fft_recipe_error'):return result['fft_recipe_error']
@@ -493,8 +514,8 @@ def load_project(path,*,legacy=False,cancelled=lambda:False,progress=lambda s:No
             try:
                 complement=None
                 if cfg.systematic_row and snapshot:
-                    from ..crystal import Crystal
-                    from ..projected_geometry import ProjectedGeometry
+                    from emcd_sim.crystal_geometry.lattice import Crystal
+                    from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
                     source=Crystal(np.asarray(snapshot['lattice_angstrom']),snapshot['fractional_positions'],tuple(snapshot['species']))
                     cell=ProjectedGeometry.from_crystal(source,settings.zone,settings.target,frame=mmeta['frame'])
                     complement=cell.generators[1]
@@ -505,8 +526,8 @@ def load_project(path,*,legacy=False,cancelled=lambda:False,progress=lambda s:No
             or settings.target not in set(map(tuple,hkl)) or frame.shape!=(3,3) or za.shape!=(2,)
             or not np.isfinite(g).all() or not np.isfinite(za).all() or not np.allclose(frame@frame.T,np.eye(3),atol=1e-12)):
             raise ValueError('Saved diffraction/frame/target plotting context is inconsistent')
-        if not {'alpha','pair_reason','correction_reason','limitations'}<=set(mmeta):raise ValueError('Saved method metadata lacks required interpretation/normalization fields')
-        from ..mdff_edges import selected_samples
+        if not {'pair_reason','limitations'}<=set(mmeta):raise ValueError('Saved method metadata lacks required interpretation fields')
+        from emcd_sim.inelastic_transitions.edge_sampling import selected_samples
         edge_labels=list(descriptor['total']['maps']) if multisite else [edge for edge,_ in selected_samples(cfg)]
         if multisite:
             from .multisite_project import restore_entry
@@ -570,7 +591,7 @@ def load_project(path,*,legacy=False,cancelled=lambda:False,progress=lambda s:No
         if (cfg.model!='imported' or attachment['sha256']!=cfg.source_sha256
                 or manifest['files'].get(attachment['path'])!=cfg.source_sha256 or sha256(source)!=cfg.source_sha256):
             raise ValueError('Manual tensor project source identity mismatch')
-        from ..imported_mdff import ImportedMDFF
+        from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
         ImportedMDFF.load(source,cfg.source_sha256)
         result['source_overrides']=dict(mdff=str(source))
     if manifest and manifest.get('run_inputs'):

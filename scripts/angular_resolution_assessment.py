@@ -6,10 +6,10 @@ import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from emcd_sim.gui.project_io import load_project
-from emcd_sim.structure_geometry import restore_structure
+from emcd_sim.crystal_geometry.structure import restore_structure
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.gui.result_export import export_result
-from emcd_sim.propagation import numerical_info
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info
 from emcd_sim.gui.result_presentation import draw_maps
 
 ROOT=Path('outputs/angular_resolution_assessment')
@@ -21,7 +21,7 @@ def main():
     structure=restore_structure(reference['structure_snapshot']);settings=reference['settings']
     records=[]
     for n in (33,97):
-        cfg=replace(reference['config'],grid=n,energy_scope='edges',correction=False)
+        cfg=replace(reference['config'],grid=n,energy_scope='edges')
         folder=ROOT/f'grid_{n}'
         if folder.exists():result=load_project(folder);elapsed=json.loads((ROOT/f'timing_{n}.json').read_text())['seconds']
         else:
@@ -43,7 +43,7 @@ def main():
     estimates=[]
     for n in (33,97,193):
         for channeling in ('single','double'):
-            cfg=replace(reference['config'],grid=n,channeling_model=channeling,energy_scope='edges',correction=False)
+            cfg=replace(reference['config'],grid=n,channeling_model=channeling,energy_scope='edges')
             info=numerical_info(structure,settings,cfg,check_memory=False)
             estimates.append(dict(grid=n,channeling=channeling,pixels=n*n,working_mib=info['estimated_working_mib'],
                 dense_mib=info['dense_working_estimate_mib']))

@@ -3,12 +3,12 @@ from dataclasses import asdict,replace
 from pathlib import Path
 import csv,hashlib,json,subprocess,time
 import numpy as np
-from emcd_sim.crystal import fcc_nickel
-from emcd_sim.projected_geometry import ProjectedGeometry
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
+from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from emcd_sim.forward_settings import NiForwardSettings, DEFAULT_NI_SOURCE
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.detector_signals import benchmark_spectra
+from emcd_sim.detector_response.signals import benchmark_spectra
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'outputs/general_zolz_multislice_validation'
@@ -21,7 +21,7 @@ def cases():
         geo=ProjectedGeometry.from_crystal(fcc_nickel(),zone,target);g=geo.crystal.g_vector(target)[0]
         s=Settings(zone=zone,target=target,voltage=200,thickness=2,tilt=(geo.bragg_tilt(),0),beam_cutoff=beam,potential_cutoff=potential)
         c=NiForwardSettings(axis_declared=True,propagation='both',energy_scope='edges',grid=17,depth=33,subpixels=32,
-            fft_grid=32,slice_step=.02,correction=False,centers=((g/2,g/2),(g/2,-g/2)),radius=.16*g,worker_mode='manual',parallel_workers=1)
+            fft_grid=32,slice_step=.02,centers=((g/2,g/2),(g/2,-g/2)),radius=.16*g,worker_mode='manual',parallel_workers=1)
         for channel in ('single','double'):yield name+'_'+channel,s,replace(c,channeling_model=channel)
         if name=='001':
             for channel in ('single','double'):

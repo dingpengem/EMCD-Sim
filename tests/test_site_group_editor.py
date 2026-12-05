@@ -10,10 +10,13 @@ from ase import Atoms
 from ase.build import bulk
 from PySide6 import QtCore, QtWidgets, QtTest
 
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
 from emcd_sim.gui.structure_viewer import CrystalStructureDialog
-from emcd_sim.mdff_providers import settings_for_source, source_for
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source, source_for
 from single_element_helpers import document
+
+
+from runtime_fixtures import set_viewer_site_groups
 
 
 def declared_reference(tmp_path, name, element, direction=(0,0,1), frame=None):
@@ -156,7 +159,7 @@ def test_configured_model_cancel_and_incompatible_structure(dialog,tmp_path):
     atoms = bulk('Ni','fcc',a=3.52,cubic=True)
     reference = declared_reference(tmp_path,'Ni','Ni')
     original = MultiSiteIonization(atoms,[IonizationSiteGroup('Ni','Ni',(0,1,2,3),reference,(0,0,1),4)])
-    dialog.set_structure(atoms);dialog.set_site_groups(original);editor = dialog.editor
+    dialog.set_structure(atoms);set_viewer_site_groups(dialog, original);editor = dialog.editor
     editor.groups.setCurrentItem(editor.groups.topLevelItem(0))
     editor.name.setText('Ni-renamed');editor.rename_group()
     dialog.close()
@@ -208,14 +211,14 @@ def test_native_windows_site_editor(app):
 
 def test_global_local_lock_legacy_settings_reopen_and_no_fallback(tmp_path,app,monkeypatch):
     from emcd_sim.gui.app import MainWindow
-    from emcd_sim.structure_geometry import Structure
+    from emcd_sim.crystal_geometry.structure import Structure
     window = MainWindow(workspace=tmp_path/'workspace')
     errors = [];monkeypatch.setattr(window,'error',errors.append)
     monkeypatch.setattr(window,'store_ui_preferences',lambda:None)
     try:
         assert window.magnetization_mode == 'global' and window.axis.isEnabled()
         window.numerical_mode.setCurrentIndex(1)
-        window.correction.setChecked(False)
+
         # Preserve exactly the legacy interpretation/settings rather than deriving local M.
         global_text = window.axis.text()
         with pytest.raises(ValueError,match='Configure and Apply Global MDFF') as legacy_state:
@@ -276,7 +279,7 @@ def test_global_flip_preserves_explicit_references_and_full_frames(dialog,tmp_pa
     references = [declared_reference(tmp_path,'up','Cr',frame=frames[0]),
                   declared_reference(tmp_path,'down','Cr',(0,0,-1),frames[1])]
     groups = MultiSiteIonization(atoms,[IonizationSiteGroup(str(i),'Cr',(i,),references[i],(0,0,1 if i==0 else -1),1) for i in range(2)])
-    dialog.set_structure(atoms);dialog.set_site_groups(groups)
+    dialog.set_structure(atoms);set_viewer_site_groups(dialog, groups)
     editor = dialog.editor
     with pytest.raises(ValueError,match='Local'):editor.flip_all()
     editor.mode.setCurrentIndex(1);editor.flip_all()

@@ -15,7 +15,7 @@ from PySide6 import QtWidgets
 from matplotlib.backend_bases import MouseEvent
 from matplotlib.colors import to_rgba
 from emcd_sim.gui.app import MainWindow
-from emcd_sim.structure_geometry import Settings, Structure, geometry, excitation, align_bragg, za_from_tilt
+from emcd_sim.crystal_geometry.structure import Settings, Structure, geometry, excitation, align_bragg, za_from_tilt
 
 
 @pytest.mark.parametrize('voltage',[200,300])
@@ -39,7 +39,7 @@ def window(tmp_path):
     with ExitStack() as guards:
         for name in ('emcd_sim.gui.app.preview','emcd_sim.gui.app.PreviewWorker.start',
                      'emcd_sim.gui.calculation_worker.calculate','emcd_sim.gui.calculation_worker.EMCDWorker.start',
-                     'emcd_sim.channeling.propagate','emcd_sim.forward_pipeline.calculate',
+                     'emcd_sim.elastic_propagation.dispatch.propagate','emcd_sim.forward_pipeline.calculate',
                      'numpy.linalg.eigh'):
             guards.enter_context(patch(name,side_effect=AssertionError('Unexpected solver')))
         w=MainWindow(workspace=tmp_path/'project');w.show();app.processEvents()

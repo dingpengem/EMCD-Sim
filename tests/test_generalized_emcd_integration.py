@@ -5,10 +5,10 @@ from dataclasses import replace
 import json
 import numpy as np
 import pytest
-from emcd_sim.crystal import fcc_nickel
-from emcd_sim.projected_geometry import ProjectedGeometry
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model
-from emcd_sim.multislice_double_channeling import ProjectedFFT
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
+from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
+from emcd_sim.elastic_propagation.multislice_fft import ProjectedFFT
 
 @pytest.mark.parametrize('zone,target',[
     ((0,0,1),(2,0,0)),((0,1,7),(2,0,0)),((1,1,7),(2,-2,0)),
@@ -29,7 +29,7 @@ def test_row_uses_actual_target_or_actual_local_x_support(zone,target):
 
 
 def test_outgoing_energy_carrier_and_adjoint_without_elastic_eigenmodes():
-    from emcd_sim.geometry import electron_wavelength_angstrom
+    from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
     geo=ProjectedGeometry.from_crystal(fcc_nickel(),(1,1,1),(2,-2,0))
     s=Settings(zone=(1,1,1),target=(2,-2,0),voltage=200,tilt=(-10,.2),beam_cutoff=1.8,potential_cutoff=2.2)
     elastic=elastic_model(Structure.nickel(),s)
@@ -71,8 +71,8 @@ def test_general_ms_only_never_uses_bw_wavefields(zone,target,cutoff,channel):
     geo=ProjectedGeometry.from_crystal(fcc_nickel(),zone,target);g=geo.crystal.g_vector(target)[0]
     s=Settings(zone=zone,target=target,voltage=200,thickness=.5,tilt=(geo.bragg_tilt(),0),beam_cutoff=cutoff,potential_cutoff=3.8)
     c=NiForwardSettings(axis_declared=True,propagation='fft-multislice',channeling_model=channel,energy_scope='edges',grid=9,depth=5,
-        fft_grid=24,subpixels=16,centers=((g/2,g/2),(g/2,-g/2)),radius=.16*g,correction=False,worker_mode='manual')
-    with patch('emcd_sim.physical_elastic.PhysicalElasticModel.amplitudes',side_effect=AssertionError('BW wavefield used by MS-only')):
+        fft_grid=24,subpixels=16,centers=((g/2,g/2),(g/2,-g/2)),radius=.16*g,worker_mode='manual')
+    with patch('emcd_sim.elastic_propagation.bloch_wave.PhysicalElasticModel.amplitudes',side_effect=AssertionError('BW wavefield used by MS-only')):
         r=calculate(Structure.nickel(),s,c)
     assert list(r['methods'])==['fft-multislice']
     assert r['fft']['summary']['norm_error']<1e-12

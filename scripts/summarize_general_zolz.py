@@ -8,8 +8,8 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'outputs/general_zolz_multislice_validation'
 
 def main():
-    from emcd_sim.crystal import fcc_nickel
-    from emcd_sim.projected_geometry import ProjectedGeometry
+    from emcd_sim.crystal_geometry.lattice import fcc_nickel
+    from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
     cases={};rows=[];sampling={}
     for p in sorted(OUT.glob('*/case.json')):
         d=json.loads(p.read_text(encoding='utf-8'));arrays=p.with_name('arrays.npz')

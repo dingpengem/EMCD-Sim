@@ -4,9 +4,9 @@ import numpy as np
 import pytest
 
 from test_atomic_parameter_editor import window, iron
-from emcd_sim.mdff_providers import source_for, energy_grid, tensors
+from emcd_sim.inelastic_transitions.source_providers import source_for, energy_grid, tensors
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.structure_geometry import Settings
+from emcd_sim.crystal_geometry.structure import Settings
 from emcd_sim.gui.project_io import save_project, load_project
 
 
@@ -47,8 +47,7 @@ def test_manual_fe_selections_preview_calculation_and_reopen(window, tmp_path):
     w.preview_mdff()
     assert not w.errors
     cfg = replace(cfg, energy_scope='edges', grid=9, depth=5, subpixels=4,
-                  halfwidth=.7, radius=.12, centers=((.2,.2),(.2,-.2)),
-                  correction=False, worker_mode='manual', parallel_workers=1)
+                  halfwidth=.7, radius=.12, centers=((.2,.2),(.2,-.2)), worker_mode='manual', parallel_workers=1)
     np.testing.assert_array_equal(energy_grid(cfg), [710, 723])
     np.testing.assert_array_equal(tensors(cfg, [710,723], np.eye(3))[0].tensor_angstrom2_per_ev,
                                   source_for(cfg).tensors([710,723], np.eye(3), cfg.magnetization)[0].tensor_angstrom2_per_ev)

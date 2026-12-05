@@ -8,12 +8,11 @@ from types import SimpleNamespace
 import numpy as np
 from numpy.testing import assert_allclose
 
-from emcd_sim.double_channeling import BlochStates, depth_response, equivalent_site_phases, intensities_from_response
-from emcd_sim.multislice_double_channeling import (
-    transition_modes, FFTSplitStep, forward_event_amplitudes,
-)
-from emcd_sim.single_channeling_tensor import _tensor_angular_maps, historical_ni_site_phase_matrix
-from emcd_sim.geometry import characteristic_qz_angstrom_inv
+from emcd_sim.inelastic_transitions.bloch_double_channeling import BlochStates, depth_response, equivalent_site_phases, intensities_from_response
+from emcd_sim.elastic_propagation.multislice_fft import transition_modes, FFTSplitStep
+from fft_reference import forward_event_amplitudes
+from emcd_sim.inelastic_transitions.single_channeling import _tensor_angular_maps, historical_ni_site_phase_matrix
+from emcd_sim.crystal_geometry.electron_beam import characteristic_qz_angstrom_inv
 
 
 def exp2(h, z):

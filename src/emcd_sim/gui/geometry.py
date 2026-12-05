@@ -3,9 +3,9 @@ from dataclasses import asdict
 from math import gcd
 from functools import reduce
 import numpy as np
-from ..structure_geometry import elastic_model, orientation, structure_snapshot
-from ..elastic_providers import provider_provenance
-from ..physical_elastic import excitation_errors_angstrom_inv
+from emcd_sim.crystal_geometry.structure import elastic_model, orientation, structure_snapshot
+from emcd_sim.elastic_propagation.factor_providers import provider_provenance
+from emcd_sim.elastic_propagation.bloch_wave import excitation_errors_angstrom_inv
 
 
 def indices(text,direction=False):

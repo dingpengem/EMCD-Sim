@@ -5,10 +5,10 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from PySide6 import QtWidgets
-from emcd_sim.structure_geometry import Settings, Structure
+from emcd_sim.crystal_geometry.structure import Settings, Structure
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.gui.project_io import save_project, load_project
-from emcd_sim.mdff_providers import prepare_provider
+from emcd_sim.inelastic_transitions.source_providers import prepare_provider
 from test_mdff_usability import window
 from runtime_fixtures import apply_global_mdff
 
@@ -155,7 +155,7 @@ def test_three_model_project_restore_and_preview(window,tmp_path,mode):
     w,app=window;declared_xmcd(w,tmp_path)
     w.model_box.setCurrentIndex(mode)
     cfg=replace(apply_global_mdff(w),propagation='bloch',energy_scope='edges',grid=9,depth=3,subpixels=4,halfwidth=.7,
-        radius=.12,centers=((.2,.2),(.2,-.2)),correction=False,worker_mode='manual',parallel_workers=1)
+        radius=.12,centers=((.2,.2),(.2,-.2)),worker_mode='manual',parallel_workers=1)
     settings=Settings(zone=(0,0,1),target=(1,1,0),voltage=200,thickness=.2,tilt=(-5,7),beam_cutoff=.6,potential_cutoff=1.2)
     original=calculate(w.structure,settings,cfg);folder=tmp_path/'project';save_project(original,folder)
     restored=load_project(folder)

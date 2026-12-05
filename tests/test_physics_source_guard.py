@@ -20,11 +20,11 @@ def test_registered_correction_preserves_historical_source_identity():
 
 @pytest.mark.parametrize('ordinary_registration',['checked','already_approved'])
 @pytest.mark.parametrize('path,before,after', [
-    ('src/emcd_sim/double_channeling.py', "'...ab,ba->...'", "'...ab,ab->...'"),
-    ('src/emcd_sim/double_channeling.py',
+    ('src/emcd_sim/inelastic_transitions/bloch_double_channeling.py', "'...ab,ba->...'", "'...ab,ab->...'"),
+    ('src/emcd_sim/inelastic_transitions/bloch_double_channeling.py',
      'np.asarray(incoming_hkl)[:,None,:]-np.asarray(outgoing_hkl)[None,:,:]',
      'np.asarray(outgoing_hkl)[None,:,:]-np.asarray(incoming_hkl)[:,None,:]'),
-    ('src/emcd_sim/multislice_double_channeling.py', 'transition_modes(tensor).conj()', 'transition_modes(tensor)'),
+    ('src/emcd_sim/elastic_propagation/multislice_fft.py', 'transition_modes(tensor).conj()', 'transition_modes(tensor)'),
 ])
 def test_guard_rejects_reverted_conventions_without_writing_source(path,before,after,ordinary_registration,monkeypatch):
     if ordinary_registration=='already_approved':

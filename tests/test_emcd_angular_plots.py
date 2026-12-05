@@ -3,9 +3,9 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from matplotlib.figure import Figure
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.geometry import Microscope,electron_wavelength_angstrom
-from emcd_sim.emcd_angular_plots import decorate_reciprocal_map
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.crystal_geometry.electron_beam import Microscope, electron_wavelength_angstrom
+from emcd_sim.detector_response.angular_maps import decorate_reciprocal_map
 
 
 @pytest.mark.parametrize('tilt',[(0.,0.),(-7.,25.),(3.,-4.)])

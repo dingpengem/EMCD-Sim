@@ -13,7 +13,7 @@ from PySide6 import QtCore,QtWidgets,QtTest
 
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.forward_settings import MultiSiteForwardSettings
-from emcd_sim.structure_geometry import Settings
+from emcd_sim.crystal_geometry.structure import Settings
 from emcd_sim.gui.multisite_results import SPECTRAL_KEYS, spectral_series, covered_segments
 from emcd_sim.gui.result_presentation import draw_multisite_panel
 from emcd_sim.gui.results import ResultsView
@@ -223,7 +223,7 @@ def test_gui_switching_means_comparison_elements_and_methods_without_recalculati
 
 
 def test_legacy_ni_view_remains_the_existing_two_panel_view(view):
-    result = stored_result();result['config']=NiForwardSettings(model='atomic',l3=710,l2=723,energy_scope='full',angular_maps=False,correction=False)
+    result = stored_result();result['config']=NiForwardSettings(model='atomic',l3=710,l2=723,energy_scope='full',angular_maps=False)
     result['model'].elastic.crystal.species=('Ni',)*4
     view.set_result(result)
     assert view.multisite_controls.isHidden() and view.multisite_banner.isHidden()
@@ -367,7 +367,7 @@ def test_native_windows_group_element_comparison(view,app):
     assert 'fixed N=3' in view.multisite_banner.text()
     if os.environ.get('EMCD_VIEWER_CHECK_IMAGE'):view.window().grab().save(os.environ['EMCD_VIEWER_CHECK_IMAGE']+'_groups.png')
     # Same production view, legacy Ni arrays and unchanged two-panel presentation.
-    ni=stored_result();ni['config']=NiForwardSettings(model='atomic',l3=710,l2=723,energy_scope='full',angular_maps=False,correction=False)
+    ni=stored_result();ni['config']=NiForwardSettings(model='atomic',l3=710,l2=723,energy_scope='full',angular_maps=False)
     ni['model'].elastic.crystal.species=('Ni',)*4
     view.set_result(ni);app.processEvents();view.canvas.draw()
     assert len(view.figure.axes)==2 and controls.sources.isHidden()

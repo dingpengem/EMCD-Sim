@@ -1,4 +1,4 @@
-"""Fresh-process settings/resource behavior and the pinned-import state bridge."""
+"""Fresh-process settings/resource behavior and shared kernel admission."""
 from emcd_sim.study_presets import nickel_geometry_settings
 import importlib.abc
 import os
@@ -12,7 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize('mode', ['settings', 'resources', 'kernel_bridge'])
+@pytest.mark.parametrize('mode', ['settings', 'resources', 'kernel_admission'])
 def test_headless_settings_and_resources(tmp_path, mode):
     env = dict(os.environ)
     env.pop('QT_QPA_PLATFORM', None)
@@ -37,11 +37,10 @@ def test_headless_settings_and_resources(tmp_path, mode):
 def _child(mode, directory):
     from test_headless_calculation import forbidden
     attempts = []
-    allowed = {'emcd_sim.gui', 'emcd_sim.gui.memory_budget'} if mode == 'kernel_bridge' else set()
 
     class RejectGUI(importlib.abc.MetaPathFinder):
         def find_spec(self, name, path=None, target=None):
-            if forbidden(name) or ((name == 'emcd_sim.gui' or name.startswith('emcd_sim.gui.')) and name not in allowed):
+            if forbidden(name) or name == 'emcd_sim.gui' or name.startswith('emcd_sim.gui.'):
                 attempts.append(name)
                 raise AssertionError('Unexpected GUI import: '+name)
 
@@ -52,8 +51,8 @@ def _child(mode, directory):
     from dataclasses import asdict, fields, replace
     from emcd_sim import memory_budget as memory
     from emcd_sim.forward_settings import ForwardSettings, NiForwardSettings, MultiSiteForwardSettings
-    from emcd_sim.material_inputs import ImportedSettings, ProviderSettings
-    from emcd_sim import mdff_providers
+    from emcd_sim.forward_settings import ImportedSettings, ProviderSettings
+    from emcd_sim.inelastic_transitions import source_providers as mdff_providers
 
     threads = set(threading.enumerate())
     assert not memory._reservations
@@ -68,7 +67,7 @@ def _child(mode, directory):
             assert not issubclass(cls, NiForwardSettings)
             general = cls()
             assert general.atomic is None and not general.source
-            assert not general.centers and not general.window
+            assert not general.centers
         first, second = NiForwardSettings(), NiForwardSettings()
         assert first.atomic is not second.atomic
         for cls in (NiForwardSettings, MultiSiteForwardSettings, ImportedSettings, ProviderSettings):
@@ -92,7 +91,7 @@ def _child(mode, directory):
             mdff_providers.load_provider(ProviderSettings(provider_schema=99))
     elif mode == 'resources':
         from emcd_sim import hardware_resources as hardware, parallel_resources as policy
-        from emcd_sim.structure_geometry import Settings
+        from emcd_sim.crystal_geometry.structure import Settings
         real = memory.memory_snapshot()
         assert real['available_ram_mib'] > 0 and real['process_rss_mib'] > 0
         # Established controlled-memory fixture; no physical parameters invented.
@@ -127,10 +126,9 @@ def _child(mode, directory):
         with pytest.raises(ValueError):
             policy.worker_plan(settings,replace(cfg,parallel_workers=0),5,native=native,hardware=state)
     else:
-        from emcd_sim.gui import memory_budget as compatibility
-        from emcd_sim import double_channeling as bw, multislice_double_channeling as ms
-        assert compatibility.reserve_memory is bw.reserve_memory is ms.reserve_memory is memory.reserve_memory
-        assert not hasattr(compatibility,'_reservations') and not hasattr(compatibility,'_lock')
+        from emcd_sim.inelastic_transitions import bloch_double_channeling as bw
+        from emcd_sim.elastic_propagation import multislice_fft as ms
+        assert bw.reserve_memory is ms.reserve_memory is memory.reserve_memory
         assert bw.reserve_memory.__wrapped__.__globals__['_reservations'] is memory._reservations
         assert ms.reserve_memory.__wrapped__.__globals__['_lock'] is memory._lock
         memory.memory_snapshot = lambda: dict(available_ram_mib=32768., process_rss_mib=64.)
@@ -143,7 +141,7 @@ def _child(mode, directory):
     assert not attempts
     assert not memory._reservations
     assert set(threading.enumerate()) == threads
-    assert not any((n == 'emcd_sim.gui' or n.startswith('emcd_sim.gui.')) and n not in allowed for n in sys.modules)
+    assert not any((n == 'emcd_sim.gui' or n.startswith('emcd_sim.gui.')) for n in sys.modules)
     print('HEADLESS SETTINGS/RESOURCES PASSED',mode)
 
 

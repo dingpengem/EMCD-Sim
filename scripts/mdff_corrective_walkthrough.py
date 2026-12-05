@@ -12,11 +12,11 @@ from unittest.mock import patch
 import numpy as np
 from PySide6 import QtCore, QtTest, QtWidgets
 from emcd_sim.gui.app import MainWindow
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.gui.project_io import save_project, config_from_dict
-from emcd_sim.mdff_providers import source_for
-from emcd_sim.mdff_providers import prepare_provider
+from emcd_sim.inelastic_transitions.source_providers import source_for
+from emcd_sim.inelastic_transitions.source_providers import prepare_provider
 from test_mdff_corrective import imported_document
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -88,7 +88,7 @@ def walkthrough():
         submit(imported);capture('imported-restored-submitted')
         checks.append(dict(case='three manual states',constant_sha256=constant.source_sha256,spectral_sha256=spectral.source_sha256,imported_sha256=imported.source_sha256,roundtrips=2,provider_preview_equal=True,submitted=True))
         cfg=config_from_dict(dict(model='atomic',atomic=dict(l3_ev=852.7,l2_ev=870.0,crystal_field_10dq_ev=.8)))
-        cfg=replace(cfg,propagation='bloch',energy_scope='edges',grid=9,depth=3,subpixels=4,halfwidth=.7,radius=.12,centers=((.2,.2),(.2,-.2)),correction=False,worker_mode='manual',parallel_workers=1)
+        cfg=replace(cfg,propagation='bloch',energy_scope='edges',grid=9,depth=3,subpixels=4,halfwidth=.7,radius=.12,centers=((.2,.2),(.2,-.2)),worker_mode='manual',parallel_workers=1)
         settings=Settings(zone=(0,0,1),target=(2,0,0),voltage=200,thickness=.2,tilt=(-5,7),beam_cutoff=.7,potential_cutoff=1.4)
         result=calculate(Structure.nickel(),settings,cfg);folder=OUT/'historical-project';save_project(result,folder)
         w.open_project_path(folder);wait_worker();w.use_result_settings();app.processEvents()

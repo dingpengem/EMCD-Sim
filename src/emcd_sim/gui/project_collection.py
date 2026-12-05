@@ -9,7 +9,7 @@ import shutil
 import uuid
 
 from . import project_io as io
-from emcd_sim import structure_geometry as structure_data
+from emcd_sim.crystal_geometry import structure as structure_data
 from ..cancellation import Cancelled
 
 

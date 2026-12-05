@@ -11,11 +11,11 @@ from ase import Atoms
 from ase.io import read, write
 from PySide6 import QtWidgets
 from emcd_sim.gui.app import MainWindow
-from emcd_sim.structure_geometry import Structure
+from emcd_sim.crystal_geometry.structure import Structure
 from emcd_sim.gui.atomic_editor import FIELDS
 from emcd_sim.gui.atomic_editor_model import (CAPABILITY, MAX_SAMPLES, capability_reason,
     crystal_elements, edge_references, explicit_grid, persist_document, read_document, validate_document)
-from emcd_sim.atomic_ionization import export_atomic_parameters, ORBITALS
+from emcd_sim.inelastic_transitions.atomic_model import export_atomic_parameters, ORBITALS
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT/'docs/examples/synthetic_fe_atomic_parameters.json'
@@ -55,12 +55,12 @@ def wait_gui(w, app):
 @pytest.mark.parametrize('browser_mapping', ['empty', 'missing', 'different_bytes'])
 def test_gui_reopens_relocated_editor_source_without_original(window, tmp_path, browser_mapping):
     from emcd_sim.forward_pipeline import calculate
-    from emcd_sim.structure_geometry import Settings
+    from emcd_sim.crystal_geometry.structure import Settings
     from emcd_sim.gui.project_io import save_project, source_status
     w, app = window; e = demo(w); e.generate()
     cfg = replace(w.atomic_provider_info, propagation='both', energy_scope='edges',
         grid=9, depth=5, subpixels=4, halfwidth=.7, radius=.12, centers=((.2,.2),(.2,-.2)),
-        fft_grid=16, slice_step=.01, correction=False, worker_mode='manual', parallel_workers=1)
+        fft_grid=16, slice_step=.01, worker_mode='manual', parallel_workers=1)
     settings = Settings(zone=(0,0,1),target=(1,1,0),voltage=200,thickness=.2,tilt=(-5,7),beam_cutoff=.6,potential_cutoff=1.2)
     original = Path(cfg.source); original_bytes = original.read_bytes()
     reference = calculate(w.structure, settings, cfg)
@@ -217,8 +217,8 @@ def test_interactive_tensor_modes_show_actual_components(window, mode):
 
 def test_preview_rejects_bad_units_and_non_psd_physical_tensor(window):
     from emcd_sim.gui.tensor_spectrum_preview import TensorSpectrumPreview
-    from emcd_sim.mdff_providers import load_provider
-    from emcd_sim.mdff_providers import settings_for_provider
+    from emcd_sim.inelastic_transitions.source_providers import load_provider
+    from emcd_sim.inelastic_transitions.source_providers import settings_for_provider
     w, _ = window; e = demo(w); e.generate()
     source=load_provider(settings_for_provider(e.validated_path,'atomic'))
     bad=replace(source,metadata=dict(source.metadata,units='unknown'))
@@ -492,13 +492,13 @@ def test_packaged_installation_is_never_a_managed_workspace(tmp_path, monkeypatc
 @pytest.mark.parametrize('channel', ['single','double'])
 def test_editor_bw_ms_equivalence_and_portable_project(window, tmp_path, channel):
     from emcd_sim.forward_pipeline import calculate
-    from emcd_sim.mdff_providers import settings_for_provider
-    from emcd_sim.structure_geometry import Settings
+    from emcd_sim.inelastic_transitions.source_providers import settings_for_provider
+    from emcd_sim.crystal_geometry.structure import Settings
     from emcd_sim.gui.project_io import save_project, load_project, source_status
     w, _ = window; e = demo(w); e.generate()
     cfg = replace(w.atomic_provider_info, propagation='both', channeling_model=channel, energy_scope='edges',
         grid=9, depth=5, subpixels=4, halfwidth=.7, radius=.12, centers=((.2,.2),(.2,-.2)),
-        fft_grid=16, slice_step=.01, correction=False, worker_mode='manual', parallel_workers=1)
+        fft_grid=16, slice_step=.01, worker_mode='manual', parallel_workers=1)
     settings = Settings(zone=(0,0,1),target=(1,1,0),voltage=200,thickness=.2,tilt=(-5,7),beam_cutoff=.6,potential_cutoff=1.2)
     original = replace(cfg, source=str(DEMO), source_sha256=hashlib.sha256(DEMO.read_bytes()).hexdigest())
     a = calculate(w.structure, settings, cfg); b = calculate(w.structure, settings, original)

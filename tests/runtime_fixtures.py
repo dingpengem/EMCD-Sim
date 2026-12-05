@@ -4,9 +4,9 @@ from pathlib import Path
 import hashlib,json
 import numpy as np
 from PySide6 import QtWidgets
-from emcd_sim.mdff_tensor import DipoleTensor,TransitionDataset
-from emcd_sim.single_channeling_tensor import run_tensor_single_channeling
-from emcd_sim.xmcd_effective_mdff import effective_tensor_from_xmcd
+from emcd_sim.inelastic_transitions.tensors import DipoleTensor, TransitionDataset
+from emcd_sim.inelastic_transitions.single_channeling import run_tensor_single_channeling
+from emcd_sim.inelastic_transitions.xmcd_constrained import effective_tensor_from_xmcd
 from emcd_sim.provenance import LABEL, build_info
 
 def apply_global_mdff(window):
@@ -73,9 +73,9 @@ def release_controls(window, app):
         automatic_manual_roundtrip=True,method_visibility=True,reversible_basis_view=True,
         cancellation_control_present=True)
 
-FORWARD_PATHS=('emcd_sim.physical_elastic.PhysicalElasticModel.amplitudes','emcd_sim.multislice_reference.fft_multislice_ni',
-    'emcd_sim.forward_pipeline.calculate','emcd_sim.historical_ni.tensors','emcd_sim.channeling.propagate',
-    'emcd_sim.single_channeling_tensor.run_tensor_with_coherence',
+FORWARD_PATHS=('emcd_sim.elastic_propagation.bloch_wave.PhysicalElasticModel.amplitudes','emcd_sim.elastic_propagation.dispatch.propagate',
+    'emcd_sim.forward_pipeline.calculate','emcd_sim.historical_ni.tensors','emcd_sim.elastic_propagation.dispatch.propagate',
+    'emcd_sim.inelastic_transitions.single_channeling.run_tensor_with_coherence',
     'emcd_sim.gui.calculation_worker.EMCDWorker.run','emcd_sim.gui.app.PreviewWorker.run')
 
 def fingerprints(result):
@@ -177,8 +177,8 @@ def _compare_spots(bloch_hkl, bloch_intensity, fft_hkl, fft_intensity) -> float:
 
 def diffraction_preset(name,crystal,acceleration_kv=200,max_beams=25):
     from types import SimpleNamespace
-    from emcd_sim.elastic import BeamSet
-    from emcd_sim.physical_elastic import bragg_tilt_mrad
+    from emcd_sim.elastic_propagation.beam_basis import BeamSet
+    from fft_reference import bragg_tilt_mrad
     if name=='zone-axis':
         beams=BeamSet.zolz(crystal,1.2,max_beams);tilt=(0.,0.)
     elif name=='two-beam':
@@ -187,3 +187,22 @@ def diffraction_preset(name,crystal,acceleration_kv=200,max_beams=25):
         beams=BeamSet.systematic_row(3)
         tilt=(-bragg_tilt_mrad(crystal,(2,0,0),acceleration_kv) if name=='near-2bc' else 0.,25.)
     return SimpleNamespace(beams=beams,tilt_mrad_xy=tilt)
+
+
+def set_viewer_site_groups(viewer, site_groups=None):
+    """Seed an accepted overlay for GUI fixtures without loading a provider.
+
+    Call after set_structure. None restores ordinary structural display.
+    Invalid assignments leave the currently displayed configuration intact.
+    """
+    if viewer._atoms is None:
+        raise ValueError('Set the displayed structure before site groups')
+    from emcd_sim.magnetic_sites.site_groups import MultiSiteIonization
+    if site_groups is not None:
+        if not isinstance(site_groups, MultiSiteIonization):
+            raise TypeError('Expected MultiSiteIonization or None')
+        site_groups.validate_structure(viewer._atoms)
+    viewer._site_groups = site_groups
+    viewer.editor.load_groups(site_groups)
+    viewer._assignment_notice = ''
+    viewer.rebuild()

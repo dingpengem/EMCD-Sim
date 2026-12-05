@@ -10,11 +10,11 @@ from ase import Atoms
 from PySide6 import QtCore,QtWidgets,QtTest
 
 from emcd_sim.gui.group_mdff import GroupMDFFDialog
-from emcd_sim.mdff_providers import validate_group_reference
-from emcd_sim.mdff_providers import settings_for_source
+from emcd_sim.inelastic_transitions.source_providers import validate_group_reference
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
 from emcd_sim.gui.structure_viewer import CrystalStructureDialog
-from emcd_sim.mdff_providers import load_provider
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow,prepare_multisite_spectrum
+from emcd_sim.inelastic_transitions.source_providers import load_provider
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow, prepare_multisite_spectrum
 from single_element_helpers import document
 
 
@@ -212,7 +212,7 @@ def test_mdff_cancel_and_parent_cancel_restore_configuration(viewer,tmp_path):
 @pytest.mark.skipif(sys.platform!='win32' or os.environ.get('QT_QPA_PLATFORM')!='windows',reason='Explicit native Windows check')
 def test_native_group_mdff(tmp_path,app,monkeypatch):
     from emcd_sim.gui.app import MainWindow
-    from emcd_sim.structure_geometry import Structure
+    from emcd_sim.crystal_geometry.structure import Structure
     assert app.platformName() == 'windows'
     window = MainWindow(workspace=tmp_path/'workspace')
     monkeypatch.setattr(window,'store_ui_preferences',lambda:None)

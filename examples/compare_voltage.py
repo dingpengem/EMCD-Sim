@@ -1,6 +1,6 @@
 """EXAMPLE ONLY: fictional mu(V) data demonstrate API, not a physical prediction."""
 import numpy as np
-from emcd_sim.benchmark import nickel_three_beam
+from emcd_sim.detector_response.nickel_benchmark import nickel_three_beam
 from emcd_sim.voltage import TabulatedMagnetization
 
 law = TabulatedMagnetization(voltages_v=(-2, 0, 2), moments_muB=(0.54, 0.60, 0.57))

@@ -173,13 +173,13 @@ class AllThreadProfile:
     values subtract tracked descendants only. Profiling is a separate run.
     """
     modules = {
-        "emcd_sim.forward_pipeline", "emcd_sim.propagation", "emcd_sim.channeling",
-        "emcd_sim.multisite_integration", "emcd_sim.multisite_double_channeling",
-        "emcd_sim.multislice_double_channeling", "emcd_sim.double_channeling",
-        "emcd_sim.single_channeling_tensor", "emcd_sim.mdff_providers",
-        "emcd_sim.physical_elastic", "emcd_sim.projected_potential",
-        "emcd_sim.structure_geometry", "emcd_sim.forward_results",
-        "emcd_sim.detector_signals",
+        "emcd_sim.forward_pipeline", "emcd_sim.elastic_propagation.sampling_plan", "emcd_sim.elastic_propagation.dispatch",
+        "emcd_sim.inelastic_transitions.group_integration", "emcd_sim.inelastic_transitions.group_double_channeling",
+        "emcd_sim.elastic_propagation.multislice_fft", "emcd_sim.inelastic_transitions.bloch_double_channeling",
+        "emcd_sim.inelastic_transitions.single_channeling", "emcd_sim.inelastic_transitions.source_providers",
+        "emcd_sim.elastic_propagation.bloch_wave", "emcd_sim.elastic_propagation.projected_potential",
+        "emcd_sim.crystal_geometry.structure", "emcd_sim.detector_response.results",
+        "emcd_sim.detector_response.signals",
     }
     numpy_functions = {"eigh", "einsum", "einsum_path", "_raw_fft"}
 
@@ -232,14 +232,14 @@ class AllThreadProfile:
 def configuration(case, directory):
     """Inputs reused from the existing headless/multisite fixture families."""
     import numpy as np
-    from emcd_sim.structure_geometry import Structure, Settings
+    from emcd_sim.crystal_geometry.structure import Structure, Settings
     from emcd_sim.forward_settings import NiForwardSettings, MultiSiteForwardSettings
     from emcd_sim.study_presets import nickel_geometry_settings
     from emcd_sim.provenance import reference_source
     common = dict(propagation=case.method, channeling_model=case.channel,
                   grid=case.grid, depth=case.depth, subpixels=8, fft_grid=case.fft,
                   slice_step=.01, halfwidth=.7, centers=((.2, .2), (.2, -.2)),
-                  radius=case.radius, correction=False, worker_mode="manual",
+                  radius=case.radius, worker_mode="manual",
                   parallel_workers=case.workers, memory_mode="manual",
                   memory_budget_mib=2048, angular_maps=case.maps,
                   # Legacy Ni validates this GUI control even when the public
@@ -260,8 +260,8 @@ def configuration(case, directory):
     else:
         from ase.build import bulk
         from single_element_helpers import document
-        from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
-        from emcd_sim.mdff_providers import settings_for_source
+        from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+        from emcd_sim.inelastic_transitions.source_providers import settings_for_source
         atoms = bulk("Cr", "bcc", a=2.88, cubic=True).repeat((case.repeat_x, 1, 1))
         atoms.set_initial_magnetic_moments([1 if not case.afm or i % 2 == 0 else -1
                                           for i in range(len(atoms))])
@@ -347,7 +347,7 @@ def worker(case, out, repeats, warmups):
     from emcd_sim.forward_pipeline import calculate
     from emcd_sim.hardware_resources import hardware_snapshot
     from emcd_sim.parallel_resources import native_backend_info
-    from emcd_sim.structure_geometry import structure_snapshot
+    from emcd_sim.crystal_geometry.structure import structure_snapshot
     inputs = out / "inputs" / case.name
     inputs.mkdir(parents=True, exist_ok=False)
     structure, settings, cfg, energy, kwargs, provenance = configuration(case, inputs)
@@ -357,7 +357,7 @@ def worker(case, out, repeats, warmups):
     setup = time.perf_counter() - start_setup
     # Uniform completed-method metadata contains the working-array estimate;
     # the full process estimate belongs to request-aware resource preflight.
-    from emcd_sim.propagation import numerical_info, resolve_fft_configuration
+    from emcd_sim.elastic_propagation.sampling_plan import numerical_info, resolve_fft_configuration
     before = time.perf_counter()
     planned = resolve_fft_configuration(structure, settings, cfg)
     preflight = numerical_info(structure, settings,
@@ -381,7 +381,7 @@ def worker(case, out, repeats, warmups):
         digests.append(fp["sha256"])
         observed = numerical_summary(result)
         assert not any(n.startswith(("PySide", "PyQt")) for n in sys.modules)
-        assert not any(n.startswith("emcd_sim.gui.") and n != "emcd_sim.gui.memory_budget"
+        assert not any(n.startswith("emcd_sim.gui.")
                        for n in sys.modules)
         rows.append(dict(kind="warmup" if index < warmups else "measured",
                          index=index, wall_seconds=elapsed, process_cpu_seconds=used,

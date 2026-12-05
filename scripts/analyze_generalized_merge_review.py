@@ -3,7 +3,7 @@ from pathlib import Path
 import csv,hashlib,json
 import numpy as np
 from matplotlib.figure import Figure
-from emcd_sim.geometry import VirtualDetector
+from emcd_sim.detector_response.apertures import VirtualDetector
 from emcd_sim.gui.project_io import load_project
 
 ROOT=Path(__file__).resolve().parents[1]

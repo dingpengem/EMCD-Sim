@@ -3,13 +3,13 @@ from dataclasses import replace
 from pathlib import Path
 import hashlib,json,time
 import numpy as np
-from emcd_sim.crystal import fcc_nickel
-from emcd_sim.projected_geometry import ProjectedGeometry
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
+from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.historical_ni import tensors
-from emcd_sim.double_channeling import double_channeling_response,intensities_from_response
-from emcd_sim.multislice_double_channeling import ProjectedFFT,incident_fields,multislice_double_channeling_response
+from emcd_sim.inelastic_transitions.bloch_double_channeling import double_channeling_response, intensities_from_response
+from emcd_sim.elastic_propagation.multislice_fft import ProjectedFFT, incident_fields, multislice_double_channeling_response
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'outputs/generalized_multislice_emcd_validation/outgoing'

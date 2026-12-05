@@ -3,10 +3,10 @@
 Pure NumPy post-processing. No solver, tensor, correction or source-file read.
 """
 import numpy as np
-from ..detector_signals import DEFINITION,relative_dichroism_percent,benchmark_spectra
-from emcd_sim.detector_signals import EELS_FLOOR, divide_percent
+from emcd_sim.detector_response.signals import DEFINITION, relative_dichroism_percent, benchmark_spectra
+from emcd_sim.detector_response.signals import EELS_FLOOR, divide_percent
 from .signal_normalization import default_windows
-from ..geometry import electron_wavelength_angstrom
+from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
 
 LIMITATION = ('PRB-compatible normalization does not imply full physical equivalence to Rusz et al. (2007). '
               'The MDFF remains approximate. Single Channeling omits outgoing propagation; Double includes it within the retained projected-potential model.')

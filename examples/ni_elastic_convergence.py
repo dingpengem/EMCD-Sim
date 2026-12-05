@@ -8,11 +8,11 @@ import argparse
 import csv
 from pathlib import Path
 import numpy as np
-from emcd_sim.crystal import fcc_nickel
-from emcd_sim.elastic import BeamSet
-from emcd_sim.geometry import Microscope
-from emcd_sim.physical_elastic import PhysicalElasticModel
-from emcd_sim.scattering import IndependentAtomPotential
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
+from emcd_sim.crystal_geometry.electron_beam import Microscope
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential
 
 
 def main():

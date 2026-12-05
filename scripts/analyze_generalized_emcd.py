@@ -1,15 +1,16 @@
 """Analyze immutable parent references and new projected EMCD checkpoints."""
 from pathlib import Path
 from types import SimpleNamespace
-import csv,hashlib,json
+import csv,hashlib,json,sys
 import numpy as np
 from matplotlib.figure import Figure
-from emcd_sim.geometry import VirtualDetector
+from emcd_sim.detector_response.apertures import VirtualDetector
 from emcd_sim.gui.project_io import load_project
-from emcd_sim.mirror_parity import row_mirror_diagnostics
-from emcd_sim.emcd_angular_plots import decorate_reciprocal_map
+from emcd_sim.detector_response.angular_maps import decorate_reciprocal_map
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from scripts.mirror_parity import row_mirror_diagnostics
 OUT=ROOT/'outputs/generalized_multislice_emcd_validation'
 OLD=ROOT/'outputs/general_zolz_multislice_validation'
 
@@ -139,7 +140,7 @@ def main():
         refs[label]=dict(status='Reused immutable Milestone-A result; not rerun',case_json=str(p.relative_to(ROOT)),arrays_sha256=d['arrays_sha256'],comparison=d['comparison'])
     for label in ('111_grid65','111_grid97','111_joint','117_legacy_t8'):
         r=load_project(OUT/'cases'/label/'project')
-        from emcd_sim.detector_signals import benchmark_spectra
+        from emcd_sim.detector_response.signals import benchmark_spectra
         for method,m in r['methods'].items():
             sp=m['spectra'];curves,_=benchmark_spectra(sp)
             for edge,e in [('L3',r['config'].l3),('L2',r['config'].l2)]:

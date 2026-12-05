@@ -14,7 +14,7 @@ from PySide6 import QtWidgets,QtCore
 from matplotlib.figure import Figure
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.forward_settings import NiForwardSettings, DEFAULT_NI_SOURCE
-from emcd_sim.structure_geometry import Structure, Settings, restore_structure
+from emcd_sim.crystal_geometry.structure import Structure, Settings, restore_structure
 from emcd_sim.gui.project_io import *
 from emcd_sim.gui.project_collection import load_collection
 from emcd_sim.gui.results_browser import ResultRegistry
@@ -27,7 +27,7 @@ ROOT=Path('outputs/gui_stage_d')/('tests_'+uuid.uuid4().hex)
 
 def no_solvers():
     stack=ExitStack()
-    for name in ('emcd_sim.physical_elastic.PhysicalElasticModel.amplitudes','emcd_sim.multislice_reference.fft_multislice_ni','emcd_sim.historical_ni.tensors','emcd_sim.forward_pipeline.calculate'):
+    for name in ('emcd_sim.elastic_propagation.bloch_wave.PhysicalElasticModel.amplitudes','emcd_sim.elastic_propagation.dispatch.propagate','emcd_sim.historical_ni.tensors','emcd_sim.forward_pipeline.calculate'):
         stack.enter_context(patch(name,side_effect=AssertionError('Forward solver called during read/compare')))
     return stack
 
@@ -37,7 +37,7 @@ class ProjectTests(unittest.TestCase):
     def setUpClass(cls):
         ROOT.mkdir(parents=True);cfg=NiForwardSettings(propagation='both',axis_declared=True,source_sha256=sha256(DEFAULT_NI_SOURCE),energy_points=17,grid=17,depth=12,subpixels=16)
         cls.result=calculate(Structure.nickel(),nickel_geometry_settings(),cfg)
-        cls.atomic=calculate(Structure.nickel(),nickel_geometry_settings(),replace(cfg,model='atomic',propagation='fft-multislice',l3=852.7,l2=870.,correction=False))
+        cls.atomic=calculate(Structure.nickel(),nickel_geometry_settings(),replace(cfg,model='atomic',propagation='fft-multislice',l3=852.7,l2=870.))
         cls.second=calculate(Structure.nickel(),replace(nickel_geometry_settings(),tilt=(-6.5,0)),replace(cfg,energy_points=17))
         cls.folder=ROOT/'complete';save_project(cls.result,cls.folder);save_project(cls.second,ROOT/'second_complete')
     def assert_equal(self,a,b):
@@ -48,7 +48,8 @@ class ProjectTests(unittest.TestCase):
             for k,v in m['spectra'].items():np.testing.assert_array_equal(v,n['spectra'][k])
             for edge,fields in m['maps'].items():
                 for k,v in fields.items():np.testing.assert_array_equal(v,n['maps'][edge][k])
-            self.assertEqual(m['metadata']['alpha'],n['metadata']['alpha']);np.testing.assert_array_equal(m['model'].elastic.reciprocal_vectors_xy,n['model'].elastic.reciprocal_vectors_xy)
+            self.assertEqual(m['metadata']['pair_reason'],n['metadata']['pair_reason'])
+            np.testing.assert_array_equal(m['model'].elastic.reciprocal_vectors_xy,n['model'].elastic.reciprocal_vectors_xy)
     def test_all_four_modes_roundtrip_complex_and_structure(self):
         cases=dict(both=self.result,atomic=self.atomic)
         for name in ('bloch','fft-multislice'):

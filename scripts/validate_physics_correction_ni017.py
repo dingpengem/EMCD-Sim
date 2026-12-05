@@ -26,11 +26,11 @@ def main():
     root=args.source_root.resolve();old=args.historical_root.resolve();out=args.output.resolve()/args.label
     out.mkdir(parents=True,exist_ok=True);sys.path.insert(0,str(root/'src'))
     import numpy as np
-    import emcd_sim.double_channeling as kernel
-    from emcd_sim.structure_geometry import Structure, geometry, align_bragg
+    import emcd_sim.inelastic_transitions.bloch_double_channeling as kernel
+    from emcd_sim.crystal_geometry.structure import Structure, geometry, align_bragg
     from emcd_sim.gui.project_io import settings_from_dict,config_from_dict
     from emcd_sim.forward_pipeline import calculate
-    from emcd_sim.propagation import numerical_info
+    from emcd_sim.elastic_propagation.sampling_plan import numerical_info
     assert Path(kernel.__file__).resolve().is_relative_to(root)
     def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
     def savejson(p,value):

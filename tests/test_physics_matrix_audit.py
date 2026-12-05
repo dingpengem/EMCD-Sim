@@ -10,15 +10,10 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from emcd_sim.double_channeling import (
-    BlochStates, depth_response, dipole_kernel, intensities_from_response,
-    equivalent_site_phases,
-)
-from emcd_sim.mdff_tensor import (
-    TransitionDataset, dipole_tensor_from_transitions, DipoleTensor,
-)
-from emcd_sim.multislice_double_channeling import FFTSplitStep
-from emcd_sim.single_channeling_tensor import historical_ni_site_phase_matrix
+from emcd_sim.inelastic_transitions.bloch_double_channeling import BlochStates, depth_response, dipole_kernel, intensities_from_response, equivalent_site_phases
+from emcd_sim.inelastic_transitions.tensors import TransitionDataset, dipole_tensor_from_transitions, DipoleTensor
+from emcd_sim.elastic_propagation.multislice_fft import FFTSplitStep
+from emcd_sim.inelastic_transitions.single_channeling import historical_ni_site_phase_matrix
 
 
 def exp2(h, z):
@@ -195,7 +190,7 @@ def test_degenerate_modes_and_unsupported_complex_eigenvalues():
 
 def test_reversal_detector_algebra_integrate_before_percentage():
     """Algebra: no mirror symmetry presumed for arbitrary geometries."""
-    from emcd_sim.geometry import VirtualDetector
+    from emcd_sim.detector_response.apertures import VirtualDetector
     q = np.linspace(-1, 1, 17); x, y = np.meshgrid(q, q)
     na, ma = 2 + x*x + .2*y, .1 + .03*x - .02*y
     plus, minus = na + ma, na - ma

@@ -3,10 +3,73 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
-from emcd_sim.double_channeling import (BlochStates, depth_response, dipole_kernel,
-    double_channeling_response, intensities_from_response, outgoing_elastic)
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.elastic import BeamSet
+from emcd_sim.inelastic_transitions.bloch_double_channeling import BlochStates, depth_response, dipole_kernel, double_channeling_response, intensities_from_response, outgoing_elastic
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
+
+
+from emcd_sim.memory_budget import reserve_memory
+
+
+def _run_tensor_double_channeling(model, tensor, *, thickness_nm=30., grid_size=65,
+        map_halfwidth_q=1., reference_energy_ev=852.7, integration_mode='binary',
+        aperture_subpixels=64, outgoing_beams=None, method='analytic', depth_steps=257,
+        memory_budget_mib=2048):
+    """Angular maps and detector spectra; existing Boolean mask meanings retained.
+
+    Explicit opt-in solver. Existing single-channeling APIs/defaults are untouched.
+    Both reversal states use the same response, obtained by T -> T.conj().
+    """
+    from emcd_sim.detector_response.result_types import SimulationResult
+    if not np.isfinite(thickness_nm) or thickness_nm < 0:
+        raise ValueError('Thickness must be finite nonnegative')
+    if grid_size < 9 or not np.isfinite(map_halfwidth_q) or map_halfwidth_q <= 0:
+        raise ValueError('grid >=9 and positive finite map halfwidth required')
+    if not np.isfinite(reference_energy_ev) or reference_energy_ev <= 0:
+        raise ValueError('Reference energy must be finite positive')
+    q=np.linspace(-map_halfwidth_q,map_halfwidth_q,grid_size)
+    qx,qy=np.meshgrid(q,q,indexing='xy')
+    masks={k:d.mask(qx,qy) for k,d in model.detectors.items()}
+    weights={k:d.integration_weights(qx,qy,mode=integration_mode,subpixels=aperture_subpixels)
+             for k,d in model.detectors.items()}
+    if not all(w.any() for w in weights.values()):
+        raise ValueError('At least one virtual aperture is outside reciprocal map')
+    spectra={k:np.empty(len(tensor.energy_ev)) for k in weights}
+    selected=int(np.argmin(abs(tensor.energy_ev-reference_energy_ev)))
+    pixels=np.column_stack((qx.ravel(),qy.ravel()))
+    for ie,e in enumerate(tensor.energy_ev):
+        response=double_channeling_response(model.elastic,float(e),pixels,thickness_nm,
+            outgoing_beams=outgoing_beams,method=method,depth_steps=depth_steps,
+            memory_budget_mib=memory_budget_mib)
+        t=tensor.tensor_angstrom2_per_ev[ie]
+        total=intensities_from_response(response,t).reshape(qx.shape)
+        if total.min() < -1e-10*max(float(abs(total).max()),1e-30):
+            raise ValueError('Negative physical double-channeling intensity')
+        for k in spectra:
+            spectra[k][ie]=(total[masks[k]].sum() if integration_mode=='binary'
+                            else (total*weights[k]).sum())*(q[1]-q[0])**2
+        if ie==selected:
+            even=np.einsum('pab,ba->p',response,t.real).real.reshape(qx.shape)
+            odd=np.einsum('pab,ba->p',response,1j*t.imag).real.reshape(qx.shape)
+    return SimulationResult(tensor.energy_ev,qx,qy,even,odd,spectra,masks,None,
+        thickness_nm,0.,model.chiral_groups,weights,integration_mode,aperture_subpixels)
+
+
+def run_tensor_double_channeling(model, tensor, *, thickness_nm=30., grid_size=65,
+        map_halfwidth_q=1., reference_energy_ev=852.7, integration_mode='binary',
+        aperture_subpixels=64, outgoing_beams=None, method='analytic', depth_steps=257,
+        memory_budget_mib=2048):
+    """Opt-in map/spectrum solver with admission before allocating map arrays."""
+    if not isinstance(grid_size, int) or grid_size < 9:
+        raise ValueError('Integer grid >=9 required')
+    working = ((192+32*len(model.detectors))*grid_size**2
+               +16*len(model.detectors)*len(tensor.energy_ev))/2**20
+    with reserve_memory(working, memory_budget_mib):
+        return _run_tensor_double_channeling(model, tensor, thickness_nm=thickness_nm,
+            grid_size=grid_size, map_halfwidth_q=map_halfwidth_q,
+            reference_energy_ev=reference_energy_ev, integration_mode=integration_mode,
+            aperture_subpixels=aperture_subpixels, outgoing_beams=outgoing_beams,
+            method=method, depth_steps=depth_steps, memory_budget_mib=memory_budget_mib)
 
 
 def pauli_propagator(h, z):
@@ -54,7 +117,7 @@ def row():
 
 
 def test_free_outgoing_reduces_to_existing_entrance_kernel(row):
-    from emcd_sim.single_channeling_tensor import _tensor_angular_maps, historical_ni_site_phase_matrix
+    from emcd_sim.inelastic_transitions.single_channeling import _tensor_angular_maps, historical_ni_site_phase_matrix
     e,t=831.4778,12.
     elastic=row.elastic
     ev,vec=np.linalg.eigh(elastic.hamiltonian_nm_inv())
@@ -74,7 +137,7 @@ def test_outgoing_energy_boundary_and_carrier(row):
     assert eo.microscope.acceleration_kv==pytest.approx(row.elastic.microscope.acceleration_kv-.8314778)
     assert_allclose(eo.microscope.incident_k_xy,row.elastic.microscope.incident_k_xy+[.2,-.3])
     assert not np.allclose(eo.hamiltonian_nm_inv(),row.elastic.hamiltonian_nm_inv())
-    from emcd_sim.geometry import electron_wavelength_angstrom
+    from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
     ref=outgoing_elastic(row.elastic,[0,0],831.4778)
     shifted=ref.hamiltonian_nm_inv()+np.diag(-20*np.pi*electron_wavelength_angstrom(
         ref.microscope.acceleration_kv)*(ref.reciprocal_vectors_xy@np.array([.2,-.3])))
@@ -127,8 +190,7 @@ def test_incoming_outgoing_basis_convergence(row):
 
 
 def test_shared_fractional_detector_maps_and_reversal(row):
-    from emcd_sim.double_channeling import run_tensor_double_channeling
-    from emcd_sim.mdff_tensor import DipoleTensor
+    from emcd_sim.inelastic_transitions.tensors import DipoleTensor
     t=np.array([[1,-.3j,0],[.3j,1,0],[0,0,1]])
     def run(t):
         return run_tensor_double_channeling(row,DipoleTensor(np.array([831.4778]),t[None],'synthetic'),

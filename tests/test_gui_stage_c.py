@@ -12,16 +12,17 @@ from matplotlib.figure import Figure
 from PySide6 import QtWidgets
 from emcd_sim.cancellation import Cancelled
 from emcd_sim.forward_settings import NiForwardSettings
-from emcd_sim.structure_geometry import Settings, Structure
+from emcd_sim.crystal_geometry.structure import Settings, Structure
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.gui.result_export import export_result
 from emcd_sim.historical_ni import tensors
-from emcd_sim.propagation import numerical_info, error_pair
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info, error_pair
 from emcd_sim.gui.result_presentation import draw_maps, draw_eels, draw_diffraction
 from emcd_sim.gui.app import MainWindow
 from legacy_geometry import Ni017Geometry
-from emcd_sim.multislice_reference import fft_multislice_ni,_projected_ni_potential
-from emcd_sim.multislice_reference import project_fft_amplitudes,coherence_from_amplitudes
+from fft_reference import fft_multislice_ni, _projected_ni_potential
+from fft_reference import project_fft_amplitudes
+from emcd_sim.elastic_propagation.beam_basis import coherence_from_amplitudes
 
 
 class PropagationTests(unittest.TestCase):
@@ -77,13 +78,13 @@ class PropagationTests(unittest.TestCase):
         self.assertIsNone(r['comparison']['edges']['L3']['detector']['D_nonmag']['relative'])
         self.assertIsNone(error_pair([0],[1e-20],1e-10)['l2_relative'])
     def test_ms_only_atomic_reversal_and_manual_detectors(self):
-        cfg=replace(self.cfg,model='atomic',propagation='both',l3=852.7,l2=870.,energy_points=9,grid=9,depth=8,centers=((.2,.3),(.4,-.2)),correction=False)
+        cfg=replace(self.cfg,model='atomic',propagation='both',l3=852.7,l2=870.,energy_points=9,grid=9,depth=8,centers=((.2,.3),(.4,-.2)))
         r=calculate(self.structure,self.settings,cfg)
         for m in r['methods'].values():
             self.assertNotIn('D_raw',m['maps']['L3']);s=m['spectra'];np.testing.assert_allclose(s['D_raw'],s['D_mag']+s['D_nonmag'],atol=1e-19)
             self.assertGreater(np.max(abs(s['D_mag'])),1e-10)
             for k in ('I_A_plus','I_B_plus','I_A_minus','I_B_minus'):self.assertGreaterEqual(s[k].min(),-1e-20)
-        with patch('emcd_sim.physical_elastic.PhysicalElasticModel.amplitudes',side_effect=AssertionError('BW called in MS-only')):
+        with patch('emcd_sim.elastic_propagation.bloch_wave.PhysicalElasticModel.amplitudes',side_effect=AssertionError('BW called in MS-only')):
             ms=calculate(self.structure,self.settings,replace(cfg,propagation='fft-multislice'))
         for k,v in ms['spectra'].items():np.testing.assert_array_equal(v,r['methods']['fft-multislice']['spectra'][k])
     def test_reject_orientation_fft_coverage_and_memory(self):

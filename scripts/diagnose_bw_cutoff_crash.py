@@ -11,18 +11,18 @@ import numpy as np
 
 def run(args):
     from emcd_sim.gui.project_io import load_project
-    from emcd_sim.structure_geometry import restore_structure
+    from emcd_sim.crystal_geometry.structure import restore_structure
     from emcd_sim.forward_pipeline import calculate
-    from emcd_sim.channeling import worker_count
+    from emcd_sim.elastic_propagation.dispatch import worker_count
     from emcd_sim.memory_budget import memory_snapshot
-    from emcd_sim.structure_geometry import geometry
+    from emcd_sim.crystal_geometry.structure import geometry
     from emcd_sim.provenance import build_info
     baseline_workers=None
     if args.baseline:
         if os.environ.get('OPENBLAS_NUM_THREADS')!='1':
             raise ValueError('Safe baseline comparison requires OPENBLAS_NUM_THREADS=1 before startup')
         import subprocess,types
-        import emcd_sim.channeling as adapter
+        import emcd_sim.elastic_propagation.dispatch as adapter
         old=types.ModuleType('emcd_sim.gui._crash_baseline');old.__package__='emcd_sim.gui'
         source=subprocess.check_output(['git','show','f947889252adc15da0413f7a97d03fb178bc8fa5:src/emcd_sim/gui/channeling.py'])
         source=source.replace(b'from .emcd_forward import Cancelled',b'from ..cancellation import Cancelled')

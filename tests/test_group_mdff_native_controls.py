@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from PySide6 import QtCore
 
-from emcd_sim.mdff_providers import load_provider
+from emcd_sim.inelastic_transitions.source_providers import load_provider
 from test_group_mdff import app,viewer,create
 
 

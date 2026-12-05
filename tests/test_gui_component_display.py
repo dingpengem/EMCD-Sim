@@ -10,13 +10,13 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from matplotlib.figure import Figure
-from emcd_sim.gui.component_display import components,mirrored_angular_components
+from emcd_sim.gui.component_display import components, exported_angular, primary_angular
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.gui.result_export import export_result
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from emcd_sim.gui.prb_benchmark import benchmark_readout
-from emcd_sim.detector_signals import benchmark_spectra
+from emcd_sim.detector_response.signals import benchmark_spectra
 from emcd_sim.gui.result_presentation import draw_eels, draw_maps
 
 
@@ -61,7 +61,7 @@ def test_prb_denominator_can_differ_without_reversal_even_contamination():
 def result():
     return calculate(Structure.nickel(),nickel_geometry_settings(thickness=8,beam_cutoff=.9,potential_cutoff=1.8),
         NiForwardSettings(axis_declared=True,channeling_model='double',propagation='both',energy_scope='edges',
-            angular_maps=True,grid=9,depth=5,fft_grid=24,subpixels=16,correction=False))
+            angular_maps=True,grid=9,depth=5,fft_grid=24,subpixels=16))
 
 
 def test_primary_two_panels_preserve_raw_eels_and_component_signs(result):
@@ -104,9 +104,11 @@ def test_default_angular_components_preserve_maps_and_share_scale(result):
     fig=Figure();draw_maps(fig,result,'L3')
     panels=[ax for ax in fig.axes if ax.images]
     assert len(panels)==2 and panels[0].images[0].get_clim()==panels[1].images[0].get_clim()
-    values,meta=mirrored_angular_components(result,'L3')
+    values,meta=primary_angular(result,'L3')
+    np.testing.assert_array_equal(values['Magnetic paired difference'],
+                                  exported_angular(result,'L3')['paired_magnetic_difference'])
     assert 'not detector-integrated' in fig._suptitle.get_text()
-    assert 'point pairs' in meta['support']
+    assert 'not finite-aperture integrals' in meta['support']
     for edge,m in before.items():
         for k,v in m.items():np.testing.assert_array_equal(v,result['maps'][edge][k])
 
@@ -147,7 +149,9 @@ def test_gui_toggle_keeps_results_and_legacy_diagnostics(result):
         assert id(result['spectra']['I_A_plus'])==source_id
         np.testing.assert_array_equal(result['spectra']['I_A_plus'],before)
         assert 'EMCD Asymmetry' in view.prb_readout.text()
-        view.advanced.setChecked(True);app.processEvents();assert len(view.figure.axes)==6
+        view.advanced.setChecked(True);app.processEvents()
+        assert len(view.figure.axes)==6
+        assert any(line.get_label().endswith(': Raw A-B') for line in view.figure.axes[2].lines)
         np.testing.assert_allclose(view.figure.axes[2].get_xlim(),result['spectra']['energy_ev'][[0,-1]])
         assert w.settings()==original_settings
         assert 'g=1/d' in w.spin['beam'].toolTip() and 'ionization' in w.spin['potential'].toolTip()

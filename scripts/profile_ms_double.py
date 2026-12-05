@@ -14,17 +14,18 @@ from dataclasses import asdict,replace
 from pathlib import Path
 from unittest.mock import patch
 import numpy as np
-from emcd_sim import multislice_double_channeling as ms
-from emcd_sim.double_channeling import intensities_from_response
-from emcd_sim import channeling as channeling
+from emcd_sim.elastic_propagation import multislice_fft as ms
+from emcd_sim.inelastic_transitions.bloch_double_channeling import intensities_from_response
+from emcd_sim.elastic_propagation import dispatch as channeling
 from emcd_sim import forward_pipeline as forward
-from emcd_sim.structure_geometry import elastic_model, geometry
+from emcd_sim.crystal_geometry.structure import elastic_model, geometry
 from emcd_sim.gui.project_io import load_project
-from emcd_sim.structure_geometry import restore_structure
+from emcd_sim.crystal_geometry.structure import restore_structure
 from emcd_sim.memory_budget import memory_snapshot
 from emcd_sim import memory_budget as memory_budget
-from emcd_sim.geometry import VirtualDetector
-from emcd_sim.benchmark import nickel_physical_benchmark
+from emcd_sim.detector_response.apertures import VirtualDetector
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from benchmarks.ni_geometry import nickel_physical_benchmark
 
 ROOT=Path('outputs/ms_double_performance_profile')
 REFERENCE=Path('outputs/energy_angular_sampling/benchmark/fft-multislice_optimized/project')

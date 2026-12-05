@@ -4,20 +4,28 @@ from reference_imports import relocate_reference_imports
 import os,sys,types,subprocess,json,ast,copy
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
 from contextlib import ExitStack
-from dataclasses import asdict,replace
+from dataclasses import asdict,dataclass,replace
 from pathlib import Path
 from unittest.mock import patch
 import pytest
 from PySide6 import QtWidgets
 from emcd_sim.gui.app import MainWindow
 from emcd_sim.gui.project_io import config_from_dict,load_project
-from emcd_sim.propagation import numerical_info
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from emcd_sim.forward_settings import NiForwardSettings
 from historical_xmcd_test_support import historical_xmcd_source,relocate_historical_xmcd_config
 from runtime_fixtures import apply_global_mdff
 
 BASE='2ede25e63827830617b335a4df6d9d521ac65a9b'
+
+
+@dataclass(frozen=True)
+class ReleasedNiSettings(NiForwardSettings):
+    """The archived widgets still collect these fields from the old form."""
+    correction: bool = True
+    window: tuple = (878., 882.)
+
 
 @pytest.fixture(scope='module')
 def app():
@@ -26,7 +34,7 @@ def app():
 @pytest.fixture
 def window(app,tmp_path):
     with ExitStack() as guards:
-        for name in ('emcd_sim.forward_pipeline.calculate','emcd_sim.gui.app.PreviewWorker.run','emcd_sim.gui.calculation_worker.EMCDWorker.run','emcd_sim.channeling.double_channeling_response','emcd_sim.channeling.multislice_double_channeling_response'):
+        for name in ('emcd_sim.forward_pipeline.calculate','emcd_sim.gui.app.PreviewWorker.run','emcd_sim.gui.calculation_worker.EMCDWorker.run','emcd_sim.elastic_propagation.dispatch.double_channeling_response','emcd_sim.elastic_propagation.dispatch.multislice_double_channeling_response'):
             guards.enter_context(patch(name,side_effect=AssertionError('No propagation allowed in presentation tests')))
         w=MainWindow(workspace=tmp_path/'workspace');w.numerical_mode.setCurrentIndex(1);w.model_box.setCurrentIndex(1)
         from emcd_sim.gui.saved_atomic_ui import restore
@@ -48,6 +56,7 @@ def baseline_window(path):
             source=source.replace('from .results_browser import ProjectWorkspace','from ._baseline_results_browser import ProjectWorkspace')
         module=types.ModuleType('emcd_sim.gui.'+name);module.__package__='emcd_sim.gui';module.__file__=str(Path('src/emcd_sim/gui')/filename)
         sys.modules[module.__name__]=module;exec(compile(relocate_reference_imports(source),module.__file__,'exec'),module.__dict__);modules.append(module)
+        if filename=='stage_b.py':module.ForwardSettings=ReleasedNiSettings
     # The archived controls predate the provider field; represent their original
     # Ni identity explicitly in the current Settings schema.
     from functools import partial
@@ -60,11 +69,13 @@ def test_released_configuration_exactly_preserved(window,tmp_path,app,channeling
     try:
         # Defaults intentionally changed; compare the same explicit legacy inputs.
         legacy=old.settings()
+        def retained_request():
+            return config_from_dict(asdict(old.forward_settings()))
         # Compare the retained historical provider, not a new generalized draft.
         from emcd_sim.gui.saved_atomic_ui import restore
         window.atomic_editor.external_source_pending=True  # Failed new draft must not block a retained saved model.
-        restore(window.atomic_editor,old.forward_settings(),window.structure)
-        window.compute_resources.restore(old.forward_settings())
+        restore(window.atomic_editor,retained_request(),window.structure)
+        window.compute_resources.restore(retained_request())
         assert not window.atomic_editor.active
         window.elastic_provider_box.setCurrentIndex(window.elastic_provider_box.findData('nickel-lobato-2014'))
         window.set_values(dict(kv=legacy.voltage,tx=legacy.tilt[0],ty=legacy.tilt[1],beam=legacy.beam_cutoff,potential=legacy.potential_cutoff));window.refresh()
@@ -72,17 +83,17 @@ def test_released_configuration_exactly_preserved(window,tmp_path,app,channeling
         window.set_values(dict(slice_step=old.forward_settings().slice_step))
         apply_global_mdff(window)
         assert window.settings()==old.settings()
-        assert replace(window.forward_settings(),fft_generators=None)==old.forward_settings()
+        assert replace(window.forward_settings(),fft_generators=None)==retained_request()
         assert window.forward_settings().fft_generators is None
         for w in (old,window):
-            w.set_values(dict(beam=2.8,potential=2.4,b=.15,grid=65,depth=33,subpixels=24,halfwidth=.75,fft_grid=48,slice_step=.025,energy=51,window_lo=877,window_hi=881))
+            w.set_values(dict(beam=2.8,potential=2.4,b=.15,grid=65,depth=33,subpixels=24,halfwidth=.75,fft_grid=48,slice_step=.025,energy=51))
             if w is old:w.memory_budget.setCurrentIndex(w.memory_budget.findData(4096))
             else:w.memory_budget.setValue(4096)
             w.channeling_box.setCurrentIndex(channeling)
         for method in (0,1,0,2,1):
             old.propagation_box.setCurrentIndex(method);window.propagation_box.setCurrentIndex(method)
             assert window.settings()==old.settings()
-            assert replace(window.forward_settings(),fft_generators=None)==old.forward_settings()
+            assert replace(window.forward_settings(),fft_generators=None)==retained_request()
             assert (window.forward_settings().fft_generators is not None)==(method!=0)
             cfg=window.forward_settings();assert config_from_dict(json.loads(json.dumps(asdict(cfg))))==cfg
     finally:old.close();app.processEvents()
@@ -110,7 +121,7 @@ def test_solver_visibility_and_classification(window,selection):
 
 
 def test_switching_updates_real_memory_estimates_without_mutating_settings(window,monkeypatch):
-    import emcd_sim.propagation as propagation
+    import emcd_sim.elastic_propagation.sampling_plan as propagation
     original=propagation.numerical_info;calls=[]
     def capture(*args,**kwargs):
         cfg=args[2];value=original(*args,**kwargs);calls.append((cfg,value))
@@ -167,7 +178,7 @@ def test_solver_configuration_and_physics_unchanged():
     # Keep the independent tensor/energy and scientific formulation checks.
     path='src/emcd_sim/gui/emcd_forward.py'
     current_forward=ast.parse(Path('src/emcd_sim/historical_ni.py').read_text(encoding='utf-8-sig'))
-    orientation=ast.parse(Path('src/emcd_sim/mdff_orientation.py').read_text(encoding='utf-8-sig'))
+    orientation=ast.parse(Path('src/emcd_sim/magnetic_sites/moment_directions.py').read_text(encoding='utf-8-sig'))
     old_forward=ast.parse(subprocess.check_output(['git','show',BASE+':'+path]).decode('utf-8-sig'))
     for name in ('energy_grid','tensors','axis_rotation','material_reason'):
         if name=='material_reason':
@@ -183,11 +194,17 @@ def test_solver_configuration_and_physics_unchanged():
             assert ast.dump(moved)==ast.dump(expected)
         else:
             actual=find(orientation if name=='axis_rotation' else current_forward,name)
-            assert ast.dump(actual)==ast.dump(find(old_forward,name))
+            expected=find(old_forward,name)
+            if name=='energy_grid':
+                # Only the retired scaling-window validation was removed.
+                text=ast.unparse(expected).replace(', *cfg.window', '').replace(
+                    'Invalid map/detector/window controls','Invalid map/detector controls')
+                expected=ast.parse(text).body[0]
+            assert ast.dump(actual)==ast.dump(expected)
     # MS advance/response buffer reuse is covered by strict baseline comparisons
     # in test_ms_double_buffers; retain AST guards on its unchanged formulation.
     path='src/emcd_sim/multislice_double_channeling.py'
-    ms_current=ast.parse(Path(path).read_text(encoding='utf-8-sig'))
+    ms_current=ast.parse(Path('src/emcd_sim/elastic_propagation/multislice_fft.py').read_text(encoding='utf-8-sig'))
     ms_old=ast.parse(subprocess.check_output(['git','show',BASE+':'+path]).decode('utf-8-sig'))
     for name in ('transition_modes','depth_quadrature','propagate_slices'):
         assert ast.dump(find(ms_current,name))==ast.dump(find(ms_old,name))
@@ -199,7 +216,7 @@ def test_solver_configuration_and_physics_unchanged():
     # bit-for-bit with archived code in test_ms_double_buffers for [001]/[017].
     assert ast.dump(find(ms_current,'indices'))==ast.dump(find(ms_old,'indices'))
     path='src/emcd_sim/gui/propagation.py'
-    now=ast.parse(Path('src/emcd_sim/propagation.py').read_text(encoding='utf-8-sig'));before=ast.parse(subprocess.check_output(['git','show',BASE+':'+path]).decode('utf-8-sig'))
+    now=ast.parse(Path('src/emcd_sim/elastic_propagation/sampling_plan.py').read_text(encoding='utf-8-sig'));before=ast.parse(subprocess.check_output(['git','show',BASE+':'+path]).decode('utf-8-sig'))
     for node in before.body:
         if isinstance(node,ast.FunctionDef) and node.name not in ('numerical_info','propagate','projected_geometry_for','export_comparison','compare_methods'):assert ast.dump(find(now,node.name))==ast.dump(node)
     # Comparison now uses the validated selected-edge labels. Its formulas and
@@ -212,9 +229,14 @@ def test_solver_configuration_and_physics_unchanged():
     for node in ast.walk(expected):
         if isinstance(node,ast.ImportFrom) and node.module=='emcd_forward':
             assert [item.name for item in node.names]==['metrics']
-            node.module='emcd_sim.forward_results';node.level=0;node.names=[ast.alias(name='selected_edge_metrics')]
+            node.module='emcd_sim.detector_response.results';node.level=0;node.names=[ast.alias(name='selected_edge_metrics')]
         elif isinstance(node,ast.Name) and node.id=='metrics':node.id='selected_edge_metrics'
-    assert ast.dump(find(now,'compare_methods'))==ast.dump(expected)
+    class RetireScalingFields(ast.NodeTransformer):
+        def visit_Tuple(self,node):
+            node.elts=[e for e in node.elts if not isinstance(e,ast.Constant)
+                       or e.value not in ('D_corrected','alpha')]
+            return self.generic_visit(node)
+    assert ast.dump(find(now,'compare_methods'))==ast.dump(RetireScalingFields().visit(expected))
     # Save/load recipe migration has functional tests. Retain the unchanged
     # atomic-save, integrity and structure guards independently of that migration.
     path='src/emcd_sim/gui/project_io.py'
@@ -222,7 +244,7 @@ def test_solver_configuration_and_physics_unchanged():
     archived=ast.parse(subprocess.check_output(['git','show',BASE+':'+path]).decode('utf-8-sig'))
     for name in ('save_project','_read_npz','safe_path','structures_match','restore_structure'):
         from unit_metadata_guard import normalize_unit_metadata
-        owner=ast.parse(Path('src/emcd_sim/structure_geometry.py').read_text(encoding='utf-8-sig')) if name in ('structures_match','restore_structure') else present
+        owner=ast.parse(Path('src/emcd_sim/crystal_geometry/structure.py').read_text(encoding='utf-8-sig')) if name in ('structures_match','restore_structure') else present
         actual=find(owner,name)
         if name in ('structures_match','restore_structure'):
             # Phase 3C added responsibility docstrings at the new owner. Keep

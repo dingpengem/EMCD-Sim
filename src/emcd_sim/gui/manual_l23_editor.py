@@ -8,10 +8,9 @@ from ase.data import chemical_symbols, atomic_numbers
 from PySide6 import QtCore, QtGui, QtWidgets
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-from ..manual_l23 import (simple_strength,simple_parameters,strength_matrix,lorentzian,
-    window_fraction,validate_model,document)
-from ..mdff_orientation import axis_rotation
-from ..imported_mdff import proper_frame
+from emcd_sim.inelastic_transitions.manual_tensor import simple_strength, simple_parameters, strength_matrix, lorentzian, window_fraction, validate_model, document
+from emcd_sim.magnetic_sites.moment_directions import axis_rotation
+from emcd_sim.inelastic_transitions.imported_tensor import proper_frame
 from .atomic_editor_model import edge_references
 from .mdff_usability import ManualTensorEditor
 from .responsive import CollapsibleSection

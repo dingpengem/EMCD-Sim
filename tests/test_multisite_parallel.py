@@ -12,15 +12,15 @@ from time import perf_counter
 import numpy as np
 import pytest
 
-from emcd_sim import multislice_double_channeling as ms
-from emcd_sim import multisite_double_channeling as multi
+from emcd_sim.elastic_propagation import multislice_fft as ms
+from emcd_sim.inelastic_transitions import group_double_channeling as multi
 from emcd_sim.cancellation import Cancelled, check_cancelled
-from emcd_sim import channeling as channeling
+from emcd_sim.elastic_propagation import dispatch as channeling
 from emcd_sim import memory_budget as memory_budget
 from emcd_sim import parallel_resources as parallel_resources
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.propagation import numerical_info
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
 from test_multisite_forward import configuration, system as ni_system, RAW_KEYS, PARITY_KEYS
 from test_multisite_spectrum import system, disjoint_windows
 from test_multisite_numerical_validation import case
@@ -157,7 +157,7 @@ def test_windows_nested_blas_blocked_before_work(tmp_path,monkeypatch):
     monkeypatch.setattr(parallel_resources,'_blas_runtimes',lambda:[])
     def forbidden(*args,**kwargs):pytest.fail('Blocked worker request started incoming propagation')
     monkeypatch.setattr(multi,'prepare_incoming_bloch',forbidden)
-    import emcd_sim.double_channeling as bw
+    import emcd_sim.inelastic_transitions.bloch_double_channeling as bw
     monkeypatch.setattr(bw,'prepare_incoming_bloch',forbidden)
     cfg=configuration(channeling_model='double',parallel_workers=2)
     with pytest.raises(ValueError,match='single-thread'):

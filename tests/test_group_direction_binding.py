@@ -5,11 +5,11 @@ import json
 import numpy as np
 import pytest
 
-from emcd_sim.mdff_providers import source_for, settings_for_source, settings_for_provider
-from emcd_sim.mdff_providers import bind_group_direction
+from emcd_sim.inelastic_transitions.source_providers import source_for, settings_for_source, settings_for_provider
+from emcd_sim.inelastic_transitions.source_providers import bind_group_direction
 from emcd_sim.gui.project_session import capture_configuration, restore_configuration
 from emcd_sim.gui.project_io import save_configuration, load_configuration
-from emcd_sim.multisite import validate_site_rows
+from emcd_sim.magnetic_sites.site_groups import validate_site_rows
 from test_multisite_gui_run import app, window, controls, sites_for, bind, finish, RAW
 from test_group_mdff import source
 
@@ -95,7 +95,7 @@ def test_reversal_requires_declared_pair_and_keeps_native_validation(tmp_path):
 
 
 def test_declared_xmcd_pair_uses_original_axis_declaration(tmp_path):
-    from emcd_sim.imported_mdff import CONVENTION
+    from emcd_sim.inelastic_transitions.imported_tensor import CONVENTION
     p=tmp_path/'Fe.xmcd';energy=np.linspace(704,730,9)
     right=np.full(9,1.1);left=np.full(9,.9)
     np.savetxt(p,np.column_stack((energy,right,left,right-left,right+left)))
@@ -114,7 +114,7 @@ def test_declared_xmcd_pair_uses_original_axis_declaration(tmp_path):
 
 
 def test_manual_editor_refreshes_selected_pair_after_direction_binding(window,tmp_path):
-    from emcd_sim.multisite import MultiSiteIonization
+    from emcd_sim.magnetic_sites.site_groups import MultiSiteIonization
     structure,sites=sites_for(tmp_path);a,b=sites.groups
     path=Path(a.mdff_reference.source);d=json.loads(path.read_text())
     d['manual_constant_pair_editor']=1

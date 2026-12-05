@@ -13,17 +13,17 @@ import numpy as np
 from PySide6 import QtCore,QtWidgets
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
-from emcd_sim.structure_geometry import Structure
+from emcd_sim.crystal_geometry.structure import Structure
 from emcd_sim.forward_settings import ForwardSettings, NiForwardSettings, DEFAULT_NI_SOURCE
-from emcd_sim.xmcd_source import inspect_xmcd_source
+from emcd_sim.inelastic_transitions.wien2k_xmcd import inspect_xmcd_source
 from .result_export import export_result
 from ..historical_ni import NiLocalConfig
-from ..wien2k_xmcd import load_wien2k_xmcd
+from emcd_sim.inelastic_transitions.wien2k_xmcd import load_wien2k_xmcd
 from .responsive import CollapsibleSection
 from .results import ResultsView
 from .numerical_settings import NumericalSettingsUI
 from .imported_tensor_ui import ImportedTensorUI
-from ..mdff_providers import material_reason, energy_grid, tensors
+from emcd_sim.inelastic_transitions.source_providers import material_reason, energy_grid, tensors
 from .calculation_worker import EMCDWorker
 from .provider_ui import ProviderUI
 
@@ -155,15 +155,7 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
         self.angular_maps.setToolTip('Full-field angular maps are evaluated at selected L3/L2 energies. Other spectral energies use detector-only sampling for faster EELS computation. When off, all energies use nonzero fractional-detector support on the unchanged grid. No grid, precision or physical parameter is reduced.')
         self.full_angular_field=QtWidgets.QCheckBox('Full angular field at every energy (advanced)');self.form.addRow(self.full_angular_field);self.full_angular_field.toggled.connect(self.emcd_stale)
         self.full_angular_field.setToolTip('Explicit opt-in to evaluate every angular pixel at every energy. Only selected maps are retained. Detector-only evaluation elsewhere gives the same detector integrals.')
-        saved_form=self.form;group=QtWidgets.QGroupBox('Advanced post-edge diagnostics');group.setCheckable(True);group.setChecked(False);body=QtWidgets.QWidget();outer=QtWidgets.QVBoxLayout(group);outer.addWidget(body);self.form.addRow(group);body.hide();group.toggled.connect(body.setVisible);self.form=QtWidgets.QFormLayout(body)
-        self.correction=QtWidgets.QCheckBox('Enable post-edge A/B correction');self.correction.setChecked(False);self.form.addRow(self.correction)
-        self.correction.setToolTip('Derived A/B post-edge scaling and residual diagnostics only; does not change the propagation, MDFF or original raw spectra. Corrected contrast is not intrinsically magnetic.')
-        self.number('window_lo','Window start (eV)',878,1,10000,self.emcd_stale);self.number('window_hi','Window end (eV)',882,1,10000,self.emcd_stale)
-        self.form=saved_form
-        group.hide()  # Compatibility fields only; retired from new GUI requests.
         self.form=shared_form
-        self.correction_notice=QtWidgets.QLabel('Optional post-edge A/B correction was disabled for new calculations. Historical results retain their original settings.')
-        self.correction_notice.setWordWrap(True);self.correction_notice.hide();self.form.addRow(self.correction_notice)
         from .compute_resources import ComputeResourcesPanel
         self.compute_resources=ComputeResourcesPanel(self)
         section=CollapsibleSection('Compute Resources',self.compute_resources,expanded=True)
@@ -253,13 +245,6 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
         recipe=getattr(self,'_loaded_fft_recipe',None)
         return recipe[1] if recipe is not None and recipe[0]==self.fft_cell_key() else None
 
-    def retire_post_edge(self,was_enabled=False):
-        """Working GUI settings only; saved result/config objects stay untouched."""
-        with QtCore.QSignalBlocker(self.correction):self.correction.setChecked(False)
-        if was_enabled:
-            self._post_edge_disabled_on_restore=True
-            self.correction_notice.show()
-
     def sampling_fields(self):
         mode=self.energy_scope.currentData()
         return dict(energy_scope='edges' if mode=='edges' else 'full',energy_sampling=mode,
@@ -281,7 +266,7 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
         self.sync_sampling_controls();self.emcd_stale()
 
     def restore_sampling_controls(self,cfg):
-        from ..mdff_providers import sampling_mode
+        from emcd_sim.inelastic_transitions.source_providers import sampling_mode
         for widget,value in ((self.energy_scope,self.energy_scope.findData(sampling_mode(cfg))),):
             with QtCore.QSignalBlocker(widget):widget.setCurrentIndex(value)
         for widget,value in ((self.angular_maps,cfg.angular_maps),(self.full_angular_field,cfg.angular_evaluation=='all')):
@@ -299,14 +284,13 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
         if dialog is not None and dialog.has_unapplied_edits():raise ValueError('Apply or Cancel the Global MDFF draft before calculation')
         cfg=getattr(self,'_accepted_global_mdff',None)
         if cfg is None:raise ValueError('Configure and Apply Global MDFF through Material → 3D Structure Viewer → Site Groups')
-        cfg=replace(cfg,**self.forward_control_fields(),
-            window=(self.spin['window_lo'].value(),self.spin['window_hi'].value()),magnetization=self.material_magnetization)
-        from emcd_sim.material_inputs import ImportedSettings, ProviderSettings
+        cfg=replace(cfg,**self.forward_control_fields(),magnetization=self.material_magnetization)
+        from emcd_sim.forward_settings import ImportedSettings, ProviderSettings
         if isinstance(cfg,ProviderSettings) and cfg.model=='xmcd':
             declaration=dict(cfg.provider_declaration,magnetization_crystal=list(self.material_magnetization))
             cfg=replace(cfg,provider_declaration=declaration,pair_reversed=False)
         if isinstance(cfg,ImportedSettings):cfg=self.bind_material_reference(cfg)
-        from emcd_sim.propagation import resolve_fft_configuration
+        from emcd_sim.elastic_propagation.sampling_plan import resolve_fft_configuration
         return resolve_fft_configuration(self.structure,self.settings(),cfg)
 
     def global_mdff_draft_settings(self,prepare=True,*,resolve=False):
@@ -327,8 +311,7 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
         atomic=NiLocalConfig(**{k:self.spin['atomic_'+k].value() for k in asdict(NiLocalConfig())}) if historical else None
         cfg=(NiForwardSettings if historical else ForwardSettings)(**self.forward_control_fields(),model=mode,source=self.source_path.text(),source_sha256=self.source_info['sha256'] if self.source_info else '',axis_declared=self.declaration.isChecked(),magnetization=axis,
             eta=self.spin['eta'].value(),beta=self.spin['beta'].value(),l3=self.spin['xl3'].value() if mode=='xmcd' else float('nan'),l2=self.spin['xl2'].value() if mode=='xmcd' else float('nan'),
-            atomic=atomic,sigma=self.spin['sigma'].value(),radial=self.spin['radial'].value() if self.radial_override.isChecked() else None,
-            window=(self.spin['window_lo'].value(),self.spin['window_hi'].value()))
+            atomic=atomic,sigma=self.spin['sigma'].value(),radial=self.spin['radial'].value() if self.radial_override.isChecked() else None)
         if mode=='atomic' and self.atomic_editor.historical_config is not None:
             saved=self.atomic_editor.historical_config
             if not np.allclose(np.asarray(axis)/np.linalg.norm(axis),np.asarray(saved.magnetization)/np.linalg.norm(saved.magnetization)):
@@ -337,7 +320,7 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
                 axis_declared=saved.axis_declared))
         if mode=='imported':cfg=self.imported_forward_settings(cfg,prepare=prepare)
         else:cfg=self.declared_provider_settings(cfg,prepare=prepare)
-        from emcd_sim.propagation import resolve_fft_configuration
+        from emcd_sim.elastic_propagation.sampling_plan import resolve_fft_configuration
         return resolve_fft_configuration(self.structure,self.settings(),cfg) if resolve else cfg
 
     def emcd_stale(self,*_):
@@ -350,7 +333,7 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
         if hasattr(self,'xmcd_preview'):self.xmcd_preview.invalidate_if_changed()
         if hasattr(self,'atomic_editor') and hasattr(self.atomic_editor,'schematic') and 'kv' in self.spin:
             try:
-                from emcd_sim.structure_geometry import orientation
+                from emcd_sim.crystal_geometry.structure import orientation
                 r=orientation(self.structure.atoms.cell.array,self.settings().zone,self.settings().target)
                 self.atomic_editor.beam_crystal=r.T@np.array([self.spin['tx'].value()*.001,self.spin['ty'].value()*.001,1.])
                 self.atomic_editor.schematic.draw()
@@ -380,7 +363,7 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
                 if mode=='uniform' else f'Actual calculation energies: {count} ({"source samples" if mode=="native" else "selected energies only"}).'))
             if cfg.model=='xmcd' and not cfg.axis_declared:raise ValueError('Declare XMCD conventions before Run EMCD')
             if cfg.model=='atomic' and not hasattr(cfg,'provider_schema') and not np.allclose(cfg.magnetization,(0,0,1)):raise ValueError('Atomic model supports crystal [001] M only')
-            from emcd_sim.propagation import numerical_info
+            from emcd_sim.elastic_propagation.sampling_plan import numerical_info
             info=numerical_info(self.structure,s,replace(cfg,energy_points=count),enforce_execution=False,**({'ionization_sites':sites} if sites is not None else {}))
             self.compute_resources.show_estimate(cfg,info)
             if info.get('numerical_warnings'):self.compute_resources.estimate.setToolTip('\n'.join(info['numerical_warnings']))
@@ -392,7 +375,7 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
             if s.target not in self.current[2] or s.target==(0,0,0):reason='Select a valid target reflection.'
             structure_matches=self.emcd_result is not None and self.emcd_result['metadata']['structure']==self.structure.description()
             if self.emcd_result and self.emcd_result.get('structure_snapshot'):
-                from emcd_sim.structure_geometry import structures_match
+                from emcd_sim.crystal_geometry.structure import structures_match
                 structure_matches=structures_match(self.emcd_result['structure_snapshot'],self.structure)
             from .multisite_run import configuration_equal,saved_inputs_match
             config_matches=self.emcd_result is not None and configuration_equal(self.emcd_result['config'],cfg)
@@ -432,13 +415,13 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
             cfg=self.global_mdff_draft_settings();e=energy_grid(cfg)
             if cfg.model=="imported":self.draw_manual_preview(cfg)
             if cfg.model=='imported' and self.manual_model.currentIndex()==1:return
-            from ..mdff_providers import is_declared, source_for
+            from emcd_sim.inelastic_transitions.source_providers import is_declared, source_for
             if cfg.model=='atomic' and not is_declared(cfg):
                 e=np.unique(np.r_[np.linspace(max(.001,cfg.atomic.l3_ev-10),cfg.atomic.l2_ev+10,201),cfg.l3,cfg.l2])
                 plus,minus=tensors(cfg,e,np.eye(3))
                 from .saved_atomic_ui import preview
                 preview(self.atomic_editor,cfg,e,plus,minus)
-            from ..mdff_edges import selected_samples
+            from emcd_sim.inelastic_transitions.edge_sampling import selected_samples
             if is_declared(cfg):e=source_for(cfg).energy_ev
             if cfg.model=='xmcd':
                 source=load_wien2k_xmcd(cfg.source);e=source.energy_ev;curves=[(source.right+source.left,'XAS = RP + LP'),(source.right-source.left,'XMCD = RP - LP')]
@@ -482,7 +465,7 @@ class CalculationControls(NumericalSettingsUI,ImportedTensorUI,ProviderUI):
                 actual_energy=energy_grid(cfg);reason=material_reason(self.structure,cfg)
                 reason=reason or self.input_source_reason()
             if reason:raise ValueError(reason)
-            from emcd_sim.propagation import numerical_info
+            from emcd_sim.elastic_propagation.sampling_plan import numerical_info
             planning_cfg=cfg if sites is not None else replace(cfg,energy_points=len(actual_energy))
             assessment=numerical_info(self.structure,s,planning_cfg,enforce_execution=False,**({'ionization_sites':sites} if sites is not None else {}))
             self.compute_resources.show_estimate(cfg,assessment)

@@ -6,15 +6,15 @@ import json
 import numpy as np
 import pytest
 
-from emcd_sim import double_channeling as bw
+from emcd_sim.inelastic_transitions import bloch_double_channeling as bw
 from emcd_sim.cancellation import Cancelled
-from emcd_sim.geometry import characteristic_qz_angstrom_inv
-from emcd_sim import channeling as channeling
+from emcd_sim.crystal_geometry.electron_beam import characteristic_qz_angstrom_inv
+from emcd_sim.elastic_propagation import dispatch as channeling
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.mdff_providers import load_site_group_provider
-from emcd_sim.multisite import MultiSiteIonization
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow
+from emcd_sim.inelastic_transitions.source_providers import load_site_group_provider
+from emcd_sim.magnetic_sites.site_groups import MultiSiteIonization
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
 from test_multisite_forward import configuration, system as simple_system, RAW_KEYS, PARITY_KEYS
 from test_multisite_single_channeling import generic_atoms, model_for, source as framed_source
 from test_multisite_spectrum import system as spectral_system, disjoint_windows
@@ -217,7 +217,7 @@ def test_unsupported_or_uncovered_double_rejected_before_propagation(tmp_path,mo
 
 
 def test_cancellation_between_grouped_energy_events(tmp_path,monkeypatch):
-    from emcd_sim import multisite_double_channeling as grouped
+    from emcd_sim.inelastic_transitions import group_double_channeling as grouped
     structure,settings,sites,_=simple_system(tmp_path,'Cr')
     stopped=False
     original=grouped.double_channeling_group_responses

@@ -5,9 +5,9 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from emcd_sim import forward_pipeline as forward_pipeline
-from emcd_sim import mdff_providers as material_inputs
-from emcd_sim.structure_geometry import Structure
-from emcd_sim.mdff_providers import prepare_provider
+from emcd_sim.inelastic_transitions import source_providers as material_inputs
+from emcd_sim.crystal_geometry.structure import Structure
+from emcd_sim.inelastic_transitions.source_providers import prepare_provider
 from test_part1c_refactor import accepted_module
 from test_unified_mdff_providers import xmcd_source
 
@@ -60,8 +60,8 @@ def test_retired_modules_absent_and_no_production_imports():
 
 
 def test_obsolete_material_specific_numerical_aliases_are_absent():
-    from emcd_sim import multislice_double_channeling as ms
-    from emcd_sim import single_channeling_tensor as single
+    from emcd_sim.elastic_propagation import multislice_fft as ms
+    from emcd_sim.inelastic_transitions import single_channeling as single
     from emcd_sim import historical_ni
     assert not hasattr(ms,'ProjectedNiFFT')
     assert not hasattr(single,'fcc_site_phase_matrix')

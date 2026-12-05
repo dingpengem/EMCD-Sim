@@ -3,12 +3,13 @@ import argparse,csv,hashlib,importlib.util,json,subprocess,sys
 from dataclasses import asdict,replace
 from pathlib import Path
 import numpy as np
-from emcd_sim import multislice_double_channeling as current
-from emcd_sim.double_channeling import intensities_from_response
-from emcd_sim.detector_signals import relative_dichroism_percent
-from emcd_sim.detector_signals import divide_percent
+from emcd_sim.elastic_propagation import multislice_fft as current
+from emcd_sim.inelastic_transitions.bloch_double_channeling import intensities_from_response
+from emcd_sim.detector_response.signals import relative_dichroism_percent
+from emcd_sim.detector_response.signals import divide_percent
 from emcd_sim.gui.signal_normalization import MAP_FLOOR
-from emcd_sim.study_presets import NickelStudyGeometry
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from benchmarks.ni_geometry import NickelStudyGeometry
 Ni017Geometry=lambda a_angstrom=3.524: NickelStudyGeometry((0,1,7),(2,0,0),a_angstrom)
 import profile_ms_double as profile
 
@@ -22,7 +23,13 @@ def baseline():
     if path.exists():assert path.read_bytes()==source
     else:path.write_bytes(source)
     name='emcd_sim._baseline_buffer_ms';spec=importlib.util.spec_from_file_location(name,path)
-    module=importlib.util.module_from_spec(spec);sys.modules[name]=module;spec.loader.exec_module(module)
+    module=importlib.util.module_from_spec(spec);sys.modules[name]=module
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tests'))
+    try:
+        from reference_imports import relocate_physics_imports
+    finally:
+        sys.path.pop(0)
+    exec(compile(relocate_physics_imports(source),str(path),'exec'),module.__dict__)
     module.ProjectedFFT=module.ProjectedNiFFT  # Archived API binding only.
     return module
 

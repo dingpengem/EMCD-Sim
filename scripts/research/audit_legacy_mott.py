@@ -12,9 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from emcd_sim.legacy_atomic_factors import (
-    configured_legacy_factors, SOURCE_POTENTIAL_SCALE, MOTT_MIN_STL,
-)
+from emcd_sim.elastic_propagation.tabulated_factors import configured_legacy_factors, SOURCE_POTENTIAL_SCALE, MOTT_MIN_STL
 
 
 def dec(value):

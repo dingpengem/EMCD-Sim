@@ -10,12 +10,12 @@ import numpy as np
 import pytest
 from ase import Atoms
 
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow
-from emcd_sim.mdff_providers import load_provider
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
+from emcd_sim.inelastic_transitions.source_providers import load_provider
 from emcd_sim.gui import project_io as io
-from emcd_sim import structure_geometry as structure_data
-from emcd_sim.structure_geometry import Structure
+from emcd_sim.crystal_geometry import structure as structure_data
+from emcd_sim.crystal_geometry.structure import Structure
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.gui.multisite_results import SPECTRAL_KEYS, spectral_series, covered_segments
 from emcd_sim.gui.result_presentation import draw_multisite_panel
@@ -93,15 +93,15 @@ def stored_project(tmp_path,kind='Fe3O4',channeling='single',both=False,manual=F
 @pytest.fixture(autouse=True)
 def no_simulation(monkeypatch):
     def forbidden(*a,**k):pytest.fail('Project IO invoked a simulation')
-    monkeypatch.setattr('emcd_sim.structure_geometry.elastic_model',forbidden)
+    monkeypatch.setattr('emcd_sim.crystal_geometry.structure.elastic_model',forbidden)
     monkeypatch.setattr('emcd_sim.forward_pipeline.calculate',forbidden)
 
 
 def load_without_mdff(root,monkeypatch):
     def forbidden(*a,**k):pytest.fail('Saved-result loading read/rebuilt MDFF tensors')
     with monkeypatch.context() as patch:
-        patch.setattr('emcd_sim.imported_mdff.ImportedMDFF.load',forbidden)
-        patch.setattr('emcd_sim.mdff_providers.load_provider',forbidden)
+        patch.setattr('emcd_sim.inelastic_transitions.imported_tensor.ImportedMDFF.load',forbidden)
+        patch.setattr('emcd_sim.inelastic_transitions.source_providers.load_provider',forbidden)
         return io.load_project(root)
 
 
@@ -117,21 +117,21 @@ block_gui=True
 attempts=[]
 forbidden={'results','result_presentation','result_export','forward_pipeline',
            'emcd_sim.gui.results','emcd_sim.gui.result_presentation',
-           'emcd_sim.gui.result_export','emcd_sim.gui.forward_pipeline',
-           'emcd_sim.forward_pipeline','emcd_sim.propagation',
-           'emcd_sim.channeling','emcd_sim.multisite_integration'}
+           'emcd_sim.gui.result_export','emcd_sim.forward_pipeline',
+           'emcd_sim.forward_pipeline','emcd_sim.elastic_propagation.sampling_plan',
+           'emcd_sim.elastic_propagation.dispatch','emcd_sim.inelastic_transitions.group_integration'}
 class HeadlessImports(importlib.abc.MetaPathFinder):
     def find_spec(self,name,path=None,target=None):
         if presentation_import(name) or name in forbidden or (block_gui and (name=='emcd_sim.gui' or name.startswith('emcd_sim.gui.'))):
             attempts.append(name)
             raise AssertionError('Scientific data imported GUI ownership/presentation/execution: '+name)
 sys.meta_path.insert(0,HeadlessImports())
-from emcd_sim.forward_results import method_result
+from emcd_sim.detector_response.results import method_result
 assert not any(n=='emcd_sim.gui' or n.startswith('emcd_sim.gui.') for n in sys.modules)
 block_gui=False  # Existing persistence/settings namespaces remain supported.
 import numpy as np
 from emcd_sim.gui.project_io import load_project,save_project
-from emcd_sim.forward_results import method_result
+from emcd_sim.detector_response.results import method_result
 from emcd_sim.gui.multisite_results import spectral_series
 first=load_project(sys.argv[1])
 assert set(first['methods'])=={'bloch','fft-multislice'}
@@ -231,7 +231,7 @@ def test_energy_exclusions_and_portable_manual_sources(tmp_path,monkeypatch):
 def test_embedded_atomic_evidence_uses_existing_portable_source_fallback(tmp_path,monkeypatch):
     from PySide6 import QtWidgets
     from emcd_sim.gui.atomic_editor import AtomicParameterEditor
-    from emcd_sim.material_inputs import ProviderSettings
+    from emcd_sim.forward_settings import ProviderSettings
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     editor=AtomicParameterEditor(lambda:tmp_path)
     try:

@@ -9,14 +9,14 @@ from ase.build import bulk
 
 from emcd_sim.cancellation import Cancelled
 from emcd_sim import forward_pipeline as forward_pipeline
-from emcd_sim import channeling as channeling
-from emcd_sim import propagation as propagation
+from emcd_sim.elastic_propagation import dispatch as channeling
+from emcd_sim.elastic_propagation import sampling_plan as propagation
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.forward_settings import MultiSiteForwardSettings
-from emcd_sim.mdff_providers import settings_for_source
-from emcd_sim.structure_geometry import Structure, Settings
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
-from emcd_sim.multisite_single_channeling import run_multisite_with_coherence
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
+from emcd_sim.crystal_geometry.structure import Structure, Settings
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+from multisite_reference import unbatched_group_intensities
 from single_element_helpers import document
 
 
@@ -95,7 +95,7 @@ def test_afm_both_solvers_reuse_one_propagation_and_match_patch2a(tmp_path,monke
         rotation=np.asarray(method_result['metadata']['frame'])
         sums={key:np.zeros(len(ENERGY)) for key in RAW_KEYS}
         for group in sites.groups:
-            independent=run_multisite_with_coherence(method_result['model'],MultiSiteIonization(structure,[group]),
+            independent=unbatched_group_intensities(method_result['model'],MultiSiteIonization(structure,[group]),
                 method_result['coherence'],ENERGY,qx,qy,crystal_to_microscope=rotation,thickness_nm=settings.thickness)
             entry=method_result['groups'][group.group_id]
             assert entry['metadata']['indices']==group.indices
@@ -186,7 +186,7 @@ def test_invalid_inputs_fail_before_geometry_or_propagation(tmp_path,monkeypatch
 
 
 def test_cancellation_inside_bounded_contraction_prevents_second_solver(tmp_path,monkeypatch):
-    import emcd_sim.multisite_single_channeling as contraction
+    import emcd_sim.inelastic_transitions.group_single_channeling as contraction
 
     structure,settings,sites,_=system(tmp_path,'Cr')
     stop=False

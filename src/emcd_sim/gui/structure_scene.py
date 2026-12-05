@@ -63,7 +63,7 @@ class CrystalScene:
 def build_scene(atoms, repetitions=(1, 1, 1), site_groups=None):
     """Optionally project an existing MultiSiteIonization onto display replicas."""
     if site_groups is not None:
-        from ..multisite import MultiSiteIonization
+        from emcd_sim.magnetic_sites.site_groups import MultiSiteIonization
         if not isinstance(site_groups, MultiSiteIonization):
             raise TypeError('Expected MultiSiteIonization or None')
         site_groups.validate_structure(atoms)

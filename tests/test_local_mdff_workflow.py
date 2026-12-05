@@ -4,12 +4,12 @@ from ase.build import bulk
 from PySide6 import QtCore
 
 from test_multisite_gui_run import app, window, controls
-from emcd_sim.structure_geometry import Structure
+from emcd_sim.crystal_geometry.structure import Structure
 from emcd_sim.forward_settings import DEFAULT_NI_SOURCE
 from emcd_sim.gui.project_session import capture_configuration, restore_configuration
 from emcd_sim.gui.project_configuration import save_configuration, load_configuration
 from emcd_sim.gui.multisite_run import applied_inputs
-from emcd_sim.crystallographic_sites import crystallographic_sites
+from emcd_sim.magnetic_sites.symmetry_groups import crystallographic_sites
 
 
 def local_draft(w,model,*,direction=True):

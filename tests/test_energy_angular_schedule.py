@@ -4,15 +4,29 @@ from reference_imports import relocate_reference_imports
 from emcd_sim.cancellation import Cancelled
 from emcd_sim.forward_settings import NiForwardSettings
 import json,subprocess,sys,types
-from dataclasses import replace,asdict
+from dataclasses import dataclass,fields as dataclass_fields,replace,asdict
 from unittest.mock import patch
 import numpy as np
 import pytest
 from emcd_sim import forward_pipeline as f
-from emcd_sim import channeling as channeling
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.elastic_propagation import dispatch as channeling
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 
 BASE='619a1969055ac6d717c092dcf663c3d58062b7e0'
+
+
+@dataclass(frozen=True)
+class UncorrectedReferenceSettings(NiForwardSettings):
+    """Original inputs for the archived scheduler, not a live request."""
+    correction: bool = False
+    window: tuple = (878., 882.)
+
+
+def archive_numerical_info(structure, settings, cfg, **kwargs):
+    from emcd_sim.elastic_propagation.sampling_plan import numerical_info
+    request = NiForwardSettings(**{field.name: getattr(cfg, field.name)
+                                   for field in dataclass_fields(NiForwardSettings)})
+    return numerical_info(structure, settings, request, **kwargs)
 
 
 def reference():
@@ -26,17 +40,27 @@ def reference():
         source=source.replace('from ..ni_017_geometry import','from legacy_geometry import')
         source=source.replace('..multislice_emcd_reference import','..multislice_reference import')
         source=source.replace('..postedge_emcd_maps import paired_geometry, paired_maps','..emcd_angular_plots import paired_geometry, paired_maps')
-        if filename=='emcd_forward.py':source=source.replace('from .channeling import contract','from ._sampling_baseline_channeling import contract')
+        if filename=='emcd_forward.py':
+            source=source.replace('from .channeling import contract','from ._sampling_baseline_channeling import contract')
+            source=source.replace('from .propagation import propagate, compare_methods, numerical_info',
+                'from .propagation import propagate, compare_methods\n    from test_energy_angular_schedule import archive_numerical_info as numerical_info')
+            source=source.replace('from .propagation import numerical_info',
+                'from test_energy_angular_schedule import archive_numerical_info as numerical_info')
         module=types.ModuleType('emcd_sim.gui.'+name);module.__package__='emcd_sim.gui';sys.modules[module.__name__]=module
         exec(compile(relocate_reference_imports(source),filename,'exec'),module.__dict__)
+    calculate = module.calculate
+    def run(structure, settings, cfg, *args, **kwargs):
+        original = UncorrectedReferenceSettings(**{field.name: getattr(cfg, field.name)
+                                                    for field in dataclass_fields(NiForwardSettings)})
+        return calculate(structure, settings, original, *args, **kwargs)
+    module.calculate = run
     return module
 
 
 @pytest.fixture
 def small():
     s=nickel_geometry_settings(thickness=2,beam_cutoff=.9,potential_cutoff=1.8)
-    c=NiForwardSettings(axis_declared=True,grid=9,depth=5,fft_grid=24,subpixels=16,
-        correction=False,energy_points=9,l3=831.4778,l2=848.698)
+    c=NiForwardSettings(axis_declared=True,grid=9,depth=5,fft_grid=24,subpixels=16,energy_points=9,l3=831.4778,l2=848.698)
     energy=np.array([826.,c.l3,840.,c.l2,850.])
     return Structure.nickel(),s,c,energy
 
@@ -44,7 +68,10 @@ def small():
 def equivalent(old,new):
     # The archived scheduler predates runtime allocation records. Compare all
     # requested inputs, then verify the new observed allocation independently.
-    assert replace(new['config'],fft_generators=None,resource_allocation=None)==replace(old['config'],fft_generators=None,resource_allocation=None)
+    def request(cfg):
+        return {field.name: getattr(cfg, field.name) for field in dataclass_fields(NiForwardSettings)
+                if field.name not in ('fft_generators', 'resource_allocation')}
+    assert request(new['config']) == request(old['config'])
     assert old['settings']==new['settings']
     # This helper also compares current checkpoint/reloaded results, for which
     # both sides carry an observed allocation rather than an archived one.
@@ -185,15 +212,10 @@ def test_full_spectrum_maps_off_uses_union_at_every_energy(small,channel):
         assert all(not d['full_field'] and d['evaluated_pixels']==count for d in m['metadata']['angular_evaluation'])
 
 
-def test_full_spectrum_postedge_diagnostics_preserved(small):
-    a,s,c,_=small;c=replace(c,correction=True)
-    e=np.array([c.l3,c.l2,878.,880.,882.])
-    old=reference().calculate(a,s,c,energy_ev=e);new=f.calculate(a,s,c,energy_ev=e)
-    equivalent(old,new);assert new['metadata']['alpha']==pytest.approx(old['metadata']['alpha'],rel=3e-13)
 
 
 def test_zero_signal_preserves_nan_denominator_masks(small):
-    from emcd_sim.mdff_tensor import DipoleTensor
+    from emcd_sim.inelastic_transitions.tensors import DipoleTensor
     a,s,c,e=small;old=reference()
     def zero(cfg,energy,R):
         tensor=DipoleTensor(energy,np.zeros((len(energy),3,3),complex),'synthetic zero-signal test')

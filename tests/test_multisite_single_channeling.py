@@ -7,18 +7,19 @@ import pytest
 from ase import Atoms
 from ase.build import bulk
 
-from emcd_sim.crystal import Crystal
-from emcd_sim.elastic import BeamSet, depth_coherence
-from emcd_sim.geometry import Microscope, VirtualDetector, characteristic_qz_angstrom_inv
-from emcd_sim.mdff_providers import settings_for_source
-from emcd_sim.ionization_sites import IonizationSites
-from emcd_sim.mdff_providers import load_provider
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
-from emcd_sim.multisite_single_channeling import run_multisite_with_coherence
-from emcd_sim.physical_elastic import PhysicalElasticModel
-from emcd_sim.scattering import IndependentAtomPotential
-from emcd_sim.simulation import EMCDSimulation
-from emcd_sim.single_channeling_tensor import _tensor_angular_maps, run_tensor_with_coherence
+from emcd_sim.crystal_geometry.lattice import Crystal
+from emcd_sim.elastic_propagation.beam_basis import BeamSet, depth_coherence
+from emcd_sim.crystal_geometry.electron_beam import Microscope, characteristic_qz_angstrom_inv
+from emcd_sim.detector_response.apertures import VirtualDetector
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
+from emcd_sim.magnetic_sites.active_atoms import IonizationSites
+from emcd_sim.inelastic_transitions.source_providers import load_provider
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+from multisite_reference import unbatched_group_intensities
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential
+from emcd_sim.detector_response.result_types import EMCDSimulation
+from emcd_sim.inelastic_transitions.single_channeling import _tensor_angular_maps, run_tensor_with_coherence
 from single_element_helpers import document
 
 
@@ -79,7 +80,7 @@ def coherence_for(model):
 
 
 def run(model, sites, coherence=None, **kwargs):
-    return run_multisite_with_coherence(model, sites,
+    return unbatched_group_intensities(model, sites,
         coherence_for(model) if coherence is None else coherence,
         kwargs.pop('energy_ev', ENERGY), kwargs.pop('qx', QX), kwargs.pop('qy', QY),
         crystal_to_microscope=kwargs.pop('rotation', IDENTITY), thickness_nm=.7, **kwargs)
@@ -286,7 +287,7 @@ def test_numerical_context_rejections(tmp_path, failure):
 
 
 def test_source_changed_during_contraction_is_rejected(tmp_path, monkeypatch):
-    import emcd_sim.multisite_single_channeling as module
+    import emcd_sim.inelastic_transitions.group_single_channeling as module
 
     atoms = generic_atoms()
     cfg = source(tmp_path)

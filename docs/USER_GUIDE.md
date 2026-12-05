@@ -223,7 +223,7 @@ The maps use stored physical q samples; display zoom and nearest-pixel rendering
 
 The primary **Raw (a.u.)** angular view shows magnetic and nonmagnetic **mirrored-point differences** at `q=(qx,qy)` and `q′=(qx,−qy)`. **EMCD Asymmetry (%)** uses `100*[I_plus(q)−I_plus(q′)]/[I_plus(q)+I_plus(q′)]`. Detector outlines are overlays; they do not limit the full field. These are not finite-aperture detector ratios.
 
-Advanced fields distinguish `I_mag=(I_plus−I_minus)/2`, `I_nonmag=(I_plus+I_minus)/2`, total +M intensity, paired differences and post-edge diagnostics. An antisymmetric paired difference is not evidence that the **original raw magnetic map** obeys mirror antisymmetry. Crystal magnetization, mistilt and multibeam geometry matter.
+Advanced fields distinguish `I_mag=(I_plus−I_minus)/2`, `I_nonmag=(I_plus+I_minus)/2`, total +M intensity and paired differences. An antisymmetric paired difference is not evidence that the **original raw magnetic map** obeys mirror antisymmetry. Crystal magnetization, mistilt and multibeam geometry matter.
 
 ![Actual 9x9 native acceptance map showing magnetic and nonmagnetic mirrored-point differences](images/v070b1/angular_smoke.png)
 
@@ -268,9 +268,7 @@ The released EELS percentage helper masks nonpositive/nonfinite denominators and
 
 Reversal-even and reversal-odd are defined by the four raw spectra; preserve the identity `D_conv=D_mag+D_nonmag`. Fixed-detector Flip-M A has magnetic contribution `2*M_A` and exactly zero nonmagnetic residual under identical geometry and nonmagnetic conditions within the ideal model. The underlying `N_A(E)` remains nonzero. It is a different measurement from magnetic A/B; its magnitude can be larger or smaller. Real drift/background/counting variance requires separate experimental modeling.
 
-**Advanced post-edge diagnostics → Enable post-edge A/B correction** derives a +M A/B scaling from **Window start/end (eV)**. It does not change the MDFF, propagation or raw spectra. Its corrected contrast is **not intrinsically magnetic**; processed magnetic bias and residual even terms must be inspected separately. A selected-energy run may not contain the post-edge window and can report correction unavailable. Record the window, scale factors and definitions instead of calling every corrected signal magnetic.
-
-That optional control is retained here as a historical v0.8 reference. **Dev4 retires it from the active GUI:** new requests always disable it. Opening a legacy enabled configuration shows a notice and disables only the working flag; Save is required to change the project file. Historical result arrays/settings remain unchanged. See the [development workflow](MDFF_WORKFLOWS.md#development-group-direction-workflow) for preview eligibility, model previews and current controls.
+The current development source no longer offers XMCD post-edge A/B scaling. Older projects retain their original spectra, maps and provenance for viewing. An enabled historical request cannot be rerun with the current application. Use the recorded software commit or corresponding published release to reproduce it. Raw A/B spectra, reversal components, paired maps and the ordinary signed percentages remain available. See the [physics code map](PHYSICS_CODE_MAP.md#saved-runs-and-historical-reproduction) for the last development revision with the retired workflow.
 
 <a id="project-management"></a>
 ## 18. Project management

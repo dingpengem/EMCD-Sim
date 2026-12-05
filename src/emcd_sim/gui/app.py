@@ -8,7 +8,7 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 from .responsive import ResponsiveCanvas as FigureCanvasQTAgg
 from matplotlib.patches import Circle
-from emcd_sim.structure_geometry import Structure, Settings, geometry, excitation, align_bragg, za_from_tilt, tilt_from_za
+from emcd_sim.crystal_geometry.structure import Structure, Settings, geometry, excitation, align_bragg, za_from_tilt, tilt_from_za
 from .geometry import indices, preview
 
 
@@ -47,7 +47,7 @@ class MainWindow(ProjectWorkspace,CalculationControls,QtWidgets.QMainWindow):
         self.structure_label=QtWidgets.QLabel();self.structure_label.setWordWrap(True);self.form.addRow(self.structure_label)
         self.button('Inspect structure…',self.inspect_structure)
         self.button('3D Structure Viewer…',self.show_structure_viewer)
-        from ..elastic_providers import CHOICES
+        from emcd_sim.elastic_propagation.factor_providers import CHOICES
         self.elastic_provider_box=QtWidgets.QComboBox()
         for label,key in CHOICES:self.elastic_provider_box.addItem(label,key)
         self.form.addRow('Elastic scattering provider',self.elastic_provider_box)
@@ -220,7 +220,7 @@ class MainWindow(ProjectWorkspace,CalculationControls,QtWidgets.QMainWindow):
             if view_geometry!=self._basis_view_geometry:
                 self.invalidate_basis_view();self.toolbar.update()
             self._basis_view_geometry=view_geometry;self.basis_view_button.setEnabled(True)
-            from ..geometry import electron_wavelength_angstrom
+            from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
             angle=1000*electron_wavelength_angstrom(s.voltage)*s.beam_cutoff
             self.spin['beam'].setToolTip(f'BW: limits diffraction beams retained in the Bloch-wave eigenproblem and MDFF response. MS: limits retained diffraction beams used for MDFF contraction. Additional FFT harmonics may participate in MS propagation. g=1/d, Å⁻¹; no 2π conversion. Approximate angular equivalent λ|g|max = {angle:.4f} mrad at {s.voltage:g} kV. Not the EELS detector collection limit.')
             target_valid=s.target in hkl and s.target!=(0,0,0)
@@ -613,20 +613,20 @@ def main():
     from emcd_sim.provenance import LABEL, build_info
     configure_logging()
     if args.unified_elastic_acceptance:
-        from .unified_elastic_acceptance import run
+        from ..acceptance.unified_elastic_acceptance import run
         return run(args.unified_elastic_acceptance,args.unified_historical_project)
     if args.scientific_acceptance:
-        from .scientific_acceptance import run
+        from ..acceptance.scientific_acceptance import run
         return run(args.scientific_acceptance)
     if args.desktop_acceptance:
-        from .desktop_acceptance import run
+        from ..acceptance.desktop_acceptance import run
         return run(args.desktop_acceptance,args.desktop_orientation)
     if args.parallel_acceptance:
-        from .parallel_acceptance import run
+        from ..acceptance.parallel_acceptance import run
         return run(args.parallel_acceptance,args.parallel_project,args.parallel_workers)
     if args.cancellation_acceptance:
         if not args.cancellation_source:parser.error('Cancellation acceptance requires an explicit source')
-        from .cancellation_acceptance import run
+        from ..acceptance.cancellation_acceptance import run
         return run(args.cancellation_acceptance,args.cancellation_source)
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     if not QtGui.QFontDatabase.families():

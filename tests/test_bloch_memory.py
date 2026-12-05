@@ -5,11 +5,11 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from emcd_sim.double_channeling import bloch_response_memory_terms
+from emcd_sim.inelastic_transitions.bloch_double_channeling import bloch_response_memory_terms
 from emcd_sim import memory_budget as memory
 from emcd_sim.forward_settings import MultiSiteForwardSettings
-from emcd_sim.propagation import numerical_info, multisite_bw_double_memory_terms
-from emcd_sim.structure_geometry import Settings, Structure
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info, multisite_bw_double_memory_terms
+from emcd_sim.crystal_geometry.structure import Settings, Structure
 
 
 def test_depth_methods_charge_only_allocated_mode_integrals():

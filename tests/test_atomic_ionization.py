@@ -4,11 +4,10 @@ import hashlib,json
 from pathlib import Path
 import numpy as np
 import pytest
-from emcd_sim.atomic_ionization import (AtomicMaterialParameters, ORBITALS,
-    transitions_for_material, export_atomic_parameters, dipole_2p_to_3d)
+from emcd_sim.inelastic_transitions.atomic_model import AtomicMaterialParameters, ORBITALS, transitions_for_material, export_atomic_parameters, dipole_2p_to_3d
 from emcd_sim.historical_ni import NiLocalConfig, ni_local_transitions
-from emcd_sim.atomic_dipole import hydrogenic_radial_dipole_angstrom, core_spinor_amplitude
-from emcd_sim.mdff_tensor import dipole_tensor_from_transitions
+from emcd_sim.inelastic_transitions.atomic_dipoles import hydrogenic_radial_dipole_angstrom, core_spinor_amplitude
+from emcd_sim.inelastic_transitions.tensors import dipole_tensor_from_transitions
 
 
 def synthetic_parameters():
@@ -103,7 +102,7 @@ def test_export_provenance_and_no_overwrite(tmp_path):
     assert source.metadata['status']=='synthetic'
     with pytest.raises(FileExistsError):export_atomic_parameters(path,out)
     path.write_text('{}')
-    from emcd_sim.imported_mdff import ImportedMDFF
+    from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
     assert ImportedMDFF.load(out,source.sha256).sha256==source.sha256
     out.write_bytes(out.read_bytes()+b' ')
     with pytest.raises(ValueError,match='checksum'):ImportedMDFF.load(out,source.sha256)
@@ -112,9 +111,9 @@ def test_export_provenance_and_no_overwrite(tmp_path):
 @pytest.mark.parametrize('channel',['single','double'])
 def test_atomic_fe_bw_ms_project(tmp_path,channel):
     from ase.build import bulk
-    from emcd_sim.structure_geometry import Structure, Settings
+    from emcd_sim.crystal_geometry.structure import Structure, Settings
     from emcd_sim.forward_pipeline import calculate
-    from emcd_sim.mdff_providers import settings_for_source
+    from emcd_sim.inelastic_transitions.source_providers import settings_for_source
     from emcd_sim.gui.project_io import save_project,load_project,source_status
     source=export_atomic_parameters(parameter_file(tmp_path/'params.json'),tmp_path/'tensor.json')
     cfg=settings_for_source(source.path,energy_scope='edges',grid=9,depth=9,subpixels=8,fft_grid=16,slice_step=.01,
@@ -135,7 +134,7 @@ def test_atomic_fe_bw_ms_project(tmp_path,channel):
 
 
 def test_rigid_frame_and_tamper_rejection(tmp_path):
-    from emcd_sim.imported_mdff import ImportedMDFF
+    from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
     p=synthetic_parameters();frame=((0,0,1),(0,1,0),(-1,0,0))
     source=export_atomic_parameters(parameter_file(tmp_path/'rotated.json',replace(p,frame_to_crystal=frame)),tmp_path/'tensor.json')
     local=source.plus.tensor_angstrom2_per_ev
@@ -156,30 +155,30 @@ def test_rigid_frame_and_tamper_rejection(tmp_path):
         with pytest.raises(ValueError):ImportedMDFF.load(path)
 
 
-def test_atomic_gui_generation_restoration_and_legacy_gate(tmp_path,monkeypatch):
+def test_atomic_gui_import_restoration_and_legacy_gate(tmp_path,monkeypatch):
     from PySide6 import QtWidgets
     from ase.build import bulk
     from emcd_sim.gui.app import MainWindow
-    from emcd_sim.structure_geometry import Structure
+    from emcd_sim.crystal_geometry.structure import Structure
     from emcd_sim.gui.project_io import save_project,load_project
     import time
     monkeypatch.setenv('EMCD_GUI_WORKSPACE',str(tmp_path/'workspace'))
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     w=MainWindow();errors=[];w.error=errors.append
     p=parameter_file(tmp_path/'parameters.json');output=tmp_path/'generated.json'
-    monkeypatch.setattr(QtWidgets.QFileDialog,'getOpenFileName',lambda *a,**k:(str(p),''))
-    monkeypatch.setattr(QtWidgets.QFileDialog,'getSaveFileName',lambda *a,**k:(str(output),''))
+    exported=export_atomic_parameters(p,output)
+    monkeypatch.setattr(QtWidgets.QFileDialog,'getOpenFileName',lambda *a,**k:(str(output),''))
     try:
         w.numerical_mode.setCurrentIndex(1)
         w.structure=Structure(bulk('Fe','bcc',a=2.866,cubic=True),'Synthetic atomic Fe software test')
         w.zone.setText('0 0 1');w.target.setText('1 1 0')
         w.set_values(dict(kv=200,tx=-5,ty=7,thickness=.2,beam=.6,potential=1.2,grid=9,depth=9,subpixels=8,halfwidth=.7,radius=.12))
-        w.model_box.setCurrentIndex(2);w.generate_atomic_tensor()
-        assert w.imported_info is not None
+        w.model_box.setCurrentIndex(2);w.browse_imported_mdff()
+        assert w.imported_info is not None and w.imported_info.sha256==exported.sha256
         assert 'APPROXIMATE ATOMIC MODEL' in w.imported_status.text() and 'SYNTHETIC' in w.imported_status.text()
         assert not w.imported_declaration.isChecked()
         w.imported_declaration.setChecked(True);w.energy_scope.setCurrentIndex(1);w.angular_maps.setChecked(True)
-        w.detectors=np.array([[.2,.2],[.2,-.2]]);w.sync_detectors();w.correction.setChecked(False);w.refresh();w.emcd_stale()
+        w.detectors=np.array([[.2,.2],[.2,-.2]]);w.sync_detectors();w.refresh();w.emcd_stale()
         w.show_structure_viewer()
         assert w.mdff_dialog.apply_configuration() is not None,w.mdff_dialog.status.text()
         w.structure_viewer.apply_groups()
@@ -231,38 +230,21 @@ def test_small_radial_explicit_rejection_and_parameter_schema(tmp_path):
 
 def test_atomic_scope_guard_rejects_mutations():
     from single_element_source_guard import assert_current_extension,ROOT
-    for path in ('src/emcd_sim/atomic_ionization.py','src/emcd_sim/imported_mdff.py','src/emcd_sim/gui/imported_tensor_ui.py'):
+    paths=(
+        ('inelastic_transitions/atomic_model.py','atomic_ionization.py'),
+        ('inelastic_transitions/imported_tensor.py','imported_mdff.py'),
+        ('gui/imported_tensor_ui.py','gui/imported_tensor_ui.py'),
+    )
+    for live,registered in paths:
+        raw=(ROOT/'src/emcd_sim'/live).read_bytes()
         with pytest.raises(AssertionError,match='Unregistered physics change'):
-            assert_current_extension({path:(ROOT/path).read_bytes()+b'\n# mutation\n'})
-
-
-def test_failed_atomic_generation_invalidates_previous_source(tmp_path,monkeypatch):
-    from PySide6 import QtWidgets
-    from emcd_sim.gui.app import MainWindow
-    monkeypatch.setenv('EMCD_GUI_WORKSPACE',str(tmp_path/'workspace'))
-    app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
-    source=export_atomic_parameters(parameter_file(tmp_path/'valid.json'),tmp_path/'previous.json')
-    bad=tmp_path/'invalid.json';bad.write_text('{}')
-    monkeypatch.setattr(QtWidgets.QFileDialog,'getOpenFileName',lambda *a,**k:(str(bad),''))
-    monkeypatch.setattr(QtWidgets.QFileDialog,'getSaveFileName',lambda *a,**k:(str(tmp_path/'new.json'),''))
-    w=MainWindow()
-    try:
-        w.model_box.setCurrentIndex(2);w.imported_path.setText(source.path);w.validate_imported_mdff()
-        w.imported_declaration.setChecked(True)
-        assert w.imported_info is not None
-        w.generate_atomic_tensor()
-        assert w.imported_info is None and not w.imported_declaration.isChecked()
-        assert 'Atomic model rejected' in w.imported_status.text()
-        assert not w.emcd_button.isEnabled()
-        assert Path(source.path).exists() and not (tmp_path/'new.json').exists()
-    finally:
-        w.close();app.processEvents()
+            assert_current_extension({'src/emcd_sim/'+registered:raw+b'\n# mutation\n'})
 
 
 @pytest.mark.parametrize('missing',('atomic_model','atomic_parameters','atomic_parameter_document',
     'atomic_parameter_source_utf8','atomic_parameter_sha256','atomic_parameter_path'))
 def test_atomic_provenance_cannot_be_partially_stripped(tmp_path,missing):
-    from emcd_sim.imported_mdff import ImportedMDFF
+    from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
     source=export_atomic_parameters(parameter_file(tmp_path/'parameters.json'),tmp_path/'tensor.json')
     d=json.loads(Path(source.path).read_bytes());d.pop(missing)
     # Preserve PSD/shared-even constraints so they cannot mask the provenance bypass.
@@ -274,7 +256,7 @@ def test_atomic_provenance_cannot_be_partially_stripped(tmp_path,missing):
 
 
 def test_atomic_unknown_provenance_field_rejected(tmp_path):
-    from emcd_sim.imported_mdff import ImportedMDFF
+    from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
     source=export_atomic_parameters(parameter_file(tmp_path/'parameters.json'),tmp_path/'tensor.json')
     d=json.loads(Path(source.path).read_bytes());d['atomic_other_model']='unreviewed'
     path=tmp_path/'unknown.json';path.write_text(json.dumps(d))

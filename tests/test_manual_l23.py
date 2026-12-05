@@ -5,11 +5,11 @@ import copy
 import json
 import numpy as np
 import pytest
-from emcd_sim.manual_l23 import (lorentzian,window_fraction,simple_strength,simple_parameters,evaluate,AnalyticalL23MDFF)
-from emcd_sim.imported_mdff import ImportedMDFF
-from emcd_sim.mdff_orientation import axis_rotation
-from emcd_sim.mdff_providers import source_for, settings_for_source
-from emcd_sim.structure_geometry import Settings
+from emcd_sim.inelastic_transitions.manual_tensor import lorentzian, window_fraction, simple_strength, simple_parameters, evaluate, AnalyticalL23MDFF
+from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
+from emcd_sim.magnetic_sites.moment_directions import axis_rotation
+from emcd_sim.inelastic_transitions.source_providers import source_for, settings_for_source
+from emcd_sim.crystal_geometry.structure import Settings
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.gui.project_io import save_project,load_project,source_status
 from test_mdff_usability import window
@@ -118,7 +118,7 @@ def test_solver_agreement_and_portable_complete_restoration(window,tmp_path,chan
     w,app=window;e=spectral(w);e.fields['L2','p'].setText('.3');w.set_material_magnetization((1,0,0))
     e.element.setCurrentText('Co');e.fields['L3','A'].setText('1.8');e.element.setCurrentText('Fe')
     cfg=replace(w.global_mdff_draft_settings(),propagation='both',channeling_model=channel,energy_scope='edges',grid=9,depth=3,subpixels=4,
-        halfwidth=.7,radius=.12,centers=((.2,.2),(.2,-.2)),fft_grid=16,slice_step=.01,correction=False,worker_mode='manual',parallel_workers=1)
+        halfwidth=.7,radius=.12,centers=((.2,.2),(.2,-.2)),fft_grid=16,slice_step=.01,worker_mode='manual',parallel_workers=1)
     settings=Settings(zone=(0,0,1),target=(1,1,0),voltage=200,thickness=.2,tilt=(-5,7),beam_cutoff=.6,potential_cutoff=1.2)
     source=source_for(cfg);result=calculate(w.structure,settings,cfg)
     # Independent sampled input at the exact solver energies proves that the

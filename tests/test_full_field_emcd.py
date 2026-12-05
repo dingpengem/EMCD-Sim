@@ -42,7 +42,7 @@ def test_independent_point_pair_values_and_antisymmetry(result):
 def test_moving_actual_plot_overlays_preserves_pixel_values(result):
     import copy
     from matplotlib.figure import Figure
-    from emcd_sim.geometry import VirtualDetector
+    from emcd_sim.detector_response.apertures import VirtualDetector
     from emcd_sim.gui.result_presentation import draw_maps
     r=result['methods']['bloch'];model=copy.copy(r['model'])
     centers=((.12,.2),(-.25,.1));model.detectors={k:VirtualDetector(c,.02) for k,c in zip(('A','B'),centers)}

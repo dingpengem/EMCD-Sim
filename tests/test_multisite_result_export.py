@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from PySide6 import QtCore, QtWidgets, QtTest
 
-from emcd_sim.crystal import Crystal
+from emcd_sim.crystal_geometry.lattice import Crystal
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.gui.result_export import export_multisite_spectra
 from emcd_sim.gui.multisite_results import SPECTRAL_KEYS
@@ -136,7 +136,7 @@ def test_gui_exports_selected_method_comparison_without_recalculation(view,monke
 
 
 def test_legacy_ni_gui_export_still_routes_to_existing_exporter(view,monkeypatch,tmp_path):
-    result = export_result();result['config'] = NiForwardSettings(model='atomic',l3=710,l2=723,energy_scope='full',angular_maps=False,correction=False)
+    result = export_result();result['config'] = NiForwardSettings(model='atomic',l3=710,l2=723,energy_scope='full',angular_maps=False)
     result['model'].elastic.crystal = Crystal(np.eye(3)*3.52,np.zeros((4,3)),('Ni',)*4)
     view.owner.maps_view = type('MapView',(),{'component_mode':view.component_mode})()
     view.set_result(result);calls = []

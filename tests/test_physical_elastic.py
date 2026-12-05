@@ -1,12 +1,12 @@
 """Goal-focused physical consistency tests for the Ni Bloch-wave backend."""
 import numpy as np
 import pytest
-from emcd_sim.crystal import fcc_nickel
-from emcd_sim.elastic import BeamSet, depth_coherence
-from emcd_sim.geometry import Microscope, electron_wavelength_angstrom
-from emcd_sim.scattering import IndependentAtomPotential, nickel_lobato_factor
-from emcd_sim.physical_elastic import PhysicalElasticModel
-from emcd_sim.benchmark import nickel_physical_benchmark
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
+from emcd_sim.elastic_propagation.beam_basis import BeamSet, depth_coherence
+from emcd_sim.crystal_geometry.electron_beam import Microscope, electron_wavelength_angstrom
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential, nickel_lobato_factor
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
+from benchmarks.ni_geometry import nickel_physical_benchmark
 
 
 def test_ni_lobato_2014_reference_values():
@@ -82,8 +82,8 @@ def test_zolz_complete_pairs_and_backend_usage():
     assert all(tuple(-h for h in hkl) in beams.hkl for hkl in beams.hkl)
     assert all(ni.is_allowed(hkl) for hkl in beams.hkl)
     sim=nickel_physical_benchmark(zone2d_max_g_angstrom_inv=1.0)
-    from emcd_sim.single_channeling_tensor import run_tensor_single_channeling
-    from emcd_sim.xmcd_effective_mdff import effective_tensor_from_xmcd
+    from emcd_sim.inelastic_transitions.single_channeling import run_tensor_single_channeling
+    from emcd_sim.inelastic_transitions.xmcd_constrained import effective_tensor_from_xmcd
     tensor=effective_tensor_from_xmcd("data/wien2k_ni/Ni_fm.xmcd",np.array([850.,852.7,860.,870.]))
     result=run_tensor_single_channeling(sim,tensor,grid_size=19,depth_steps=10)
     assert np.all(np.isfinite(result.asymmetry()))
@@ -92,8 +92,8 @@ def test_zolz_complete_pairs_and_backend_usage():
 
 def test_relativistic_voltage_and_extinction_units_without_study_driver():
     """Retain the independent SI regression from the retired voltage study."""
-    from emcd_sim.geometry import electron_beta
-    from emcd_sim.physical_elastic import bragg_tilt_mrad
+    from emcd_sim.crystal_geometry.electron_beam import electron_beta
+    from fft_reference import bragg_tilt_mrad
     ni=fcc_nickel();physics={}
     for kv,expected in {100:.03701436614,200:.02507934045,300:.01968748901}.items():
         wavelength=electron_wavelength_angstrom(kv)

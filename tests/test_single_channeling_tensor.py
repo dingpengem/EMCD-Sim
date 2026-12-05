@@ -4,11 +4,11 @@ import subprocess
 import sys
 import numpy as np
 import pytest
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.geometry import characteristic_qz_angstrom_inv
-from emcd_sim.mdff_tensor import TransitionDataset, dipole_tensor_from_transitions, cycles_to_angular_q
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.crystal_geometry.electron_beam import characteristic_qz_angstrom_inv
+from emcd_sim.inelastic_transitions.tensors import TransitionDataset, dipole_tensor_from_transitions, cycles_to_angular_q
 from emcd_sim.historical_ni import NiLocalConfig, ni_local_transitions
-from emcd_sim.single_channeling_tensor import _tensor_angular_maps, historical_ni_site_phase_matrix, run_tensor_single_channeling
+from emcd_sim.inelastic_transitions.single_channeling import _tensor_angular_maps, historical_ni_site_phase_matrix, run_tensor_single_channeling
 
 
 def test_site_phase_hermitian_psd():

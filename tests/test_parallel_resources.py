@@ -6,10 +6,10 @@ from unittest.mock import Mock,patch
 import json
 import pytest
 from PySide6 import QtWidgets
-from emcd_sim.structure_geometry import Settings, Structure, align_bragg
+from emcd_sim.crystal_geometry.structure import Settings, Structure, align_bragg
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.parallel_resources import worker_plan, IMPLICATED_DLL_SHA256, native_backend_info
-from emcd_sim.propagation import numerical_info
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info
 from emcd_sim.gui.project_io import config_from_dict
 
 

@@ -6,18 +6,21 @@ import json
 import numpy as np
 import pytest
 
-from emcd_sim import multislice_double_channeling as ms
+from emcd_sim.elastic_propagation import multislice_fft as ms
 from emcd_sim.cancellation import Cancelled
-from emcd_sim.double_channeling import intensities_from_response
-from emcd_sim.geometry import characteristic_qz_angstrom_inv
-from emcd_sim import channeling as channeling
+from emcd_sim.inelastic_transitions.bloch_double_channeling import intensities_from_response
+from emcd_sim.crystal_geometry.electron_beam import characteristic_qz_angstrom_inv
+from emcd_sim.elastic_propagation import dispatch as channeling
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.multisite import MultiSiteIonization
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow
+from emcd_sim.magnetic_sites.site_groups import MultiSiteIonization
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
 from test_multisite_forward import configuration, system as simple_system, source, RAW_KEYS, PARITY_KEYS
 from test_multisite_single_channeling import generic_atoms, model_for, source as framed_source
 from test_multisite_spectrum import system as spectral_system, disjoint_windows
+
+
+from fft_reference import forward_event_amplitudes
 
 
 def direct_site_intensity(elastic,grid,incoming,loss,queries,position,tensor):
@@ -36,7 +39,7 @@ def direct_site_intensity(elastic,grid,incoming,loss,queries,position,tensor):
         outgoing=grid.plan(loss,query)
         total=0.
         for iz in range(len(z)):
-            amplitudes=ms.forward_event_amplitudes(fields[iz,indices],kernel,tensor,outgoing,
+            amplitudes=forward_event_amplitudes(fields[iz,indices],kernel,tensor,outgoing,
                 [(outgoing,dz)]*(n*(len(z)-1-iz)),indices)
             total+=w[iz]*np.sum(abs(amplitudes)**2)
         result.append(total)
@@ -225,7 +228,7 @@ def test_selected_ms_queries_match_full_evaluation(tmp_path,monkeypatch,channel,
             return original(*args,**kwargs)
         monkeypatch.setattr(ms,'multislice_double_channeling_group_responses',response)
     else:
-        from emcd_sim import multisite_single_channeling as single
+        from emcd_sim.inelastic_transitions import group_single_channeling as single
         original=single._group_intensity_pair
         def response(*args,**kwargs):
             record(args[3],args[5],args[6])

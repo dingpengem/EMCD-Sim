@@ -33,7 +33,7 @@ def components(raw):
 
 def main():
     OUT.mkdir(exist_ok=True); figs=OUT/'figures';figs.mkdir(exist_ok=True)
-    from emcd_sim.geometry import VirtualDetector
+    from emcd_sim.detector_response.apertures import VirtualDetector
     detector_audit={}
     for zone,p in json.loads((SOURCE/'configuration.json').read_text()).items():
         q=np.linspace(-p['halfwidth'],p['halfwidth'],p['detector_grid']);qx,qy=np.meshgrid(q,q)

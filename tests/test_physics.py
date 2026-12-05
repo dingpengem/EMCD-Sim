@@ -1,10 +1,10 @@
 import numpy as np
 import pytest
-from emcd_sim.crystal import fcc_nickel
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.elastic import BeamSet
-from emcd_sim.geometry import electron_wavelength_angstrom, characteristic_qz_angstrom_inv
-from emcd_sim.elastic import depth_coherence
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
+from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom, characteristic_qz_angstrom_inv
+from emcd_sim.elastic_propagation.beam_basis import depth_coherence
 
 
 def test_fcc_extinction_and_reciprocal_vectors():

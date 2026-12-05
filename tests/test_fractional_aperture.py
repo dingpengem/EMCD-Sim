@@ -3,11 +3,11 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from emcd_sim.benchmark import nickel_apertures, nickel_physical_benchmark
-from emcd_sim.elastic import depth_coherence
-from emcd_sim.geometry import VirtualDetector, _circle_pixel_weights
-from emcd_sim.single_channeling_tensor import run_tensor_with_coherence
-from emcd_sim.xmcd_effective_mdff import effective_tensor_from_xmcd
+from benchmarks.ni_geometry import nickel_apertures, nickel_physical_benchmark
+from emcd_sim.elastic_propagation.beam_basis import depth_coherence
+from emcd_sim.detector_response.apertures import VirtualDetector, _circle_pixel_weights
+from emcd_sim.inelastic_transitions.single_channeling import run_tensor_with_coherence
+from emcd_sim.inelastic_transitions.xmcd_constrained import effective_tensor_from_xmcd
 from runtime_fixtures import parity_spectra, run_xmcd_reversal
 
 

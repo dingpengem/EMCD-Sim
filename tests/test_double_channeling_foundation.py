@@ -1,8 +1,13 @@
 """Checkpoint A: independent algebra/units tests; no Ni benchmark dependency."""
 import numpy as np
 from numpy.testing import assert_allclose
-from emcd_sim.double_channeling import dipole_kernel, contract_cartesian
-from emcd_sim.mdff_tensor import DipoleTensor
+from emcd_sim.inelastic_transitions.bloch_double_channeling import dipole_kernel
+from emcd_sim.inelastic_transitions.tensors import DipoleTensor
+
+
+def contract_cartesian(vectors, tensor):
+    """v T^T v*, for forward excitation with d=<core|r|final>."""
+    return np.einsum('...a,ba,...b->...', vectors, tensor, vectors.conj()).real
 
 
 def test_mdff_hermitian_reversal_and_antisymmetric_sign():
@@ -50,7 +55,7 @@ def test_momentum_units_and_phase_conjugation():
 
 def test_atomic_transition_provider_uses_same_complex_contraction():
     from emcd_sim.historical_ni import NiLocalConfig, ni_local_transitions
-    from emcd_sim.mdff_tensor import dipole_tensor_from_transitions, gaussian_broadening_ev
+    from emcd_sim.inelastic_transitions.tensors import dipole_tensor_from_transitions, gaussian_broadening_ev
     cfg=NiLocalConfig(eg_up_holes=.1,t2g_up_holes=.1,eg_down_holes=.6,t2g_down_holes=.6)
     ds=ni_local_transitions(cfg)
     energy=np.array([852.7,870.])
