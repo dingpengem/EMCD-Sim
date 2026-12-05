@@ -8,7 +8,9 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 from .responsive import ResponsiveCanvas as FigureCanvasQTAgg
 from matplotlib.patches import Circle
-from emcd_sim.crystal_geometry.structure import Structure, Settings, geometry, excitation, align_bragg, za_from_tilt, tilt_from_za
+from emcd_sim.crystal_geometry.structure import (
+    Structure, Settings, THICKNESS_INPUT_RANGE_NM, geometry, excitation, align_bragg, za_from_tilt, tilt_from_za,
+)
 from .geometry import indices, preview
 
 
@@ -75,7 +77,7 @@ class MainWindow(ProjectWorkspace,CalculationControls,QtWidgets.QMainWindow):
         self.button('Reset to reference geometry',self.reset_reference)
         self.section('Microscope & Sample',key='C. Microscope & Sample')
         self.number('kv','Voltage (kV)',300,20,1000,self.tilt_changed)
-        self.number('thickness','Thickness (nm)',30,.1,1000,self.refresh)
+        self.number('thickness','Thickness (nm)',30,*THICKNESS_INPUT_RANGE_NM,self.refresh)
         settings_form=self.form
         self.mdff_host=QtWidgets.QWidget(self);self.form=QtWidgets.QFormLayout(self.mdff_host)
         self.mdff_controls()

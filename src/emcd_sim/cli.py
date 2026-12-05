@@ -24,7 +24,21 @@ def _calculation_manifest(path):
     return path
 
 
-def _recalculate(record):
+def _parse_thickness_nm(value):
+    from emcd_sim.crystal_geometry.structure import THICKNESS_INPUT_RANGE_NM
+
+    lower, upper = THICKNESS_INPUT_RANGE_NM
+    message = f'thickness must be a finite number from {lower:g} to {upper:g} nm inclusive'
+    try:
+        thickness = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(message) from None
+    if not lower <= thickness <= upper:
+        raise argparse.ArgumentTypeError(message)
+    return thickness
+
+
+def _recalculate(record, *, thickness_nm=None):
     import numpy as np
 
     from emcd_sim.crystal_geometry.structure import restore_structure
@@ -40,6 +54,9 @@ def _recalculate(record):
     if 'cif' in sources:
         structure = replace(structure, source=sources['cif']['path'])
     settings, cfg = record['settings'], record['config']
+    original_thickness = settings.thickness
+    if thickness_nm is not None:
+        settings = replace(settings, thickness=thickness_nm)
     energy = record['spectra']['energy_ev']
     if any(not np.array_equal(method['spectra']['energy_ev'], energy)
            for method in record['methods'].values()):
@@ -52,16 +69,23 @@ def _recalculate(record):
             for row in state['group_records'] if row.get('enabled', True)
         ]
         sites = validate_site_rows(structure.atoms, rows)
-        return calculate(structure, settings, cfg, sites=sites, energy_ev=energy,
-                         energy_windows=state['energy_windows'],
-                         reverse_magnetization=state['reverse_magnetization'])
-    source = sources.get('xmcd') or sources.get('mdff')
-    if source:
-        cfg = replace(cfg, source=source['path'], source_sha256=source['sha256'])
-    return calculate(structure, settings, cfg, energy_ev=energy)
+        fresh = calculate(structure, settings, cfg, sites=sites, energy_ev=energy,
+                          energy_windows=state['energy_windows'],
+                          reverse_magnetization=state['reverse_magnetization'])
+    else:
+        source = sources.get('xmcd') or sources.get('mdff')
+        if source:
+            cfg = replace(cfg, source=source['path'], source_sha256=source['sha256'])
+        fresh = calculate(structure, settings, cfg, energy_ev=energy)
+    if thickness_nm is not None:
+        for result in (fresh, *fresh['methods'].values()):
+            result['metadata']['replay_overrides'] = {
+                'thickness_nm': {'original': original_thickness, 'effective': settings.thickness},
+            }
+    return fresh
 
 
-def _run(project, output):
+def _run(project, output, *, thickness_nm=None):
     from emcd_sim.gui.project_io import load_project, save_project
 
     manifest = _calculation_manifest(project)
@@ -71,13 +95,16 @@ def _run(project, output):
     output = output.resolve()
     if output.is_relative_to(manifest.parent):
         raise ValueError('Choose an output directory outside the input calculation folder.')
-    fresh = _recalculate(load_project(manifest))
+    fresh = _recalculate(load_project(manifest), thickness_nm=thickness_nm)
     saved = save_project(fresh, output)
     settings = fresh['settings']
     methods = ', '.join(fresh['methods'])
     samples = len(fresh['spectra']['energy_ev'])
     print(f"Completed {fresh['config'].channeling_model}-channeling replay ({methods}) at "
           f'{settings.voltage:g} kV, {settings.thickness:g} nm, with {samples} energy samples.')
+    if thickness_nm is not None:
+        thickness = fresh['metadata']['replay_overrides']['thickness_nm']
+        print(f"Thickness override: {thickness['original']:g} nm saved, {thickness['effective']:g} nm used.")
     print(f'Saved calculation to {saved}')
 
 
@@ -86,10 +113,12 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     run = commands.add_parser('run', help='Recalculate a saved calculation without Qt')
     run.add_argument('project', type=Path, help='Saved calculation project.json, including calculations/<id>/project.json')
+    run.add_argument('--thickness-nm', type=_parse_thickness_nm,
+                     help='Override the saved thickness within the same range as the GUI')
     run.add_argument('--output', type=Path, required=True, help='New directory for the complete saved result')
     args = parser.parse_args(argv)
     try:
-        _run(args.project, args.output)
+        _run(args.project, args.output, thickness_nm=args.thickness_nm)
     except KeyboardInterrupt:
         print('EMCD-Sim replay cancelled.', file=sys.stderr)
         return 130

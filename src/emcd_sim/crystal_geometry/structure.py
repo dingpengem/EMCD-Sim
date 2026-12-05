@@ -21,6 +21,11 @@ from emcd_sim.elastic_propagation.potentials import FourierCutoffPotential, elas
 from emcd_sim.elastic_propagation.factor_providers import factors_for_provider
 
 
+# The GUI control and explicit CLI overrides share this inclusive range.
+# Saved/project-level settings are still validated by the calculation.
+THICKNESS_INPUT_RANGE_NM = (0.1, 1000.0)
+
+
 def orientation(cell,zone,target=None):
     """Proper structural frame; a supplied reciprocal target defines local x."""
     from emcd_sim.crystal_geometry.orientation import CrystalOrientation

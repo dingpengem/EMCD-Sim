@@ -78,6 +78,54 @@ def test_collection_tells_user_to_select_one_calculation(tmp_path, capsys):
     assert not output.exists()
 
 
+@pytest.mark.parametrize('value', ['0', '0.099', '1000.1', 'nan', 'inf', 'invalid'])
+def test_thickness_override_rejects_invalid_values(tmp_path, capsys, value):
+    output = tmp_path / 'new'
+    with pytest.raises(SystemExit) as error:
+        main(['run', str(tmp_path / 'input.json'), '--thickness-nm', value, '--output', str(output)])
+    assert error.value.code == 2
+    assert '0.1 to 1000 nm inclusive' in capsys.readouterr().err
+    assert not output.exists()
+
+
+@pytest.mark.parametrize('value', [0.1, 1000.0])
+def test_thickness_override_allows_gui_endpoints(monkeypatch, value):
+    received = []
+    monkeypatch.setattr('emcd_sim.cli._run', lambda *args, thickness_nm: received.append(thickness_nm))
+    assert main(['run', 'input.json', '--thickness-nm', str(value), '--output', 'new']) == 0
+    assert received == [value]
+
+
+def test_thickness_override_applies_before_calculation_and_persists(calculation, tmp_path):
+    original, manifest, _ = calculation
+    before = manifest.read_bytes()
+    output = tmp_path / 'override'
+    assert main(['run', str(manifest), '--thickness-nm', '20', '--output', str(output)]) == 0
+    fresh = io.load_project(output)
+    assert fresh['settings'] == replace(original['settings'], thickness=20.)
+    expected = {'thickness_nm': {'original': 1., 'effective': 20.}}
+    assert fresh['metadata']['replay_overrides'] == expected
+    for method in fresh['methods'].values():
+        assert method['metadata']['replay_overrides'] == expected
+        assert method['settings'].thickness == 20.
+        assert method['depth_nm'][-1] == 20.
+    assert not np.array_equal(fresh['spectra']['I_A_plus'], original['spectra']['I_A_plus'])
+    assert manifest.read_bytes() == before
+
+
+def test_explicit_original_thickness_matches_plain_replay(calculation, tmp_path):
+    original, manifest, _ = calculation
+    plain, same = tmp_path / 'plain', tmp_path / 'same'
+    assert main(['run', str(manifest), '--output', str(plain)]) == 0
+    assert main(['run', str(manifest), '--thickness-nm', str(original['settings'].thickness),
+                 '--output', str(same)]) == 0
+    a, b = map(io.load_project, (plain, same))
+    assert a['settings'] == b['settings']
+    assert 'replay_overrides' not in a['metadata']
+    for key in a['spectra']:
+        np.testing.assert_array_equal(a['spectra'][key], b['spectra'][key])
+
+
 def test_replay_refuses_existing_output(calculation, tmp_path, capsys):
     _, manifest, _ = calculation
     output = tmp_path / 'existing'
