@@ -23,6 +23,7 @@ from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
 from test_multisite_forward import configuration, system as ni_system, RAW_KEYS, PARITY_KEYS
 from test_multisite_spectrum import system, disjoint_windows
 from test_multisite_numerical_validation import case
+from numerical_roundoff import assert_roundoff, gamma
 
 
 @pytest.fixture(scope='module',autouse=True)
@@ -41,7 +42,18 @@ def compare(actual,reference):
             np.testing.assert_allclose(a['spectra'][key],b['spectra'][key],rtol=3e-13,atol=1e-17)
         for label in b['maps']:
             for key in ('I_plus','I_minus','I_mag','I_nonmag'):
-                np.testing.assert_allclose(a['maps'][label][key],b['maps'][label][key],rtol=3e-13,atol=1e-17)
+                x,y=a['maps'][label][key],b['maps'][label][key]
+                if actual['method']=='fft-multislice' and key=='I_mag':
+                    # Changing worker count changes FFT batch shapes. The
+                    # same batches run serially reproduce parallel maps bitwise;
+                    # sub-ulp parent differences are amplified by (I+ - I-)/2.
+                    # Allow eight rounding operations across the two routes,
+                    # scaled by the parents, never by the weak magnetic map.
+                    parent=(abs(b['maps'][label]['I_plus'])+abs(b['maps'][label]['I_minus']))/2
+                    allowance=np.maximum(1e-17,gamma(8)*parent)+3e-13*abs(y)
+                    assert_roundoff(x,y,allowance,label='FFT batch magnetic map '+label)
+                else:
+                    np.testing.assert_allclose(x,y,rtol=3e-13,atol=1e-17)
     assert actual['metadata']['multisite']['channels']==reference['metadata']['multisite']['channels']
     assert actual['metadata']['multisite']['selected_atom_count']==reference['metadata']['multisite']['selected_atom_count']
 
