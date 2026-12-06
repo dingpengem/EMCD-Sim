@@ -328,3 +328,74 @@ def test_standalone_yaml_identifies_missing_xmcd_file(standalone_fe_inputs, tmp_
     assert main(['run', str(recipe), '--output', str(output)]) != 0
     assert 'YAML xmcd.path file not found' in capsys.readouterr().err
     assert not output.exists()
+
+
+@pytest.mark.parametrize('shared_mdff', [True, False])
+def test_export_and_run_relocated_multisite(tmp_path, monkeypatch, shared_mdff):
+    import yaml
+
+    from emcd_sim.magnetic_sites.site_groups import MultiSiteIonization
+    from test_multisite_forward import configuration
+    from test_multisite_numerical_validation import case
+
+    original = tmp_path / 'original'
+    original.mkdir()
+    structure, settings, original_sites, _, windows = case(original, 'Fe3O4')
+    up, down, _oxygen = original_sites.groups
+    if shared_mdff:
+        reference = replace(up.mdff_reference, magnetization=down.magnetization, pair_reversed=True)
+        down = replace(down, mdff_reference=reference)
+    sites = MultiSiteIonization(structure, (up, down))
+    windows = {group.group_id: windows[group.group_id] for group in sites.groups}
+    config = configuration(channeling_model='double', selected_edges=(('Fe(A):L3', 710.),))
+    fresh = calculate(structure, settings, config, sites=sites, energy_windows=windows,
+                      reverse_magnetization=True)
+    manifest = io.save_project(fresh, original / 'saved') / 'project.json'
+    before = manifest.read_bytes()
+
+    export = tmp_path / 'bundle'
+    assert main(['export-input', str(manifest), '--output', str(export)]) == 0
+    assert main(['export-input', str(manifest), '--output', str(export)]) != 0
+    assert manifest.read_bytes() == before
+    contents = {'input.yaml', 'crystal.json', 'mdff-1.json'}
+    if not shared_mdff:
+        contents.add('mdff-2.json')
+    assert {p.name for p in export.iterdir()} == contents
+    document = yaml.safe_load((export / 'input.yaml').read_text(encoding='utf-8'))
+    assert 'project' not in document
+    assert document['structure'] == 'crystal.json'
+    groups = document['multisite']['groups']
+    assert [(g['id'], g['indices'], g['magnetization_crystal']) for g in groups] == [
+        ('Fe(A)', [0], [0., 0., 1.]), ('Fe(B)', [1, 2], [0., 0., -1.])]
+    assert [(g['mdff']['path'], g['mdff']['pair_reversed']) for g in groups] == [
+        ('mdff-1.json', False), ('mdff-1.json' if shared_mdff else 'mdff-2.json', shared_mdff)]
+
+    relocated = tmp_path / 'moved-inputs'
+    shutil.copytree(export, relocated)
+    cwd = tmp_path / 'unrelated'
+    cwd.mkdir()
+    monkeypatch.chdir(cwd)
+    output = tmp_path / 'new-run'
+    actual_load = io.load_project
+
+    def validate_new_result_only(path, *args, **kwargs):
+        assert Path(path).parent == output.parent and Path(path).name.startswith('.r_')
+        return actual_load(path, *args, **kwargs)
+
+    monkeypatch.setattr(io, 'load_project', validate_new_result_only)
+    assert main(['run', str(relocated / 'input.yaml'), '--output', str(output)]) == 0
+    loaded = actual_load(output)
+    assert not io.rerun_reason(loaded)
+    assert loaded['settings'] == settings
+    assert loaded['configuration']['reverse_magnetization'] is True
+    assert loaded['structure_snapshot']['species'] == ['Fe'] * 3 + ['O'] * 4
+    assert loaded['metadata']['multisite']['selected_atom_count'] == 3
+    for saved, result in [(fresh, loaded)] + [(fresh['groups'][name], loaded['groups'][name])
+                                              for name in ('Fe(A)', 'Fe(B)')]:
+        assert saved['spectra'].keys() == result['spectra'].keys()
+        for key in saved['spectra']:
+            np.testing.assert_array_equal(saved['spectra'][key], result['spectra'][key])
+        assert saved['maps'].keys() == result['maps'].keys()
+        for edge, maps in saved['maps'].items():
+            for key in maps:
+                np.testing.assert_array_equal(maps[key], result['maps'][edge][key])

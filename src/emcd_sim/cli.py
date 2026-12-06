@@ -1,4 +1,4 @@
-"""Headless EMCD runs from a saved calculation or YAML."""
+"""Run EMCD calculations headlessly or export their standalone inputs."""
 import argparse
 from dataclasses import replace
 import json
@@ -127,25 +127,31 @@ def _effective_settings(structure, settings, cfg, recipe, thickness_nm, mistilt)
     return settings, overrides
 
 
-def _recalculate(record, *, recipe=None, thickness_nm=None, mistilt=(None, None)):
+def _replay_sources(record):
     import numpy as np
 
-    from emcd_sim.crystal_geometry.structure import restore_structure
     from emcd_sim.gui.project_io import rerun_reason, source_status
-    from emcd_sim.magnetic_sites.site_groups import validate_site_rows
 
     reason = rerun_reason(record)
     if reason:
         raise ValueError(reason)
     sources = source_status(record)
-    structure = restore_structure(record['structure_snapshot'])
-    if 'cif' in sources:
-        structure = replace(structure, source=sources['cif']['path'])
-    settings, cfg = record['settings'], record['config']
     energy = record['spectra']['energy_ev']
     if any(not np.array_equal(method['spectra']['energy_ev'], energy)
            for method in record['methods'].values()):
         raise ValueError('The saved methods use different energy grids. Replay their original separate calculations.')
+    return sources, energy
+
+
+def _recalculate(record, *, recipe=None, thickness_nm=None, mistilt=(None, None)):
+    from emcd_sim.crystal_geometry.structure import restore_structure
+    from emcd_sim.magnetic_sites.site_groups import validate_site_rows
+
+    sources, energy = _replay_sources(record)
+    structure = restore_structure(record['structure_snapshot'])
+    if 'cif' in sources:
+        structure = replace(structure, source=sources['cif']['path'])
+    settings, cfg = record['settings'], record['config']
     if cfg.model == 'multisite':
         state = record['configuration']
         rows = [
@@ -180,26 +186,44 @@ def _calculate_with_overrides(structure, settings, cfg, recipe, thickness_nm, mi
     return fresh
 
 
+def _new_output(output, manifest=None):
+    output = output.expanduser()
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(f'Output already exists: {output.absolute()}. Choose a new directory.')
+    output = output.resolve()
+    if manifest is not None and output.is_relative_to(manifest.parent):
+        raise ValueError('Choose an output directory outside the input calculation folder.')
+    return output
+
+
+def _export_input(project, output):
+    from emcd_sim.gui.project_io import load_project
+    from .yaml_export import export_multisite
+
+    manifest = _calculation_manifest(project)
+    output = _new_output(output, manifest)
+    record = load_project(manifest)
+    sources, energy = _replay_sources(record)
+    print(f'Exported standalone input to {export_multisite(record, sources, energy, output)}')
+
+
 def _run(project, output, *, thickness_nm=None, mistilt=(None, None)):
     from emcd_sim.gui.project_io import load_project, save_project
 
     path = project.expanduser().resolve()
     document = _read_yaml(path)
     standalone = document is not None and 'project' not in document
-    if not standalone:
+    if standalone:
+        output = _new_output(output)
+    else:
         manifest, recipe = _replay_input(path, document)
-    output = output.expanduser()
-    if output.exists() or output.is_symlink():
-        raise FileExistsError(f'Output already exists: {output.absolute()}. Choose a new directory.')
-    output = output.resolve()
-    if not standalone and output.is_relative_to(manifest.parent):
-        raise ValueError('Choose an output directory outside the input calculation folder.')
+        output = _new_output(output, manifest)
     if standalone:
         from .yaml_input import standalone_inputs
 
-        structure, settings, cfg, controls = standalone_inputs(path, document)
-        fresh = _calculate_with_overrides(structure, settings, cfg, _geometry_options(controls),
-                                          thickness_nm, mistilt)
+        structure, settings, cfg, geometry, inputs = standalone_inputs(path, document)
+        fresh = _calculate_with_overrides(structure, settings, cfg, _geometry_options(geometry),
+                                          thickness_nm, mistilt, **inputs)
     else:
         fresh = _recalculate(load_project(manifest), recipe=recipe, thickness_nm=thickness_nm, mistilt=mistilt)
     saved = save_project(fresh, output)
@@ -230,15 +254,22 @@ def main(argv=None):
     run.add_argument('--mistilt-x-mrad', type=_parse_mistilt_mrad, help='Signed offset along GUI tilt X')
     run.add_argument('--mistilt-y-mrad', type=_parse_mistilt_mrad, help='Signed offset along GUI tilt Y')
     run.add_argument('--output', type=Path, required=True, help='New directory for the complete saved result')
+    export = commands.add_parser('export-input', help='Export a saved multisite calculation as standalone YAML and inputs')
+    export.add_argument('project', type=Path, help='Saved multisite calculation project.json')
+    export.add_argument('--output', type=Path, required=True, help='New directory for the portable input files')
     args = parser.parse_args(argv)
+    operation = 'export' if args.command == 'export-input' else 'replay'
     try:
-        _run(args.project, args.output, thickness_nm=args.thickness_nm,
-             mistilt=(args.mistilt_x_mrad, args.mistilt_y_mrad))
+        if args.command == 'export-input':
+            _export_input(args.project, args.output)
+        else:
+            _run(args.project, args.output, thickness_nm=args.thickness_nm,
+                 mistilt=(args.mistilt_x_mrad, args.mistilt_y_mrad))
     except KeyboardInterrupt:
-        print('EMCD-Sim replay cancelled.', file=sys.stderr)
+        print(f'EMCD-Sim {operation} cancelled.', file=sys.stderr)
         return 130
     except Exception as exc:
-        print(f'EMCD-Sim could not replay {args.project}: {exc}', file=sys.stderr)
+        print(f'EMCD-Sim could not {operation} {args.project}: {exc}', file=sys.stderr)
         return 1
     return 0
 

@@ -78,7 +78,7 @@ relative to the YAML file. The five-column WIEN2k XMCD input supplies
 the native energy grid. The declared axis, handedness and edge samples
 select the uniform ferromagnetic effective tensor, not a full DFT MDFF.
 
-+```yaml
+```yaml
 structure: alpha_Fe_bcc_Im-3m.cif
 geometry:
   zone: [0, 1, 7]
@@ -120,3 +120,27 @@ are added after the reference tilt is resolved.
 ```powershell
 emcd-sim run .\fe-017.yaml --thickness-nm 20 --output .\fe-20nm
 ```
+
+## Export a standalone multisite calculation
+
+```powershell
+emcd-sim export-input "C:\Projects\Magnetite\calculations\<id>\project.json" --output .\magnetite-inputs
+emcd-sim run .\magnetite-inputs\input.yaml --output .\magnetite-replay
+emcd-sim run .\magnetite-inputs\input.yaml --thickness-nm 20 --output .\magnetite-20nm
+```
+
+Pass an individual, rerunnable multisite calculation and choose a new folder.
+The export contains `input.yaml`, a crystal file, and the distinct MDFF source
+files used by its site groups. It keeps the original CIF when it reproduces the
+saved structure and atom order. Otherwise it writes a numeric crystal snapshot.
+Copy the whole folder to move the case. The YAML resolves every input path
+relative to itself. The original project and its result arrays are not inputs
+to the new calculation.
+
+Site indices refer to the complete crystal in zero-based input order. Atoms
+not assigned to a group contribute to elastic propagation only. Each group
+keeps its own crystal-frame moment direction and MDFF binding, including
+which state of the physical reversal pair is used. Groups may share the same
+MDFF file without sharing the same binding. The export keeps the recorded
+tilt, energy samples and modeled windows, detector apertures, and solver
+settings. Thickness and mistilt overrides work as they do for other inputs.
