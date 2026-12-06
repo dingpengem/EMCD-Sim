@@ -3,19 +3,19 @@
 Current developer maps: [physics and implementation](PHYSICS_CODE_MAP.md) ·
 [refactor names, compatibility decisions and verification](REFACTOR_NAME_MAP.md).
 
-[Home](../README.md) · [Windows Research Beta](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.2) · [macOS ARM64 Research Beta](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.1-macos-arm64.1)
+[Home](../README.md) · [Windows Research Beta](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.3) · [macOS ARM64 Research Beta](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.3-macos-arm64.1)
 
 ## Current user documentation
 
-[Windows beta.2 notes](RELEASE_NOTES_0_9_0_BETA_2.md) · [Scientific bibliography](SCIENTIFIC_REFERENCES.md) · [Software citation](CITATION.md) · [Windows/macOS numerical evidence](WINDOWS_MACOS_NUMERICAL_EQUIVALENCE.md)
+[Windows beta.3 notes](RELEASE_NOTES_0_9_0_BETA_3.md) · [Scientific bibliography](SCIENTIFIC_REFERENCES.md) · [Software citation](CITATION.md) · [Windows/macOS numerical evidence](WINDOWS_MACOS_NUMERICAL_EQUIVALENCE.md)
 
 |Document|Use it for|
 |---|---|
 |[Windows Installation](INSTALL_WINDOWS.md)|Correct Windows ZIP, requirements and troubleshooting|
 |[macOS ARM64 Installation](INSTALL_MACOS.md)|Apple Silicon Finder installation, signing limitations and examples|
 |[macOS ARM64 Quick Start](QUICK_START_MACOS.md)|Packaged-app-validated 243-energy Ni spectrum and 97×97 momentum maps; genuine figures and measurements|
-|[macOS Quick Start acceptance](MACOS_QUICK_START_ACCEPTANCE.md)|Exact published-app identity, native automation, numerical checks and remaining limits|
-|[Quick Start](QUICK_START.md)|Small first Ni simulation, explicitly not converged research settings|
+|[Historical macOS Quick Start acceptance](MACOS_QUICK_START_ACCEPTANCE.md)|Original beta.1 app identity, native automation, numerical checks and limits|
+|[Quick Start](QUICK_START.md)|Representative Ni spectrum and 97×97 maps; illustrative, not converged research settings|
 |[Command-line tutorial](CLI.md)|Install from main, run bcc Fe, sweep thickness and mistilt, replay a calculation, or export portable multisite inputs|
 |[MDFF construction and workflows](MDFF_WORKFLOWS.md)|Current XMCD, Atomic, constant/manual spectral and imported methods; explicit selections, units/defaults, existing-input example, and normal project creation|
 |[Complete Tutorial](TUTORIAL.md)|From crystal/diffraction through MDFF, channeling and measurement definitions|
@@ -32,9 +32,11 @@ The existing [Windows Quick Start](QUICK_START.md) and cross-platform scientific
 
 ## Scientific validation and acceptance
 
+- [Published Windows beta.3 evidence](PHASE3_WINDOWS_PUBLIC_RELEASE.md) and [published macOS beta.3 evidence](MACOS_BETA3_PUBLIC_RELEASE.md), with each package's exact source, checksums and limitations.
+
 - [Neutral-atom elastic providers](ELASTIC_ATOMIC_FACTORS.md): bundled Apache-2.0 Z=1–118 Adaptive default, named Ni Lobato compatibility, external Z=1–98 table and strict Mott limits, CIF indexing and [local acceptance](acceptance/unified-elastic-2026-11-03/FINAL_INTEGRATION_RECOMMENDATION.md).
 
-- [v0.9.0-beta.2 Windows prerelease](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.2): [current evidence and limitations](RELEASE_NOTES_0_9_0_BETA_2.md).
+- [Historical v0.9.0-beta.2 Windows prerelease](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.2): [its recorded evidence and limitations](RELEASE_NOTES_0_9_0_BETA_2.md).
 - [v0.9.0-beta.1 Windows prerelease](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.1): [historical Windows evidence](RELEASE_NOTES_0_9_0_BETA_1.md).
 - [v0.9.0-beta.1 macOS ARM64 prerelease](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.1-macos-arm64.1): [Mac release notes](https://github.com/dingpengem/EMCD-Sim/blob/v0.9.0-beta.1-macos-arm64.1/docs/RELEASE_NOTES_MACOS_ARM64_1.md) and attached acceptance review.
 - [Historical v0.8.1-beta.2 release](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.8.1-beta.2): beta.2 assets and publication status; [release validation](RELEASE_NOTES_0_8_1_BETA_2.md#validation-evidence-and-scoped-exception) keeps its original verification scope.
@@ -46,7 +48,7 @@ The existing [Windows Quick Start](QUICK_START.md) and cross-platform scientific
 - [Uniform beam-basis study](DOUBLE_CHANNELING_UNIFORM_BASIS.md): tested configurations, independent sensitivity and comparison scope.
 - [Historical 9/30 nm case-study tutorial](https://github.com/dingpengem/EMCD-Sim/blob/v0.8.1-beta.2/docs/TUTORIAL.md#part-vii-practical-ni-017-case-study): existing BW Double spectra and measurement denominators, retained unchanged; no rerun required.
 
-Windows native acceptance is recorded per release; independent clean-machine acceptance is **not tested**. Linux has an unresolved Python shutdown `bool_dealloc` abort; macOS tests stall in a Qt modal preflight dialog. Those failures are not suppressed and are not Windows-only release gates. Functional support, BW/MS agreement, numerical convergence and physical validation are separate claims.
+The merged refactor and CLI are on `main`. The final PR #2 source `f1f94ca` passed the [three-platform Python suite](https://github.com/dingpengem/EMCD-Sim/actions/runs/47694704541); earlier Linux shutdown and macOS modal/resize failures retain their historical records below. Windows packaged acceptance is recorded per artifact, and native Mac acceptance per application build. Independent clean-machine installation is not established by those checks. Functional support, BW/MS agreement, numerical convergence and physical validation are separate claims.
 
 ## Historical records
 

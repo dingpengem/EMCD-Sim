@@ -1,17 +1,22 @@
-# Install EMCD-Sim v0.9.0-beta.2 on Windows
+# Install EMCD-Sim v0.9.0-beta.3 on Windows
 
 [Home](../README.md) · [Quick Start](QUICK_START.md) · [Tutorial](TUTORIAL.md) · [User Guide](USER_GUIDE.md)
 
+Published application: [EMCD-Sim-v0.9.0-beta.3-Windows.zip](https://github.com/dingpengem/EMCD-Sim/releases/download/v0.9.0-beta.3/EMCD-Sim-v0.9.0-beta.3-Windows.zip).
+Embedded source: `f2965cbfbddb0b839c5eb4db8e1b50d2047fa4a6`.
+SHA-256: `da12fff50ec062f9c1054c40cf34b0435924d3091dfd99f31e44fe6ea4c1089e`.
+The merged refactor and CLI are available from `main`; [install the CLI separately](CLI.md).
+
 ## Ordinary packaged use
 
-1. Open the [Windows Research Beta release](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.2). Under **Assets**, download **EMCD-Sim-v0.9.0-beta.2-Windows.zip**. GitHub's automatic Source code ZIP is not the Windows application. Earlier releases remain unchanged.
+1. Open the [Windows Research Beta release](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.3). Under **Assets**, download **EMCD-Sim-v0.9.0-beta.3-Windows.zip**. GitHub's automatic Source code ZIP is not the Windows application. Earlier releases remain unchanged.
 2. Use Windows 11 x64 and install/repair the official [Microsoft Visual C++ v14 x64 Redistributable](https://aka.ms/vc14/vc_redist.x64.exe) if needed. The tested runtime is **14.44.35211**; use a compatible current v14 runtime. This remains an external dependency: Microsoft runtime DLLs are not bundled contrary to the established redistribution policy.
 3. In File Explorer, right-click the downloaded ZIP and choose **Extract All…** into a new writable folder. Wait for extraction to finish. Keep the **complete EMCD-Sim folder** and all `_internal` contents together.
 4. Open the extracted folder and double-click **EMCD-Sim.exe**, beside `_internal`. Do not run from inside the ZIP or copy the EXE alone. Follow local SmartScreen/security policy; the research binary is not code-signed. Do not disable antivirus as a workaround.
 5. Check the displayed version and **Help → About** build identity. Start with the [Quick Start](QUICK_START.md), not a restored unknown configuration. The example CIF and XMCD file are under `_internal/examples/Ni_FCC_a3.52.cif` and `_internal/data/wien2k_ni/Ni_fm.xmcd`.
 6. Save projects to a writable location. Updating means extracting a new complete package into a different directory; preserve previous projects and required source files.
 
-**Python, Conda, WIEN2k and manual OpenBLAS/OMP environment variables are not required for packaged use.** The application supplies its Python/Qt and supported numerical libraries. Windows beta.2 is distinct from the unchanged macOS ARM64 release and has its own source revision.
+**Python, Conda, WIEN2k and manual OpenBLAS/OMP environment variables are not required for packaged use.** The application supplies its Python/Qt and supported numerical libraries. Windows beta.3 is distinct from the unchanged macOS ARM64 release and has its own source revision.
 
 ## Compute Resources
 
@@ -27,9 +32,9 @@ In Results, inspect detector spectra and selected angular maps. **Results → Ex
 
 ## Guides, sources and licenses
 
-Offline guides, citation, scientific references and illustrations are in `_internal/documentation/`; online [Quick Start](QUICK_START.md) and [Tutorial](TUTORIAL.md) use current controls. The release's **EMCD-Sim-v0.9.0-beta.2-Corresponding-Source.zip** contains the exact application snapshot plus matching Qt/PySide/Shiboken 6.12 sources and replacement instructions. Do not substitute the older beta.1 application source.
+Offline guides, citation, scientific references and illustrations are in `_internal/documentation/`; online [Quick Start](QUICK_START.md) and [Tutorial](TUTORIAL.md) use current controls. The release's **EMCD-Sim-v0.9.0-beta.3-Corresponding-Source.zip** contains the exact application snapshot. The separate **EMCD-Sim-v0.9.0-beta.3-Qt-Sources.zip** supplies the matching Qt/PySide/Shiboken sources, application snapshot and replacement instructions. Do not substitute the older beta.1 application source.
 
-The unchanged Qt 6.12 [technical replacement guide](../packaging/assets/qt-licenses/SOURCE_AND_REPLACEMENT.md) retains historical beta.1 example names; the source kit's outer README identifies the actual beta.2 package and commit. Applicable dependency licenses/notices accompany the binaries. Unused Qt PDF and Virtual Keyboard are excluded; required Qt plugins and spglib runtime/licenses are retained. The existing build manifest and `_internal/build_info.json` record dependencies and exact committed source. No independent clean-PC/VM validation is claimed.
+The unchanged Qt 6.12 [technical replacement guide](../packaging/assets/qt-licenses/SOURCE_AND_REPLACEMENT.md) retains historical beta.1 example names; the source kit's outer README identifies the actual beta.3 package and commit. Applicable dependency licenses/notices accompany the binaries. Unused Qt PDF and Virtual Keyboard are excluded; required Qt plugins and spglib runtime/licenses are retained. The existing build manifest and `_internal/build_info.json` record dependencies and exact committed source. No independent clean-PC/VM validation is claimed.
 
 ## Troubleshooting
 
@@ -48,6 +53,6 @@ Default application data are under `%LOCALAPPDATA%\EMCD-Sim`; logs are in `logs\
 
 ## Source development — optional and separate
 
-Developers may clone the repository, check out the required version and install `.[gui]` in a Python >=3.10 virtual environment. The Windows package uses Python 3.11. See [build requirements](../packaging/requirements-windows.txt) and [packaging workflow](../packaging/README.md); these are maintainer instructions, not EXE prerequisites. No Conda installation or environment activation is required.
+Developers may clone the repository, check out the required version and install `.[gui]` in a Python >=3.10 virtual environment. The Windows package uses Python 3.11. See [build requirements](../packaging/requirements-windows.txt) and [packaging workflow](../packaging/README.md); these are maintainer instructions, not EXE prerequisites. The packaged EXE does not need Conda or environment activation. Source CLI/GUI installations use their own Python environment.
 
 Research limitations, unchanged historical failed/incomplete broad checks and current focused acceptance are in the [release notes](RELEASE_NOTES_0_9_0_BETA_2.md). Finite-basis agreement is not convergence or quantitative material calibration.
