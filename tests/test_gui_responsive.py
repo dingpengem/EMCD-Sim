@@ -319,7 +319,13 @@ def test_resize_renders_are_coalesced(app):
             canvas.resize(width,400)
             app.processEvents()
         assert draw.call_count==0
-        QtTest.QTest.qWait(180)
+        # The resize timer queues a separate zero-delay Matplotlib draw. Under
+        # GUI load qWait can expire after the timer fires but before that draw
+        # is delivered. Process events until it arrives, while still failing a
+        # lost draw or more than one deferred render.
+        deadline=time.monotonic()+3
+        while draw.call_count==0 and time.monotonic()<deadline:
+            QtTest.QTest.qWait(10)
         assert draw.call_count==1
         canvas.draw_idle();app.processEvents()
         assert draw.call_count==2  # Explicit content updates are not delayed.
