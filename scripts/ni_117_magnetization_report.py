@@ -7,7 +7,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 from ni_117_magnetization import OUT,ENERGIES,sha,write_json,write_npz
-from emcd_sim.detector_signals import relative_dichroism_percent
+from emcd_sim.detector_response.signals import relative_dichroism_percent
 
 AXES=('crystal001','incident')
 
@@ -71,7 +71,7 @@ def tables(records):
         with (OUT/filename).open('w',newline='',encoding='utf-8') as f:
             w=csv.DictWriter(f,list(values[0]));w.writeheader();w.writerows(values)
     write_npz(OUT/'comparison.npz',**archive)
-    from emcd_sim.geometry import electron_wavelength_angstrom
+    from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
     write_json(OUT/'cases_index.json',[dict(label=d['label'],metadata=str(Path(os.path.relpath(d['_checkpoint_directory'],OUT))/'complete.json'),identity=d['identity'],
         frame=d['frame'],magnetizations={k:v for k,v in d['magnetizations'].items() if k in AXES},
         wavelength_angstrom=electron_wavelength_angstrom(d['identity']['settings']['voltage']),

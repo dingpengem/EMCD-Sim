@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import threading,time
 import pytest
 from PySide6 import QtCore,QtWidgets
-from emcd_sim import channeling as channeling
+from emcd_sim.elastic_propagation import dispatch as channeling
 from emcd_sim.cancellation import Cancelled
 
 
@@ -52,7 +52,7 @@ def test_guard_releases_on_error_and_early_cancel(monkeypatch):
 def test_gui_resource_rejection_remains_responsive(tmp_path,monkeypatch):
     from unittest.mock import Mock
     from emcd_sim.gui.app import MainWindow
-    import emcd_sim.propagation as propagation
+    import emcd_sim.elastic_propagation.sampling_plan as propagation
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     window=MainWindow(workspace=tmp_path/'workspace')
     try:
@@ -77,7 +77,7 @@ def test_worker_logs_inputs_and_last_stage_without_changing_results(monkeypatch,
     import logging
     from dataclasses import replace
     from emcd_sim.gui.calculation_worker import EMCDWorker
-    from emcd_sim.structure_geometry import Structure, Settings
+    from emcd_sim.crystal_geometry.structure import Structure, Settings
     from emcd_sim.forward_settings import NiForwardSettings
     expected=dict(metadata={},methods={})
     def calculate(structure,settings,cfg,progress,cancelled):

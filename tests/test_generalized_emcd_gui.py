@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 from PySide6 import QtWidgets
 from emcd_sim.gui.app import MainWindow
-from emcd_sim.structure_geometry import excitation
+from emcd_sim.crystal_geometry.structure import excitation
 from emcd_sim.gui.project_io import save_project,load_project,fingerprints,frame_rerun_reason
 from runtime_fixtures import apply_global_mdff
 
@@ -33,8 +33,7 @@ def test_normal_gui_end_to_end(case,channel):
         w.model_box.setCurrentIndex(0);w.validate_xmcd(show_error=False)
         w.zone.setText(' '.join(map(str,zone)));w.target.setText(' '.join(map(str,target)))
         w.set_values(dict(kv=200,thickness=.5,tx=0,ty=0,beam=beam,potential=potential,
-            grid=9,depth=9,subpixels=16,fft_grid=24,slice_step=.02,energy=9,
-            window_lo=866,window_hi=882.521))
+            grid=9,depth=9,subpixels=16,fft_grid=24,slice_step=.02,energy=9))
         w.row_projection.setChecked(row);w.apply_orientation();w.lock.setCurrentText('Y');w.align();w.restore_detectors()
         s=w.settings();g=w.current[3][w.current[2].index(target)]
         assert abs(float(excitation(g,s.tilt,s.voltage)))<1e-10
@@ -59,8 +58,7 @@ def test_normal_gui_end_to_end(case,channel):
         assert 'no outgoing channeling' not in w.info.toPlainText()
         assert 'verified [017] FFT' not in w.info.toPlainText()
         for r in result['methods'].values():
-            assert len(r['spectra']['energy_ev'])>2 and r['metadata']['alpha'] is None
-            assert result['config'].correction is False
+            assert len(r['spectra']['energy_ev'])>2 and 'alpha' not in r['metadata']
             assert r['maps']['L3']['I_plus'].shape==(9,9)
             np.testing.assert_allclose(r['spectra']['D_raw'],r['spectra']['D_mag']+r['spectra']['D_nonmag'],atol=1e-13)
             assert np.linalg.det(np.asarray(r['metadata']['frame']))>0
@@ -88,7 +86,7 @@ def test_normal_gui_end_to_end(case,channel):
 def test_ideal_basis_description_is_not_full_multibeam():
     from types import SimpleNamespace
     from emcd_sim.gui.result_presentation import geometry_description
-    from emcd_sim.structure_geometry import Settings
+    from emcd_sim.crystal_geometry.structure import Settings
     from emcd_sim.forward_settings import NiForwardSettings
     from dataclasses import replace
     result=dict(settings=replace(nickel_geometry_settings(),basis_mode='two-beam'),config=NiForwardSettings())

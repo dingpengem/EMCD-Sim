@@ -6,21 +6,24 @@ elastic calculations. No mirror folding, interpolation, fitted scale or new MDFF
 """
 from dataclasses import asdict,dataclass
 from pathlib import Path
-import argparse,hashlib,json,subprocess,time
+import argparse,hashlib,json,subprocess,sys,time
 import numpy as np
-from emcd_sim.study_presets import NickelStudyGeometry
-Ni117Geometry=lambda a_angstrom=3.524: NickelStudyGeometry((1,1,7),(2,-2,0),a_angstrom)
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model, excitation
-from emcd_sim.forward_settings import NiForwardSettings
-from emcd_sim.historical_ni import tensors
-from emcd_sim.geometry import characteristic_qz_angstrom_inv,VirtualDetector
-from emcd_sim.double_channeling import dipole_kernel,prepare_incoming_bloch,double_channeling_response,intensities_from_response
-from emcd_sim.multislice_double_channeling import ProjectedFFT,incident_fields,multislice_double_channeling_response
-from emcd_sim.multislice_reference import coherence_from_amplitudes
-from emcd_sim.single_channeling_tensor import historical_ni_site_phase_matrix
-from emcd_sim.simulation import EMCDSimulation
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from benchmarks.ni_geometry import NickelStudyGeometry
+Ni117Geometry=lambda a_angstrom=3.524: NickelStudyGeometry((1,1,7),(2,-2,0),a_angstrom)
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model, excitation
+from emcd_sim.forward_settings import NiForwardSettings
+from emcd_sim.historical_ni import tensors
+from emcd_sim.crystal_geometry.electron_beam import characteristic_qz_angstrom_inv
+from emcd_sim.detector_response.apertures import VirtualDetector
+from emcd_sim.inelastic_transitions.bloch_double_channeling import dipole_kernel, prepare_incoming_bloch, double_channeling_response, intensities_from_response
+from emcd_sim.elastic_propagation.multislice_fft import ProjectedFFT, incident_fields, multislice_double_channeling_response
+from emcd_sim.elastic_propagation.beam_basis import coherence_from_amplitudes
+from emcd_sim.inelastic_transitions.single_channeling import historical_ni_site_phase_matrix
+from emcd_sim.detector_response.result_types import EMCDSimulation
+
 OUT=ROOT/'outputs/ni_117_magnetization_comparison'
 ENERGIES=(831.271,848.698)
 SOURCE=ROOT/'data/wien2k_ni/Ni_fm.xmcd'
@@ -94,9 +97,13 @@ def single_response(elastic,C,energy,q,thickness):
 
 
 def identities(profile,s,method,channel):
-    files=['projected_geometry.py','crystallography.py','projected_potential.py','double_channeling.py','multislice_double_channeling.py',
-        'single_channeling_tensor.py','physical_elastic.py','scattering.py','gui/geometry.py','structure_geometry.py','forward_pipeline.py','forward_settings.py','forward_results.py',
-        'xmcd_effective_mdff.py','mdff_tensor.py','geometry.py','multislice_reference.py']
+    files=['crystal_geometry/projected_cell.py','crystal_geometry/orientation.py',
+        'elastic_propagation/projected_potential.py','inelastic_transitions/bloch_double_channeling.py',
+        'elastic_propagation/multislice_fft.py','inelastic_transitions/single_channeling.py',
+        'elastic_propagation/bloch_wave.py','elastic_propagation/potentials.py','gui/geometry.py',
+        'crystal_geometry/structure.py','forward_pipeline.py','forward_settings.py','detector_response/results.py',
+        'inelastic_transitions/xmcd_constrained.py','inelastic_transitions/tensors.py',
+        'crystal_geometry/electron_beam.py','detector_response/apertures.py','elastic_propagation/beam_basis.py']
     return dict(profile=asdict(profile),settings=asdict(s),method=method,channeling=channel,
         energies_ev=ENERGIES,source_sha256=sha(SOURCE),physics_sha256={f:sha(ROOT/'src/emcd_sim'/f) for f in files},
         analysis_sha256=sha(__file__),commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip())
@@ -162,7 +169,7 @@ def run(profile,mode,channel,thickness,method):
     write_json(folder/'complete.json',dict(label=label,identity=identity,magnetizations=orientation,
         elapsed_seconds=time.perf_counter()-start,points=len(q),beam_count=len(elastic.beams.hkl),frame=R,
         s_target=float(excitation(elastic.crystal.g_vector(s.target)[:2],s.tilt,200)),
-        wavelength_angstrom=elastic.microscope.wavelength_angstrom if hasattr(elastic.microscope,'wavelength_angstrom') else __import__('emcd_sim.geometry',fromlist=['electron_wavelength_angstrom']).electron_wavelength_angstrom(200),
+        wavelength_angstrom=elastic.microscope.wavelength_angstrom if hasattr(elastic.microscope,'wavelength_angstrom') else __import__('emcd_sim.crystal_geometry.electron_beam',fromlist=['electron_wavelength_angstrom']).electron_wavelength_angstrom(200),
         qz_cycles_angstrom=[-characteristic_qz_angstrom_inv(e,200) for e in ENERGIES],
         script_sha256=sha(__file__),diagnostics=diagnostics,arrays_sha256=sha(folder/'arrays.npz')))
     print('DONE',label,round(time.perf_counter()-start,1),flush=True)

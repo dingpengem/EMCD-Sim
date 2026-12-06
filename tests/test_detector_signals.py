@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from emcd_sim.detector_signals import integrate_detector_block, reversal_components
+from emcd_sim.detector_response.signals import integrate_detector_block, reversal_components
 
 
 def test_fractional_aperture_flux_and_selected_energy_aliases():

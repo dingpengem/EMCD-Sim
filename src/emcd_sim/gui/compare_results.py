@@ -7,12 +7,12 @@ from matplotlib.figure import Figure
 from matplotlib import colormaps
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 from .responsive import ResponsiveCanvas as FigureCanvasQTAgg
-from ..emcd_angular_plots import decorate_reciprocal_map
-from emcd_sim.forward_results import selected_edge_metrics
+from emcd_sim.detector_response.angular_maps import decorate_reciprocal_map
+from emcd_sim.detector_response.results import selected_edge_metrics
 from .signal_normalization import DisplaySettings, normalized_spectra, angular_display, percentage_metrics
 from .normalization_controls import NormalizationControls
 
-FIELDS={'Magnetic odd':'I_mag','Magnetic paired EMCD':'D_mag','Nonmagnetic paired EMCD':'D_nonmag','Nonmagnetic even':'I_nonmag','Total +M':'I_plus','Raw paired EMCD':'D_raw','Corrected paired EMCD':'D_corrected'}
+FIELDS={'Magnetic odd':'I_mag','Magnetic paired EMCD':'D_mag','Nonmagnetic paired EMCD':'D_nonmag','Nonmagnetic even':'I_nonmag','Total +M':'I_plus','Raw paired EMCD':'D_raw'}
 
 
 def identity(label,r,method):
@@ -39,7 +39,6 @@ def map_compatibility(a,b,edge,field):
         if np.sign(ac.eta)!=np.sign(bc.eta) and ac.model=='xmcd':reasons.append('XMCD eta magnetic-sign convention differs.')
     if field.startswith('D_'):
         if ac.centers!=bc.centers or ac.radius!=bc.radius or ac.subpixels!=bc.subpixels:reasons.append('Paired detector supports/integration differ; intrinsic intensity maps may still be compared.')
-    if field=='D_corrected' and ac.window!=bc.window:reasons.append('Post-edge window definitions differ.')
     if field not in a['maps'].get(edge,{}) or field not in b['maps'].get(edge,{}):reasons.append('Requested map is unavailable for one result.')
     return not reasons,list(dict.fromkeys(reasons))
 
@@ -52,7 +51,6 @@ def scalar_rows(entries,display=None):
             e=r['spectra']['energy_ev'];i=int(np.argmin(abs(e-row['energy_ev'])));s=r['spectra'];sigma=row['Sigma_ref'];floor=1e-10*max(float(s['Sigma_ref'].max()),1e-30)
             denominator=float(s['I_A_plus'][i]+s['I_B_plus'][i])
             row=dict(row,run=identity(label,r,name),edge=edge,A_raw_plus_sum=row['D_raw']/denominator if denominator>floor else None,
-                A_corrected_sigma=row['D_corrected']/sigma if row['D_corrected'] is not None and sigma>floor else None,
                 relative_detectability_proxy=abs(row['D_mag'])/np.sqrt(sigma) if sigma>floor else None,
                 proxy_definition='|D_mag|/sqrt(N_A+N_B), arbitrary-scale detectability proxy, not experimental SNR; compare only consistent intensity scales and sampling',
                 bw_ms_coherence_relative=r.get('comparison',{}).get('coherence',{}).get('l2_relative'))
@@ -110,7 +108,6 @@ def draw_saved_comparison(fig,entries,edge='L3',field='I_mag',spectral='D_mag',z
         for j,key in enumerate(keys):
             if key in s:ax.plot(r['spectra']['energy_ev'],s[key],color='C'+str(j if len(keys)>1 else 0),ls='None' if len(r['spectra']['energy_ev'])==2 else ('-','--','-.',':')[index%4],marker='o' if len(r['spectra']['energy_ev'])==2 else None,label=identity(label,r,name)+' | '+key,lw=1.1)
         for e in (r['config'].l3,r['config'].l2):ax.axvline(e,color='.5',ls=':',lw=.6)
-        if r['metadata']['alpha'] is not None:ax.axvspan(*r['config'].window,color='gold',alpha=.08)
     if zoom!='Full spectrum' and entries:
         c=entries[0][1]['config'];center=c.l3 if zoom=='L3 zoom' else c.l2;ax.set_xlim(center-5,center+5)
     ax.set(xlabel='Native energy loss (eV); no shifts or interpolation',ylabel=normalized[0][1]['units'] if normalized else 'Relative intensity (a.u.)');ax.legend(fontsize=7,ncols=1);ax.grid(alpha=.15)
@@ -154,7 +151,7 @@ class CompareResults(QtWidgets.QWidget):
             self.methods.append(choice);row.addWidget(choice);choice.currentIndexChanged.connect(self.redraw)
         self.edge=QtWidgets.QComboBox();self.edge.addItems(['L3','L2']);row.addWidget(self.edge)
         self.field=QtWidgets.QComboBox();self.field.addItems(list(FIELDS));row.addWidget(self.field)
-        self.spectrum=QtWidgets.QComboBox();self.spectrum.addItems(['D_mag','A/B +M','D_nonmag','D_raw','D_corrected']);row.addWidget(self.spectrum)
+        self.spectrum=QtWidgets.QComboBox();self.spectrum.addItems(['D_mag','A/B +M','D_nonmag','D_raw']);row.addWidget(self.spectrum)
         self.zoom=QtWidgets.QComboBox();self.zoom.addItems(['Full spectrum','L3 zoom','L2 zoom']);row.addWidget(self.zoom)
         for c in (self.edge,self.field,self.spectrum,self.zoom):c.currentIndexChanged.connect(self.redraw)
         actions=FlowLayout();layout.addLayout(actions)
@@ -186,14 +183,14 @@ class CompareResults(QtWidgets.QWidget):
     def export_figure(self):
         path,_=QtWidgets.QFileDialog.getSaveFileName(self,'Export displayed scientific comparison','','PNG (*.png);;SVG (*.svg)')
         if path:
-            from .normalization_export import save_figure
+            from .result_export import save_figure
             save_figure(self.figure,path)
     def export_data(self):
         path=QtWidgets.QFileDialog.getExistingDirectory(self,'Comparison export parent (new subfolder)')
         if path:
             from datetime import datetime,timezone
             try:
-                from .normalization_export import export_derived
+                from .result_export import export_derived
                 root=Path(path)/datetime.now(timezone.utc).strftime('comparison_%Y%m%d_%H%M%S_%fZ')
                 export_derived(self.entries(),root,self.normalization.settings(),self.zoom.currentText())
             except Exception as exc:self.owner.error(str(exc))

@@ -2,11 +2,18 @@
 from itertools import product
 import numpy as np
 import pytest
-from emcd_sim.crystal import Crystal,fcc_nickel
-from emcd_sim.crystallography import integer_plane,primitive_direction,CrystalOrientation,reciprocal_plane,row_coordinates,infer_zone
-from emcd_sim.projected_geometry import ProjectedGeometry
-from emcd_sim.projected_potential import prepare_projected_potential,potential_site_labels,interaction_parameter_volt_nm
-from emcd_sim.scattering import IndependentAtomPotential
+from emcd_sim.crystal_geometry.lattice import Crystal, fcc_nickel
+from emcd_sim.crystal_geometry.orientation import integer_plane, primitive_direction, CrystalOrientation, reciprocal_plane, row_coordinates, infer_zone
+from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
+from emcd_sim.elastic_propagation.projected_potential import prepare_projected_potential, potential_site_labels
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential
+
+
+def interaction_parameter_volt_nm(kv:float) -> float:
+    """Same gamma/lambda and rest-mass convention as existing IAM/BW phases."""
+    from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
+
+    return 10*(1+1000*kv/510998.95)*electron_wavelength_angstrom(kv)/(2*np.pi*7.619964231073853)
 
 
 @pytest.mark.parametrize('zone',[(0,0,1),(0,1,7),(1,1,7),(1,1,1),(7,1,0),(-2,3,-5),(0,-4,6),(6,10,15)])
@@ -77,8 +84,8 @@ def test_phase_units_and_oblique_cell_fourier_normalization():
 
 
 def test_new_axis_and_unimodular_cell_change_need_no_orientation_code():
-    from emcd_sim.multislice_double_channeling import ProjectedFFT,incident_fields
-    from emcd_sim.geometry import Microscope
+    from emcd_sim.elastic_propagation.multislice_fft import ProjectedFFT, incident_fields
+    from emcd_sim.crystal_geometry.electron_beam import Microscope
     geo=ProjectedGeometry.from_crystal(fcc_nickel(),(1,2,3),(2,2,-2))
     changed=ProjectedGeometry.from_crystal(fcc_nickel(),(1,2,3),(2,2,-2),
         generators=np.array([[1,0],[1,1]])@geo.generators)
@@ -105,8 +112,10 @@ def test_production_has_no_legacy_geometry_dependencies():
     assert not (root/'ni_017_geometry.py').exists()
     assert not (root/'ni_117_geometry.py').exists()
     # Shared orientation is independent of both projected geometry and GUI.
-    text=(root/'crystallography.py').read_text(encoding='utf-8')
-    assert 'from .projected' not in text and 'from .gui' not in text
+    text=(root/'crystal_geometry/orientation.py').read_text(encoding='utf-8')
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node,ast.ImportFrom) and node.module:
+            assert not any(part=='gui' or part.startswith('projected') for part in node.module.split('.'))
 
 
 def test_general_potential_cancellation_and_memory_admission():

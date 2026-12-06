@@ -1,4 +1,6 @@
-# Current calculation API and refactor decisions
+# Earlier calculation API and refactor decisions
+
+This page records the Phase 3 layout at the revisions below. The current package locations and calculation entry point are in the [physics code map](PHYSICS_CODE_MAP.md).
 
 Phase 3D-2B-2 moves the four actual execution implementations to root
 `propagation`, `channeling`, `multisite_integration` and `forward_pipeline`.

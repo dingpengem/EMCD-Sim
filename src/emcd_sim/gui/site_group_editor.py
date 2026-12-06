@@ -6,7 +6,7 @@ The applied form snapshot also retains incomplete rows for the later MDFF UI.
 import numpy as np
 from PySide6 import QtCore, QtWidgets
 
-from ..multisite import validate_site_rows
+from emcd_sim.magnetic_sites.site_groups import validate_site_rows
 
 
 ROLE = QtCore.Qt.ItemDataRole.UserRole
@@ -348,7 +348,7 @@ class SiteGroupEditor(QtWidgets.QScrollArea):
         if self.magnetization_mode != 'local':raise ValueError('Enable Local Site Magnetization Mode first')
         if not self.rows():raise ValueError('Declare local site groups before reversing M')
         if any(row[3] is None and getattr(row[4],'magnetic_state',None)!='nonmagnetic' for row in self.participating_rows()):raise ValueError('Declare all participating magnetic directions explicitly before reversing M')
-        from emcd_sim.material_inputs import ImportedSettings
+        from emcd_sim.forward_settings import ImportedSettings
         declared = [isinstance(row[4],ImportedSettings) for row in self.participating_rows()]
         if any(declared):
             if not all(declared):raise ValueError('Configure all group MDFF providers before reversing their magnetic pairs')
@@ -366,7 +366,7 @@ class SiteGroupEditor(QtWidgets.QScrollArea):
         self.replace_rows(rows,row)
 
     def mdff_status(self, row):
-        from emcd_sim.material_inputs import ImportedSettings
+        from emcd_sim.forward_settings import ImportedSettings
         if row[4] is None:return 'Incomplete'
         if not isinstance(row[4],ImportedSettings):return 'Unvalidated reference'
         context,reference,message = self._mdff_status.get(row[0],(None,None,''))
@@ -392,7 +392,7 @@ class SiteGroupEditor(QtWidgets.QScrollArea):
         return ('Incomplete' if actual=='Incomplete' else 'Incomplete — '+actual.lower()),detail
 
     def recheck_mdff_sources(self):
-        from ..mdff_providers import validate_group_reference
+        from emcd_sim.inelastic_transitions.source_providers import validate_group_reference
         for row in self.rows():
             if row[4] is None:continue
             try:
@@ -428,7 +428,7 @@ class SiteGroupEditor(QtWidgets.QScrollArea):
         return self.configure_mdff()
 
     def accept_mdff(self, dialog, cfg, window):
-        from ..mdff_providers import validate_group_reference
+        from emcd_sim.inelastic_transitions.source_providers import validate_group_reference
         row = next((r for r in self.rows() if r[0] == dialog.row[0]),None)
         if row is None:raise ValueError('The site group was removed')
         validate_group_reference(row,cfg,window)
@@ -440,8 +440,8 @@ class SiteGroupEditor(QtWidgets.QScrollArea):
 
     @property
     def validated_site_groups(self):
-        from emcd_sim.material_inputs import ImportedSettings
-        from ..mdff_providers import validate_group_reference
+        from emcd_sim.forward_settings import ImportedSettings
+        from emcd_sim.inelastic_transitions.source_providers import validate_group_reference
         rows = tuple(self.effective_row(row) for row in self.participating_rows())
         if not rows:raise ValueError('Select at least one participating ionization group')
         for row in rows:
@@ -478,8 +478,8 @@ class SiteGroupEditor(QtWidgets.QScrollArea):
         self.refresh_group_summary()
 
     def apply(self):
-        from emcd_sim.material_inputs import ImportedSettings
-        from ..mdff_providers import bind_group_direction
+        from emcd_sim.forward_settings import ImportedSettings
+        from emcd_sim.inelastic_transitions.source_providers import bind_group_direction
         for name,dialog in self.mdff_dialogs.items():
             if name in {row[0] for row in self.participating_rows()} and dialog.has_unapplied_edits():
                 raise ValueError('Apply or Cancel pending MDFF edits for '+name+' before applying site groups')

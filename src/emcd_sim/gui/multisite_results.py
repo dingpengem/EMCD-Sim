@@ -39,7 +39,7 @@ def covered_segments(result, energy, group_ids=None):
 
 def angular_group_view(result, group_id, normalization='weighted'):
     """Display adapter over saved group means, with the fixed total denominator."""
-    from ..mdff_edges import selected_samples
+    from emcd_sim.inelastic_transitions.edge_sampling import selected_samples
     group=result['groups'][group_id];meta=group['metadata']
     channel=result['metadata']['multisite']['channels'][group_id]
     bounds=channel['modeled_window_ev']
@@ -64,7 +64,7 @@ def energy_sample_index(result, energy):
 
 def total_energy_samples(result, maps_only=True):
     """One aggregate entry per stored energy; aliases are provenance, not scopes."""
-    from ..mdff_edges import selected_samples
+    from emcd_sim.inelastic_transitions.edge_sampling import selected_samples
     samples=dict(selected_samples(result['config']))
     records={};groups=result.get('groups',{});channels=result.get('metadata',{}).get('multisite',{}).get('channels',{})
     for key,energy in samples.items():
@@ -99,7 +99,7 @@ def total_energy_samples(result, maps_only=True):
 
 def angular_choices(result, groups=False):
     """Labels identify scope explicitly; item data retains the original saved key."""
-    from ..mdff_edges import selected_samples
+    from emcd_sim.inelastic_transitions.edge_sampling import selected_samples
     samples=dict(selected_samples(result['config']))
     if not groups:return [(r['label'],(None,r['keys'][0])) for r in total_energy_samples(result)]
     choices=[]

@@ -19,7 +19,7 @@ class ForwardSettings:
     Detector centers/radius are cycles/Angstrom, energies are eV, slice_step
     is nm and memory_budget_mib is MiB. A source/provider or sites, selected
     energies and detector geometry must be supplied before calculation.
-    Geometry/beam energy/depth belong to structure_geometry.Settings.
+    Geometry, beam energy and specimen thickness belong to crystal_geometry.structure.Settings.
     """
     model: str=''
     source: str=''
@@ -40,8 +40,6 @@ class ForwardSettings:
     halfwidth: float=1.
     centers: tuple=()
     radius: float=0.
-    correction: bool=False
-    window: tuple=()
     propagation: str='bloch'
     fft_grid: int=32
     slice_step: float=2.
@@ -67,7 +65,7 @@ class ForwardSettings:
 
 @dataclass(frozen=True)
 class NiForwardSettings(ForwardSettings):
-    """Explicit historical Ni preset; old defaults and saved field order retained."""
+    """Explicit historical Ni material and aperture preset."""
     model: str='xmcd'
     source: str=str(DEFAULT_NI_SOURCE)
     l3: float=831.271
@@ -75,8 +73,6 @@ class NiForwardSettings(ForwardSettings):
     atomic: NiLocalConfig=field(default_factory=NiLocalConfig)
     centers: tuple=((.2837684449489217,.2837684449489217),(.2837684449489217,-.2837684449489217))
     radius: float=.0908059024
-    correction: bool=True
-    window: tuple=(878.,882.)
 
 
 @dataclass(frozen=True)
@@ -86,7 +82,31 @@ class MultiSiteForwardSettings(ForwardSettings):
     MDFF declarations belong exclusively to each site's provider reference.
     selected_edges optionally names exact map energies on the requested grid;
     otherwise use source selections present on that grid (or its endpoints).
-    Post-edge correction is outside this entry point's current scope.
     """
     model: str = 'multisite'
     selected_edges: tuple = ()
+
+
+@dataclass(frozen=True)
+class ImportedSettings(ForwardSettings):
+    """Explicit tensor identity and selected edges, without inherited Ni energies.
+
+    The source declares element, core transition, crystal-frame reversal pair
+    and energy coverage. Empty declarations are invalid until acknowledged;
+    a missing source never selects the historical Ni adapter.
+    """
+    model: str='imported'
+    ionizing_element: str=''
+    core_edge: str='L2,3'
+    magnetic_state: str=''
+    site_indices: tuple|None=None
+    selected_edges: tuple=()
+    pair_reversed: bool=False
+
+
+@dataclass(frozen=True)
+class ProviderSettings(ImportedSettings):
+    """Explicit source-backed XMCD/atomic inputs without inherited Ni physics."""
+    model: str='xmcd'
+    provider_schema: int=1
+    provider_declaration: dict|None=None

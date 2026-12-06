@@ -9,16 +9,19 @@ from ase.build import bulk
 from ase.io import write
 from PySide6 import QtWidgets
 
-from emcd_sim.crystallographic_sites import crystallographic_sites
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.magnetic_sites.symmetry_groups import crystallographic_sites
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from emcd_sim.gui.structure_viewer import CrystalStructureDialog
-from emcd_sim.multisite import validate_site_rows
+from emcd_sim.magnetic_sites.site_groups import validate_site_rows
 from emcd_sim.gui.project_session import capture_configuration, restore_configuration
 from emcd_sim.gui.project_io import save_configuration, load_configuration
 from emcd_sim.gui.app import MainWindow
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
 from test_group_mdff import source
-from emcd_sim.mdff_providers import settings_for_source
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
+
+
+from runtime_fixtures import set_viewer_site_groups
 
 
 CIF=Path(__file__).parent/'fixtures/Fe3O4_inverse_spinel.cif'
@@ -173,7 +176,7 @@ def test_invalid_mdff_apply_preserves_accepted_model(app,tmp_path,defect):
     a=bulk('Fe','bcc',cubic=True);v=CrystalStructureDialog();v.set_structure(a)
     ref=settings_for_source(source(tmp_path,'valid'))
     initial=MultiSiteIonization(a,[IonizationSiteGroup('Fe','Fe',(0,1),ref,(0,0,1),2)])
-    v.set_site_groups(initial);e=v.editor;e.mode.setCurrentIndex(1);e.apply()
+    set_viewer_site_groups(v, initial);e=v.editor;e.mode.setCurrentIndex(1);e.apply()
     try:
         if defect=='direction':e.direction.setText('1 0 0');e.update_direction()
         else:

@@ -8,16 +8,19 @@ import subprocess
 import sys
 import uuid
 from mdff_usability_source_scope import ROOT,WORKFLOWS,load_scope,read,digest,readability_scope,support_paths
+from physics_core_scope import BASE,load as load_core,prior_sources
 
 
 def parent_snapshot(config,request):
     if hasattr(config,'_mdff_parent_snapshot'):return config._mdff_parent_snapshot
     scope,parents=load_scope()
     current,previous=readability_scope(historical=scope)
+    _,prior=load_core(ROOT)
     folder=request.getfixturevalue('tmp_path_factory').mktemp('authenticated-mdff-parent')
     boundary=ROOT.resolve()
     for path,entry in scope['protected'].items():
-        raw=previous[path] if path in previous else read(ROOT,path,resolved_root=boundary)
+        with prior_sources(prior):
+            raw=previous[path] if path in previous else read(ROOT,path,resolved_root=boundary)
         mode=entry['mode']
         assert digest(raw,mode)==entry[mode+'_sha256'],'Historical workflow source changed: '+path
         target=folder/path;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
@@ -47,13 +50,14 @@ def parent_snapshot(config,request):
                 # contracts. Extract the unchanged canonical support bodies;
                 # never rewrite authenticated historical source or assertions.
                 owner,names,imports=relocated[path]
-                raw=read(ROOT,owner,resolved_root=boundary)
+                with prior_sources(prior):
+                    raw=read(ROOT,owner,resolved_root=boundary)
                 assert digest(raw)==current['files'][owner]['sha256'],'Unreviewed legacy workflow support: '+owner
                 text=raw.decode('utf-8-sig');lines=text.splitlines(keepends=True)
                 bodies={node.name:''.join(lines[node.lineno-1:node.end_lineno])
                         for node in ast.parse(text).body if isinstance(node,(ast.FunctionDef,ast.ClassDef))}
                 raw=(imports+'\n\n'+'\n\n'.join(bodies[name] for name in names)+'\n').encode('utf-8')
-            else:raw=(ROOT/path).read_bytes()
+            else:raw=subprocess.check_output(['git','show',BASE+':'+path],cwd=ROOT)
             target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
     config._mdff_parent_snapshot=folder
     config._mdff_parent_paths=sorted(set(scope['protected'])|set(parents)|set(support))

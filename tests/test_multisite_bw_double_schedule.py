@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 
 from emcd_sim import forward_pipeline as forward
-from emcd_sim import multisite_integration as multisite_integration
-from emcd_sim.detector_signals import integrate_detector_block
-from emcd_sim.multisite_spectrum import _empty_group_intensities,_spectrum_result
+from emcd_sim.inelastic_transitions import group_integration as multisite_integration
+from emcd_sim.detector_response.signals import integrate_detector_block
+from emcd_sim.inelastic_transitions.site_energy_windows import _empty_group_intensities, _spectrum_result
 
 
 @pytest.mark.parametrize('maps,reverse',[(True,False),(False,True)])
@@ -51,7 +51,7 @@ def test_selected_double_support_and_reduction(monkeypatch,maps,reverse,propagat
         previous[:]=[weakref.ref(result['total']['plus']),weakref.ref(groups['site']['plus'])]
         return result
     name='contract_multisite_bloch_double' if propagation=='bloch' else 'contract_multisite_ms_double'
-    monkeypatch.setattr('emcd_sim.multisite_double_channeling.'+name,solver)
+    monkeypatch.setattr('emcd_sim.inelastic_transitions.group_double_channeling.'+name,solver)
     result=multisite_integration.integrate_double_channeling_spectrum(model,sites,plan,cfg,qx,qy,weights,support,
         np.eye(3),9.,incoming,1,reverse,lambda s:None,lambda:False,
         propagation=propagation,prepared_fft=(fft,fields),potential_cutoff=.6)

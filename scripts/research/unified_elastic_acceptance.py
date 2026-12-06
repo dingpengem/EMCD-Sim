@@ -22,11 +22,11 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'tests'))
 from unified_elastic_cases import cases,reciprocal_cross,analytical_frame,independent_factor,bw_ms
-from emcd_sim.adaptive_scattering import adaptive_factor,coefficient_data,provenance
-from emcd_sim.elastic_providers import ADAPTIVE,LOBATO,LEGACY,factors_for_provider
-from emcd_sim.structure_geometry import Structure, Settings, geometry, elastic_model, align_bragg
-from emcd_sim.scattering import nickel_lobato_factor,IndependentAtomPotential
-from emcd_sim.legacy_atomic_factors import configured_legacy_factors
+from emcd_sim.elastic_propagation.adaptive_factors import adaptive_factor, coefficient_data, provenance
+from emcd_sim.elastic_propagation.factor_providers import ADAPTIVE, LOBATO, LEGACY, factors_for_provider
+from emcd_sim.crystal_geometry.structure import Structure, Settings, geometry, elastic_model, align_bragg
+from emcd_sim.elastic_propagation.potentials import nickel_lobato_factor, IndependentAtomPotential
+from emcd_sim.elastic_propagation.tabulated_factors import configured_legacy_factors
 
 
 def table(headers,rows):
@@ -110,7 +110,7 @@ def nickel(out,legacy):
     from validate_atomic_elastic import archived
     old_s=archived('scattering');old_e=archived('elastic')
     old_p=archived('physical_elastic',[('from .scattering import',f'from {old_s.__name__} import'),('from .elastic import',f'from {old_e.__name__} import')])
-    old=archived('gui.geometry',[('from emcd_sim.scattering import',f'from {old_s.__name__} import'),('from emcd_sim.elastic import',f'from {old_e.__name__} import'),('from emcd_sim.physical_elastic import',f'from {old_p.__name__} import')])
+    old=archived('gui.geometry',[('from emcd_sim.elastic_propagation.potentials import',f'from {old_s.__name__} import'),('from emcd_sim.elastic_propagation.beam_basis import',f'from {old_e.__name__} import'),('from emcd_sim.elastic_propagation.bloch_wave import',f'from {old_p.__name__} import')])
     np.testing.assert_array_equal(nickel_lobato_factor(np.linspace(0,12,1001)),old_s.nickel_lobato_factor(np.linspace(0,12,1001)))
     specs=[('001',(0,0,1),(2,0,0),1.4,2.2,(0.,0.)),('017',(0,1,7),(2,0,0),5.,6.2,(-5.586688140406263,15.)),('117',(1,1,7),(2,-2,0),3.8,2.2,(0.,0.))]
     fig,axes=plt.subplots(1,3,figsize=(13,4),layout='constrained')

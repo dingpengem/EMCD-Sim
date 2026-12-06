@@ -7,12 +7,12 @@ from pathlib import Path
 from dataclasses import replace
 import argparse
 import numpy as np
-from emcd_sim.structure_geometry import Structure, Settings, orientation, elastic_model
+from emcd_sim.crystal_geometry.structure import Structure, Settings, orientation, elastic_model
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.historical_ni import tensors
-from emcd_sim.double_channeling import double_channeling_response,intensities_from_response,prepare_incoming_bloch
-from emcd_sim.geometry import electron_wavelength_angstrom
-from emcd_sim.elastic import BeamSet
+from emcd_sim.inelastic_transitions.bloch_double_channeling import double_channeling_response, intensities_from_response, prepare_incoming_bloch
+from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
 
 
 if __name__=='__main__':

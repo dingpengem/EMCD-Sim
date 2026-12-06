@@ -63,10 +63,12 @@ def test_snapshot_guard_rejects_unreviewed_fixture_changes(component):
 ])
 def test_current_source_guard_rejects_unapproved_changes(name,before,after):
     path='src/emcd_sim/'+name
-    text=(ROOT/path).read_text(encoding='utf-8-sig')
+    from physics_core_scope import current_path
+    live=current_path(ROOT,path)
+    text=(ROOT/live).read_text(encoding='utf-8-sig')
     assert before in text
-    with pytest.raises(AssertionError,match='Unreviewed current source'):
-        assert_reviewed_current_sources({path:text.replace(before,after).encode('utf-8')})
+    with pytest.raises(AssertionError,match='Unreviewed current source: '+live):
+        assert_reviewed_current_sources({live:text.replace(before,after).encode('utf-8')})
 
 
 def test_historical_and_current_guards_work_without_git():
@@ -78,14 +80,16 @@ def test_historical_and_current_guards_work_without_git():
         assert_reviewed_current_sources()
 
 def test_approved_default_physics_kernel_content_unchanged_across_line_endings():
-    from physics_source_guard import canonical_sha256,recorded_kernel_sources
+    from physics_source_guard import canonical_sha256,recorded_kernel_sources,KERNEL_PATHS,REFACTORED_KERNELS
     from single_element_source_guard import assert_current_extension,extension
     from mdff_usability_source_scope import current_sources
     assert_current_extension()
     current=current_sources(extension());recorded=recorded_kernel_sources()
     for name,sha in KERNELS.items():
         path='src/emcd_sim/'+name
-        for raw,expected in (((ROOT/path).read_bytes(),current[path]),(recorded[path],sha)):
+        live=KERNEL_PATHS[path]
+        assert current[live]==REFACTORED_KERNELS[path]
+        for raw,expected in (((ROOT/live).read_bytes(),current[live]),(recorded[path],sha)):
             lf=raw.decode('utf-8-sig').replace('\r\n','\n').encode('utf-8')
             for checkout in (raw,lf,lf.replace(b'\n',b'\r\n')):
                 assert canonical_sha256(checkout)==expected,name
@@ -99,9 +103,12 @@ def test_unit_changes_give_identical_bw_ms_single_double_numerical_arrays():
         for key in old.files:np.testing.assert_array_equal(new[key],old[key],err_msg=key)
 
 def test_current_reciprocal_display_strings_and_legacy_project_keys():
-    from mdff_usability_source_scope import READABILITY_RENAMES
-    paths={READABILITY_RENAMES.get('src/emcd_sim/'+name,'src/emcd_sim/'+name) for name in FILES}
-    paths.add('src/emcd_sim/forward_settings.py')
+    paths={'src/emcd_sim/'+name for name in (
+        'gui/app.py','gui/geometry.py','elastic_propagation/sampling_plan.py',
+        'detector_response/results.py','gui/project_io.py','gui/calculation_controls.py',
+        'gui/results.py','gui/prb_benchmark.py','elastic_propagation/potentials.py',
+        'forward_settings.py',
+    )}
     for name in sorted(paths):
         tree=ast.parse((ROOT/name).read_text(encoding='utf-8'))
         documentation={item.body[0].value for item in ast.walk(tree)
@@ -110,7 +117,7 @@ def test_current_reciprocal_display_strings_and_legacy_project_keys():
         for node in ast.walk(tree):
             if isinstance(node,ast.Constant) and isinstance(node.value,str) and node not in documentation:
                 assert not re.search(r'cycles?\s*(?:/|per\s+)(?:angstrom|Å|A)',node.value,re.I),name
-    from emcd_sim.structure_geometry import Settings
+    from emcd_sim.crystal_geometry.structure import Settings
     import emcd_sim
     assert Path(emcd_sim.__file__).resolve().is_relative_to(ROOT/'src')
     from emcd_sim.forward_settings import NiForwardSettings
@@ -155,7 +162,7 @@ def test_historical_windows_identity_and_original_units_preserved():
 def test_metadata_alias_guard_rejects_computational_or_unapproved_changes(mutation):
     import copy
     from unit_metadata_guard import normalize_unit_metadata,RECIPROCAL
-    original=ast.parse((ROOT/'src/emcd_sim/forward_results.py').read_text(encoding='utf-8'))
+    original=ast.parse((ROOT/'src/emcd_sim/detector_response/results.py').read_text(encoding='utf-8'))
     changed=copy.deepcopy(original)
     if mutation=='number':
         node=next(n for n in ast.walk(changed) if isinstance(n,ast.Constant) and type(n.value) in (int,float))

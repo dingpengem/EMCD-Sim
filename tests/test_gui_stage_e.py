@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from uuid import uuid4
 from unittest.mock import patch
 from emcd_sim.gui import runtime
 from emcd_sim import provenance as scientific_runtime
@@ -16,7 +15,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(scientific_runtime.reference_source().name, 'Ni_fm.xmcd')
 
     def test_frozen_resources_and_no_git(self):
-        folder=Path('outputs')/('runtime_resources_'+uuid4().hex);folder.mkdir(parents=True)
+        temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);folder=Path(temp.name)
         expected=dict(commit='fixed-build',implementation_sha256={},build_utc='2026-10-16')
         (folder/'build_info.json').write_text(json.dumps(expected))
         with patch.object(runtime.sys,'frozen',True,create=True), patch.object(runtime.sys,'_MEIPASS',str(folder),create=True), patch.object(scientific_runtime.subprocess,'check_output',side_effect=AssertionError('runtime Git')):
@@ -29,8 +28,8 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(info['commit'],'unknown')
             # Keep required coverage through the Phase 3C/3D owner moves;
             # additive future inventory entries do not break this behavior.
-            required={'forward_pipeline.py','geometry.py','propagation.py',
-                      'channeling.py','result_export.py','structure_geometry.py'}
+            required={'forward_pipeline.py','gui/geometry.py','elastic_propagation/sampling_plan.py',
+                      'elastic_propagation/dispatch.py','gui/result_export.py','crystal_geometry/structure.py'}
             inventory=info['implementation_sha256']
             self.assertTrue(required<=inventory.keys())
             self.assertTrue(all(isinstance(value,str) and len(value)==64

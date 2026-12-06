@@ -3,10 +3,10 @@ from dataclasses import asdict,replace
 from pathlib import Path
 import json
 from PySide6 import QtCore,QtWidgets
-from emcd_sim.material_inputs import ProviderSettings
-from ..mdff_providers import settings_for_provider, source_for
+from emcd_sim.forward_settings import ProviderSettings
+from emcd_sim.inelastic_transitions.source_providers import settings_for_provider, source_for
 from emcd_sim.forward_settings import DEFAULT_NI_SOURCE
-from ..imported_mdff import CONVENTION
+from emcd_sim.inelastic_transitions.imported_tensor import CONVENTION
 
 
 class ProviderUI:
@@ -17,7 +17,7 @@ class ProviderUI:
 
     def bind_material_reference(self,cfg):
         """Reuse the existing physical-pair validator for the Material target."""
-        from ..mdff_providers import bind_group_direction
+        from emcd_sim.inelastic_transitions.source_providers import bind_group_direction
         if hasattr(self,'row'):row=self.row[:4]+(cfg,)
         else:
             indices=tuple(i for i,atom in enumerate(self.structure.atoms) if atom.symbol==cfg.ionizing_element)
@@ -108,7 +108,7 @@ class ProviderUI:
         if self.xmcd_edge.text().strip()=='L2,3' and self.source_info is not None and self.validated_path==self.source_path.text():
             self.source_info['explicit_selected']={}
             try:
-                from ..mdff_edges import validate_selected
+                from emcd_sim.inelastic_transitions.edge_sampling import validate_selected
                 selected=dict(validate_selected(self.xmcd_element.text().strip(),'L2,3',json.loads(self.xmcd_selected.text()),self.source_info['bounds']))
                 self.set_values(dict(xl3=selected['L3'],xl2=selected['L2']))
                 self.source_info['explicit_selected']=selected

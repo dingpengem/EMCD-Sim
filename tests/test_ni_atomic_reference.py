@@ -7,8 +7,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from emcd_sim.mdff_tensor import dipole_tensor_from_transitions, TransitionDataset
-from emcd_sim.atomic_dipole import core_spinor_amplitude, dipole_2p_to_3d
+from emcd_sim.inelastic_transitions.tensors import dipole_tensor_from_transitions, TransitionDataset
+from emcd_sim.inelastic_transitions.atomic_dipoles import core_spinor_amplitude, dipole_2p_to_3d
 from emcd_sim.transition_csv import import_transition_csv
 
 

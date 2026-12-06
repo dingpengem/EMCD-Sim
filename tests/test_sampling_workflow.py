@@ -1,7 +1,7 @@
 """Independent energy/map choices and the shared bounded Local scheduler."""
 from dataclasses import replace
 import numpy as np
-from emcd_sim.detector_signals import integrate_detector_block
+from emcd_sim.detector_response.signals import integrate_detector_block
 from PySide6 import QtCore
 
 from emcd_sim.gui.multisite_run import applied_inputs
@@ -12,7 +12,8 @@ from emcd_sim import forward_pipeline as forward
 from test_multisite_gui_run import app,window
 from test_local_mdff_workflow import local_draft
 from test_multisite_forward import system,configuration,RAW_KEYS,PARITY_KEYS
-from emcd_sim.multisite_spectrum import prepare_multisite_spectrum,contract_multisite_spectrum
+from emcd_sim.inelastic_transitions.site_energy_windows import prepare_multisite_spectrum
+from multisite_reference import unbatched_windowed_intensities
 
 
 def test_uniform_native_selected_counts_and_roundtrip(window,tmp_path):
@@ -57,7 +58,7 @@ def test_old_explicit_native_and_broad_field_choices_are_preserved():
     assert absent.energy_sampling=='uniform' and absent.angular_evaluation=='selected'
     legacy=config_from_dict(dict(model='xmcd',energy_scope='full',angular_maps=True))
     assert legacy.energy_sampling=='uniform' and legacy.angular_evaluation=='selected'
-    from emcd_sim.mdff_providers import energy_grid
+    from emcd_sim.inelastic_transitions.source_providers import energy_grid
     from emcd_sim.forward_settings import NiForwardSettings
     assert len(energy_grid(NiForwardSettings(energy_sampling='native')))==4329
     assert len(energy_grid(NiForwardSettings()))==243
@@ -76,7 +77,7 @@ def test_selected_fields_match_full_grid_at_identical_energies(tmp_path,monkeypa
     assert sum(d['energy_count'] for d in detector)==len(energy)-2
     support=np.logical_or.reduce([result['weights'][k]>0 for k in ('A','B')])
     assert all(d['required_pixels']==int(support.sum())<97**2 for d in detector)
-    raw=contract_multisite_spectrum(result['model'],structure,sites,result['coherence'],
+    raw=unbatched_windowed_intensities(result['model'],structure,sites,result['coherence'],
         prepare_multisite_spectrum(sites,energy),result['qx'].ravel(),result['qy'].ravel(),
         crystal_to_microscope=result['metadata']['frame'],thickness_nm=settings.thickness)
     expected=integrate_detector_block(raw['total'],cfg,energy,result['qx'],result['qy'],

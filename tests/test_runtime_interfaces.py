@@ -14,7 +14,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def test_supported_console_interfaces():
     entries=tomllib.loads((ROOT/'pyproject.toml').read_text())['project']['scripts']
-    assert set(entries)=={'emcd-gui','emcd-import-transitions','emcd-ni-local-mdff'}
+    assert set(entries)=={'emcd-sim','emcd-gui','emcd-import-transitions','emcd-ni-local-mdff'}
     for target in entries.values():
         module,name=target.split(':')
         assert callable(getattr(importlib.import_module(module),name))

@@ -1,0 +1,55 @@
+# Tutorial: Fe [017], exact (200) Bragg, 300 kV and 20 nm.
+# All paths here are relative to this YAML file. The CIF is conventional bcc Fe.
+structure: alpha_Fe_bcc_Im-3m.cif
+
+geometry:
+  zone: [0, 1, 7]
+  target: [2, 0, 0]
+  voltage_kv: 300
+  thickness_nm: 20
+  tilt_mrad: [0.0, 0.0]
+  exact_bragg: true
+  elastic_provider: adaptive-dirac-pade-2026
+  basis_mode: full
+  # Crystallographic inverse angstroms. Keep the archived off-row beam basis.
+  beam_cutoff: 5.0
+  potential_cutoff: 12.0
+  b_factor: 0.0
+
+xmcd:
+  path: fe-017-two-edge.xmcd
+  element: Fe
+  edge: "L2,3"
+  selected_ev: {L3: 688.793, L2: 701.166}
+  # Positive nominal [017] direction in crystal Cartesian coordinates.
+  magnetization_crystal: [0.0, 0.1414213562373095, 0.9899494936611665]
+  handedness: RP_minus_LP_in_declared_axis
+  eta: 1.0
+  beta: 1.0
+  reference_tensor_scale_angstrom2_per_ev: 1.0
+  source: Selected native ferromagnetic bcc Fe k24 WIEN2k samples (tutorial only)
+  validity: >-
+    Rotate the source magnetic axis onto the positive nominal zone using
+    the axisymmetric effective model. No shift, new broadening, or claim that
+    magnetization follows the Bragg tilt.
+
+detector:
+  # Centers are [qx, qy], A first and B second, in reciprocal angstroms.
+  centers: [[0.34885749171463465, 0.34885749171463465],
+            [0.34885749171463465, -0.34885749171463465]]
+  radius: 0.11163439736877726
+  halfwidth: 0.6146869004011861
+  grid: 65
+  subpixels: 128
+
+solver:
+  propagation: bloch
+  channeling_model: double
+  energy_scope: edges
+  depth: 257
+  angular_maps: false
+  systematic_row: false
+  worker_mode: manual
+  parallel_workers: 4
+  memory_mode: manual
+  memory_budget_mib: 2048

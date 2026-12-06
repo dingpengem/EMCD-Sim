@@ -1,4 +1,5 @@
 """Kernel cancellation, exact callback neutrality and historical equivalence."""
+from reference_imports import relocate_physics_imports
 from emcd_sim.study_presets import nickel_geometry_settings
 import subprocess,types,sys,threading,time
 from dataclasses import replace
@@ -7,8 +8,9 @@ import numpy as np
 import pytest
 from emcd_sim.cancellation import Cancelled
 from legacy_geometry import Ni017Geometry
-from emcd_sim import double_channeling as bw, multislice_double_channeling as ms
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model
+from emcd_sim.inelastic_transitions import bloch_double_channeling as bw
+from emcd_sim.elastic_propagation import multislice_fft as ms
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.forward_pipeline import calculate
 from numerical_roundoff import assert_bloch_observables, assert_roundoff, bloch_roundoff
@@ -17,7 +19,7 @@ from numerical_roundoff import assert_bloch_observables, assert_roundoff, bloch_
 def reference_module(path,name):
     source=subprocess.check_output(['git','show','7bebdce:'+path],text=True)
     module=types.ModuleType(name);module.__package__='emcd_sim';sys.modules[name]=module
-    exec(compile(source,path,'exec'),module.__dict__)
+    exec(compile(relocate_physics_imports(source, module.__package__),path,'exec'),module.__dict__)
     return module
 
 
@@ -79,12 +81,12 @@ def test_incoming_slice_cancel(elastic):
 
 
 def test_both_cancellation_prevents_incoming_ms():
-    from emcd_sim import channeling as channeling
+    from emcd_sim.elastic_propagation import dispatch as channeling
     event=threading.Event();original=channeling.calculate_detector_signals
     def signals(*a,**kw):
         value=original(*a,**kw);event.set();return value
     cfg=NiForwardSettings(axis_declared=True,channeling_model='double',propagation='both',
-        energy_scope='edges',angular_maps=False,grid=9,depth=9,fft_grid=24,subpixels=16,correction=False)
+        energy_scope='edges',angular_maps=False,grid=9,depth=9,fft_grid=24,subpixels=16)
     with patch.object(channeling,'calculate_detector_signals',signals),patch.object(channeling,'fft_geometry') as fft:
         with pytest.raises(Cancelled):calculate(Structure.nickel(),nickel_geometry_settings(thickness=2,beam_cutoff=.9,potential_cutoff=1.8),cfg,cancelled=event.is_set)
     fft.assert_not_called()
@@ -95,9 +97,9 @@ def test_full_spectrum_unchanged(solver):
     oldbw=reference_module('src/emcd_sim/double_channeling.py','emcd_sim._baseline_bw')
     oldms=reference_module('src/emcd_sim/multislice_double_channeling.py','emcd_sim._baseline_ms')
     oldbw.PreparedBlochIncoming=bw.PreparedBlochIncoming
-    from emcd_sim import channeling as channeling
+    from emcd_sim.elastic_propagation import dispatch as channeling
     cfg=NiForwardSettings(axis_declared=True,channeling_model='double',propagation=solver,
-        energy_points=9,angular_maps=True,grid=9,depth=9,fft_grid=24,subpixels=16,correction=False)
+        energy_points=9,angular_maps=True,grid=9,depth=9,fft_grid=24,subpixels=16)
     structure=Structure.nickel();settings=nickel_geometry_settings(thickness=2,beam_cutoff=.9,potential_cutoff=1.8)
     def historical_arguments(elastic,kw):
         from emcd_sim.historical_ni import HistoricalNiSites

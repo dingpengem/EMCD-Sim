@@ -3,7 +3,7 @@ import numpy as np
 from ase.build import bulk
 from PySide6 import QtWidgets
 from emcd_sim.gui.app import MainWindow
-from emcd_sim.structure_geometry import Structure
+from emcd_sim.crystal_geometry.structure import Structure
 from emcd_sim.gui.project_io import save_project,load_project
 from single_element_helpers import write_source
 from runtime_fixtures import apply_global_mdff
@@ -23,7 +23,7 @@ def test_imported_gui_worker_restore_and_missing_source(tmp_path,monkeypatch):
         p=write_source(tmp_path/'tensor.json');w.imported_path.setText(str(p));w.validate_imported_mdff()
         assert w.imported_info is not None and not w.emcd_button.isEnabled()
         w.imported_declaration.setChecked(True);w.energy_scope.setCurrentIndex(w.energy_scope.findData('edges'));w.angular_maps.setChecked(True)
-        w.detectors=np.array([[.2,.2],[.2,-.2]]);w.sync_detectors();w.correction.setChecked(False);w.refresh();w.emcd_stale()
+        w.detectors=np.array([[.2,.2],[.2,-.2]]);w.sync_detectors();w.refresh();w.emcd_stale()
         apply_global_mdff(w)
         assert w.emcd_button.isEnabled(),w.emcd_button.toolTip()
         assert w.forward_settings().ionizing_element=='Fe'

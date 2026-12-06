@@ -44,7 +44,7 @@ class PRBBenchmarkControls(QtWidgets.QGroupBox):
         toggle.setText('Diagnostics definitions / Figure 5(c) reference')
         toggle.setCheckable(True)
         layout.addWidget(toggle)
-        details = QtWidgets.QLabel('Primary: 100 (A+M − B+M)/(A+M + B+M). No post-edge correction.\n'
+        details = QtWidgets.QLabel('Primary: 100 (A+M − B+M)/(A+M + B+M).\n'
             'Diagnostics: 100 (M_A−M_B)/(N_A+N_B) and 100 (N_A−N_B)/(N_A+N_B), from original reversals.\n'
             +REFERENCE+'\n'+LIMITATION)
         details.setWordWrap(True)

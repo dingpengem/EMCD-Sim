@@ -5,9 +5,9 @@ import subprocess, sys, types
 import numpy as np
 import pytest
 from emcd_sim.historical_ni import NiLocalConfig, ni_local_transitions
-from emcd_sim.atomic_ionization import transitions_for_material
-from emcd_sim.atomic_dipole import dipole_2p_to_3d
-from emcd_sim.ionization_sites import single_site_phase_matrix
+from emcd_sim.inelastic_transitions.atomic_model import transitions_for_material
+from emcd_sim.inelastic_transitions.atomic_dipoles import dipole_2p_to_3d
+from emcd_sim.magnetic_sites.active_atoms import single_site_phase_matrix
 
 
 def accepted_module(path, name):
@@ -16,7 +16,7 @@ def accepted_module(path, name):
     module.__package__=package;sys.modules[module.__name__]=module
     raw=subprocess.check_output(['git','show','98570c62cc205fa82f855a4033a4d683faf80837:src/emcd_sim/'+path])
     source=raw.decode('utf-8-sig').replace('..ni_local_mdff import','..historical_ni import')
-    exec(compile(relocate_reference_imports(source),path,'exec'),module.__dict__)
+    exec(compile(relocate_reference_imports(source, module.__package__),path,'exec'),module.__dict__)
     return module
 
 

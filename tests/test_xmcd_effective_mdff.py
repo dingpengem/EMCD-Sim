@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from emcd_sim.xmcd_effective_mdff import effective_tensor_from_xmcd
+from emcd_sim.inelastic_transitions.xmcd_constrained import effective_tensor_from_xmcd
 
 def test_tensor_from_xmcd(tmp_path):
     f = tmp_path / "Ni.xmcd"

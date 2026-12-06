@@ -9,8 +9,8 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from emcd_sim import forward_pipeline as ni
-from emcd_sim import channeling as channeling
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.elastic_propagation import dispatch as channeling
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from numerical_roundoff import assert_bloch_observables
 
 BASE='2f9c130099dce5df4e4609b521c42f53c5385518'
@@ -22,7 +22,7 @@ def archived(path,name,package):
     source=source.replace('..ni_local_mdff import','..historical_ni import')
     source=source.replace('fcc_site_phase_matrix','historical_ni_site_phase_matrix as fcc_site_phase_matrix',1)
     source=source.replace('import ProjectedNiFFT','import ProjectedFFT as ProjectedNiFFT',1)
-    exec(compile(relocate_reference_imports(source),'immutable_pre_feature_'+path,'exec'),module.__dict__)
+    exec(compile(relocate_reference_imports(source, package),'immutable_pre_feature_'+path,'exec'),module.__dict__)
     return module
 
 
@@ -48,7 +48,7 @@ def test_original_ni_all_numeric_arrays_exact(old_contract,model,channel):
     settings=nickel_geometry_settings(thickness=.3,beam_cutoff=.9,potential_cutoff=1.8)
     cfg=NiForwardSettings(model=model,axis_declared=True,channeling_model=channel,propagation='both',
         energy_scope='edges',grid=9,depth=9,subpixels=8,fft_grid=16,slice_step=.01,halfwidth=.7,
-        centers=((.2,.2),(.2,-.2)),radius=.12,correction=False,worker_mode='manual',parallel_workers=1)
+        centers=((.2,.2),(.2,-.2)),radius=.12,worker_mode='manual',parallel_workers=1)
     if model=='atomic':cfg=replace(cfg,l3=cfg.atomic.l3_ev,l2=cfg.atomic.l2_ev)
     a=ni.calculate(Structure.nickel(),settings,cfg)
     with patch.object(channeling,'calculate_detector_signals',old_contract):b=ni.calculate(Structure.nickel(),settings,cfg)
@@ -70,8 +70,8 @@ def test_original_ni_all_numeric_arrays_exact(old_contract,model,channel):
 
 def test_genuine_historical_ni_project_remains_read_only_lobato():
     from emcd_sim.gui.project_io import load_project
-    from emcd_sim.structure_geometry import restore_structure
-    from emcd_sim.structure_geometry import elastic_model
+    from emcd_sim.crystal_geometry.structure import restore_structure
+    from emcd_sim.crystal_geometry.structure import elastic_model
     path=Path(os.environ.get('EMCD_HISTORICAL_NI_PROJECT','__missing_optional_historical_project__'))
     if not (path/'project.json').is_file():pytest.skip('Optional genuine historical Ni project unavailable')
     before=hashlib.sha256((path/'project.json').read_bytes()).hexdigest()

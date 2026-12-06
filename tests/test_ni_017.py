@@ -3,10 +3,10 @@ import unittest
 from pathlib import Path
 import numpy as np
 from legacy_geometry import Ni017Geometry,rotated_tensor,energy_audit
-from emcd_sim.xmcd_effective_mdff import effective_tensor_from_xmcd
-from emcd_sim.multislice_reference import fft_multislice_ni
-from emcd_sim.multislice_reference import project_fft_amplitudes
-from emcd_sim.physical_elastic import excitation_errors_angstrom_inv
+from emcd_sim.inelastic_transitions.xmcd_constrained import effective_tensor_from_xmcd
+from fft_reference import fft_multislice_ni
+from fft_reference import project_fft_amplitudes
+from emcd_sim.elastic_propagation.bloch_wave import excitation_errors_angstrom_inv
 
 SOURCE='data/wien2k_ni/Ni_fm.xmcd'
 
@@ -48,7 +48,7 @@ class Ni017Tests(unittest.TestCase):
         import matplotlib
         matplotlib.use('Agg')
         import matplotlib.pyplot as plt
-        from emcd_sim.emcd_angular_plots import decorate_reciprocal_map
+        from emcd_sim.detector_response.angular_maps import decorate_reciprocal_map
         g=Ni017Geometry();m=g.model();image=np.arange(25.).reshape(5,5)
         original=image.copy();fig,ax=plt.subplots();artist=ax.imshow(image)
         decorate_reciprocal_map(ax,m,(-.2,.8,-.6,.6),target_hkl=(2,0,0),zone_axis=(0,1,7))

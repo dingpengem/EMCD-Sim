@@ -2,12 +2,11 @@
 import numpy as np
 import pytest
 
-from emcd_sim.crystal import Crystal, fcc_nickel
-from emcd_sim.elastic import BeamSet
-from emcd_sim.geometry import Microscope
-from emcd_sim.physical_elastic import PhysicalElasticModel
-from emcd_sim.scattering import (IndependentAtomPotential, FourierCutoffPotential,
-                                 elastic_reflection_allowed, nickel_lobato_factor)
+from emcd_sim.crystal_geometry.lattice import Crystal, fcc_nickel
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
+from emcd_sim.crystal_geometry.electron_beam import Microscope
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential, FourierCutoffPotential, elastic_reflection_allowed, nickel_lobato_factor
 
 
 def cscl():

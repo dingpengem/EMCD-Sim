@@ -6,17 +6,19 @@ import json
 import numpy as np
 import pytest
 
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.crystal import fcc_nickel
-from emcd_sim.elastic import BeamSet, depth_coherence
-from emcd_sim.scattering import FourierCutoffPotential
-from emcd_sim.geometry import Microscope
-from emcd_sim.multislice_reference import fft_multislice_ni
-from emcd_sim.physical_elastic import PhysicalElasticModel
-from emcd_sim.scattering import IndependentAtomPotential
-from emcd_sim.single_channeling_tensor import run_tensor_single_channeling, run_tensor_with_coherence
-from emcd_sim.xmcd_effective_mdff import effective_tensor_from_xmcd
-from emcd_sim.multislice_reference import coherence_from_amplitudes, complex_wave_diagnostics, project_fft_amplitudes
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
+from emcd_sim.elastic_propagation.beam_basis import BeamSet, depth_coherence
+from emcd_sim.elastic_propagation.potentials import FourierCutoffPotential
+from emcd_sim.crystal_geometry.electron_beam import Microscope
+from fft_reference import fft_multislice_ni
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential
+from emcd_sim.inelastic_transitions.single_channeling import run_tensor_single_channeling, run_tensor_with_coherence
+from emcd_sim.inelastic_transitions.xmcd_constrained import effective_tensor_from_xmcd
+from emcd_sim.elastic_propagation.beam_basis import coherence_from_amplitudes
+from emcd_sim.elastic_propagation.sampling_plan import complex_wave_diagnostics
+from fft_reference import project_fft_amplitudes
 
 
 @pytest.fixture

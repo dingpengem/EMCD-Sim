@@ -8,12 +8,12 @@ import pytest
 from emcd_sim.gui.atomic_editor import FIELDS
 from emcd_sim.gui.atomic_editor_model import edge_references
 from emcd_sim.gui.project_io import config_from_dict,save_project,load_project
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.mdff_providers import source_for
-from emcd_sim.mdff_providers import load_provider,prepare_provider
-from emcd_sim.mdff_orientation import axis_rotation
-from emcd_sim.manual_l23 import lorentzian,window_fraction
+from emcd_sim.inelastic_transitions.source_providers import source_for
+from emcd_sim.inelastic_transitions.source_providers import load_provider, prepare_provider
+from emcd_sim.magnetic_sites.moment_directions import axis_rotation
+from emcd_sim.inelastic_transitions.manual_tensor import lorentzian, window_fraction
 from emcd_sim.historical_ni import NiLocalConfig
 from test_mdff_usability import window
 
@@ -74,7 +74,7 @@ def test_replacement_historical_saved_zero_and_absence(window,tmp_path,explicit_
     expected=0. if explicit_zero else NiLocalConfig().crystal_field_10dq_ev
     assert cfg.atomic.crystal_field_10dq_ev==expected
     cfg=replace(cfg,propagation='bloch',energy_scope='edges',grid=9,depth=3,subpixels=4,halfwidth=.7,radius=.12,
-        centers=((.2,.2),(.2,-.2)),correction=False,worker_mode='manual',parallel_workers=1)
+        centers=((.2,.2),(.2,-.2)),worker_mode='manual',parallel_workers=1)
     settings=Settings(zone=(0,0,1),target=(2,0,0),voltage=200,thickness=.2,tilt=(-5,7),beam_cutoff=.7,potential_cutoff=1.4)
     result=calculate(Structure.nickel(),settings,cfg);folder=tmp_path/'saved';save_project(result,folder)
     w.emcd_result=load_project(folder);w.use_result_settings();app.processEvents()

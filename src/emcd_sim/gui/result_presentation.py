@@ -5,11 +5,11 @@ from .multisite_results import QUANTITIES
 from .responsive import FlowLayout
 import numpy as np
 from matplotlib import colormaps
-from ..emcd_angular_plots import decorate_reciprocal_map
-from emcd_sim.forward_results import selected_edge_metrics
+from emcd_sim.detector_response.angular_maps import decorate_reciprocal_map
+from emcd_sim.detector_response.results import selected_edge_metrics
 from .signal_normalization import DisplaySettings, normalized_spectra, angular_display, percentage_metrics
-from ..mdff_edges import selected_samples
-from emcd_sim.forward_results import method_result
+from emcd_sim.inelastic_transitions.edge_sampling import selected_samples
+from emcd_sim.detector_response.results import method_result
 from .multisite_results import comparison_text as _multisite_comparison_text
 
 
@@ -178,20 +178,20 @@ def draw_maps(fig,result,edge,method=None,field=None,display=None,*,signal_mode=
     method=method or result.get('method','bloch')
     result=method_result(result,method)
     fig.clear();maps=result['maps'][edge];cfg=result['config'];settings=result['settings']
-    keys=('I_mag','I_nonmag','I_plus','D_raw','D_corrected','D_nonmag_residual')
-    titles=('Magnetic odd intensity','Reversal-even intensity','Total +M intensity','Raw paired A-B','Post-edge corrected A-B','Residual even contrast')
+    keys=('I_mag','I_nonmag','I_plus','D_raw')
+    titles=('Magnetic odd intensity','Reversal-even intensity','Total +M intensity','Raw paired A-B')
     dq=result['qx'][0,1]-result['qx'][0,0];h=cfg.halfwidth+dq/2;extent=(-h,h,-h,h)
     # Shared absolute signed scales across both edges for each comparable field.
     if field is not None:
         title=dict(zip(keys,titles)).get(field,field);keys=(field,);titles=(title,)
     if display.map_mode=='local' and field is None:keys=('I_mag',);titles=('Local magnetic fraction',)
     elif display.map_mode=='paired' and field is None:
-        keys=('D_mag','D_nonmag','D_raw','D_corrected','D_mag_processed','D_nonmag_residual');titles=('Magnetic-only paired asymmetry','Nonmagnetic paired asymmetry','Raw paired asymmetry','Corrected paired asymmetry','Processed magnetic asymmetry','Residual even asymmetry')
-    axes=np.asarray(fig.subplots(2,3) if len(keys)>1 else [fig.subplots()])
+        keys=('D_mag','D_nonmag','D_raw');titles=('Magnetic-only paired asymmetry','Nonmagnetic paired asymmetry','Raw paired asymmetry')
+    axes=np.asarray(fig.subplots(2,2) if len(keys)==4 else fig.subplots(1,len(keys),squeeze=False))
     display_meta=[]
     for ax,key,title in zip(axes.flat,keys,titles):
         if key not in maps:
-            ax.text(.5,.5,'Unavailable\n'+(result['metadata']['pair_reason'] if key=='D_raw' or 'Mirrored maps disabled' in result['metadata']['pair_reason'] else result['metadata']['correction_reason']),ha='center',va='center',wrap=True,transform=ax.transAxes,fontsize=8)
+            ax.text(.5,.5,'Unavailable\n'+result['metadata']['pair_reason'],ha='center',va='center',wrap=True,transform=ax.transAxes,fontsize=8)
             ax.set_title(title,fontsize=9);ax.set_axis_off();continue
         try:
             def transformed(r):return angular_display(r,edge,key,display.map_mode)
@@ -228,7 +228,7 @@ def _draw_eels_diagnostics(fig,result,zoom='Full spectrum',method=None,display=N
     units=next(iter(lookup.values()))[1]['units']
     panels=[(('I_A_plus','A +M'),('I_B_plus','B +M'),('I_A_minus','A -M'),('I_B_minus','B -M'),('Sigma_ref','Even N_A+N_B reference')),
             (('D_mag','Magnetic odd A-B'),('D_nonmag','Reversal-even A-B')),
-            (('D_raw','Raw A-B'),('D_corrected','Corrected A-B'),('D_mag','Intrinsic magnetic'),('D_nonmag_residual_obs','Residual even'),('magnetic_bias','Correction magnetic bias'),('D_mag_processed_obs','Processed magnetic'))]
+            (('D_raw','Raw A-B'),)]
     legends=[]
     for ax,curves in zip(axes,panels):
         lines=[]
@@ -237,7 +237,6 @@ def _draw_eels_diagnostics(fig,result,zoom='Full spectrum',method=None,display=N
             for i,(key,label) in enumerate(curves):
                 if key in s:lines.extend(ax.plot(e,s[key],label=name+': '+label,lw=1.1,ls='None' if len(e)==2 else ('--' if name=='fft-multislice' else '-'),marker='o' if len(e)==2 else None,color='C'+str(i)))
         for energy in dict.fromkeys(value for _,value in selected_samples(cfg) if np.isfinite(value)):ax.axvline(energy,color='.5',ls=':',lw=.7)
-        if any(r['metadata']['alpha'] is not None for r in chosen.values()):ax.axvspan(*cfg.window,color='gold',alpha=.2)
         ax.axhline(0,color='.7',lw=.5);ax.set_ylabel(units,fontsize=8);ax.grid(alpha=.15)
         if ax is not axes[0]:
             limits=ax.get_ylim();limit=max(abs(limits[0]),abs(limits[1]));ax.set_ylim(-limit,limit)
@@ -246,9 +245,10 @@ def _draw_eels_diagnostics(fig,result,zoom='Full spectrum',method=None,display=N
     axes[-1].set_xlabel('Declared imported energy loss (eV)' if cfg.model=='imported' else ('Native energy loss (eV)' if cfg.model=='xmcd' else 'Atomic model energy loss (eV)'))
     selected=zoom_energy if zoom_energy is not None else dict(selected_samples(cfg)).get(zoom.removesuffix(' zoom')) if zoom.endswith(' zoom') else None
     axes[-1].set_xlim((e[0],e[-1]) if selected is None else (selected-5,selected+5))
-    factors=', '.join(name+' alpha='+('%.9g'%r['metadata']['alpha'] if r['metadata']['alpha'] is not None else 'disabled') for name,r in chosen.items())
     note='; '.join(dict.fromkeys(meta.get('warning','') for _,meta in normalized if meta.get('warning')))
-    fig.suptitle(cfg.channeling_model.title()+' Channeling | '+units+' | '+factors+'\n'+('Selected declared samples only; full EELS not calculated.' if cfg.energy_scope=='edges' else (note or 'Common reference; corrected = processed magnetic + residual even; solid BW / dashed MS')),fontsize=10)
+    detail=('Selected declared samples only. Full EELS was not calculated.'
+            if cfg.energy_scope=='edges' else (note or 'Solid Bloch-wave / dashed FFT multislice'))
+    fig.suptitle(f'{cfg.channeling_model.title()} Channeling | {units}\n{detail}',fontsize=10)
     if cfg.model=='imported':fig.suptitle(fig._suptitle.get_text()+'\n'+mdff_label(result),fontsize=10)
     fig._emcd_display_metadata=dict(kind='spectra',normalization=[meta for _,meta in normalized],zoom=zoom)
     return legends
@@ -425,11 +425,10 @@ def draw_comparison(fig,result,display=None):
         decorate_reciprocal_map(ax,result['model'],extent,target_hkl=result['settings'].target,zone_axis=result['settings'].zone)
         ax.plot(*result['model'].elastic.crystal.g_vector(result['settings'].target)[:2],'s',mfc='none',mec='crimson',ms=8)
         ax.set_title(title+' | '+('a.u.' if map_mode=='raw' else 'local %'),fontsize=9);fig.colorbar(im,ax=ax,shrink=.65).set_label('Relative intensity (a.u.)' if map_mode=='raw' else 'Local magnetic fraction (%)',fontsize=7)
-    for ax,key,title in zip(axes[1],('I_A_plus','D_mag','D_raw'),('Full detector A +M EELS','Intrinsic magnetic A-B','Raw / corrected A-B')):
+    for ax,key,title in zip(axes[1],('I_A_plus','D_mag','D_raw'),('Full detector A +M EELS','Intrinsic magnetic A-B','Raw A-B')):
         for name,r in methods.items():
             s,meta=lookup[name];points=len(r['spectra']['energy_ev'])==2
             ax.plot(r['spectra']['energy_ev'],s[key],ls='None' if points else ('-' if name=='bloch' else '--'),marker='o' if points else None,label=name,lw=1.1)
-            if key=='D_raw' and 'D_corrected' in s:ax.plot(r['spectra']['energy_ev'],s['D_corrected'],ls='None' if points else (':' if name=='bloch' else '-.'),marker='x' if points else None,label=name+' corrected',lw=1)
         ax.set(title=title,xlabel='Energy loss (eV)',ylabel=next(iter(lookup.values()))[1]['units']);ax.legend(fontsize=7);ax.grid(alpha=.15)
     fig._emcd_display_metadata=dict(kind='BW/MS comparison',spectra=[meta for _,meta in normalized],map_mode=map_mode,solver_errors='Original raw arrays; never independently peak-normalized')
     diag=result['comparison'];fig.suptitle('Independent BW / FFT MS | '+cfg.model+' | '+str(result['settings'].zone)+', '+str(result['settings'].thickness)+' nm\nCoherence relative error %.3g; FFT norm error %.3g. Fixed potential cutoff: agreement is not physical convergence.'%(diag['coherence']['l2_relative'],diag['fft']['norm_error']),fontsize=11)
@@ -442,12 +441,12 @@ def _single_comparison_text(result,windows=None,reference=None):
     try:
         for edge,extra in percentage_metrics(result,windows,reference).items():rows[edge].update(extra)
     except ValueError:pass
-    lines=['Signed edge metrics; Sigma_ref = N_A + N_B.','Even intensity differs from even A/B imbalance.','Corrected contrast is not a pure magnetic signal.','']
+    lines=['Signed edge metrics; Sigma_ref = N_A + N_B.','Even intensity differs from even A/B imbalance.','']
     for edge,row in rows.items():
         lines.append(edge)
         lines.extend(f'  {key}: '+('undefined' if value is None else (f'{value:+.10g}' if isinstance(value,(float,int)) else str(value))) for key,value in row.items())
         lines.append('')
-    lines.extend([result['metadata']['pair_reason'],result['metadata']['correction_reason'],result['metadata']['limitations']])
+    lines.extend([result['metadata']['pair_reason'],result['metadata']['limitations']])
     return '\n'.join(lines)
 
 

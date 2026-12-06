@@ -6,8 +6,9 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import Normalize
 from ni_117_magnetization import OUT as CACHE,ROOT,ENERGIES,write_json,write_npz,sha
-from emcd_sim.geometry import VirtualDetector,electron_wavelength_angstrom
-from emcd_sim.study_presets import NickelStudyGeometry
+from emcd_sim.detector_response.apertures import VirtualDetector
+from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
+from benchmarks.ni_geometry import NickelStudyGeometry
 Ni117Geometry=lambda a_angstrom=3.524: NickelStudyGeometry((1,1,7),(2,-2,0),a_angstrom)
 import ni_117_magnetization_report as report
 

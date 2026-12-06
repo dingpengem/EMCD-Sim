@@ -1,4 +1,5 @@
 """Independent Part 1B compatibility and element-independent source contracts."""
+from reference_imports import relocate_physics_imports
 from emcd_sim.forward_pipeline import calculate
 from dataclasses import asdict,replace
 from pathlib import Path
@@ -6,12 +7,12 @@ import hashlib,json,subprocess,sys,types
 import numpy as np
 import pytest
 from ase import Atoms
-from emcd_sim import mdff_providers as forward
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.inelastic_transitions import source_providers as forward
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from emcd_sim.gui.project_io import config_from_dict,save_project,load_project,rerun_reason
-from emcd_sim.imported_mdff import ImportedMDFF,CONVENTION
+from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF, CONVENTION
 from emcd_sim.historical_ni import NiLocalConfig,ni_local_transitions
-from emcd_sim.mdff_tensor import dipole_tensor_from_transitions
+from emcd_sim.inelastic_transitions.tensors import dipole_tensor_from_transitions
 from single_element_helpers import write_source
 from test_atomic_ionization import parameter_file
 
@@ -22,7 +23,7 @@ def test_ni_atomic_against_immutable_part1_implementation(sign,radial):
     name='emcd_sim._part1_atomic_reference'
     module=types.ModuleType(name);module.__package__='emcd_sim';sys.modules[name]=module
     raw=subprocess.check_output(['git','show','52b36ee41e20aed5a86fb37db56ca372fac936f8:src/emcd_sim/ni_local_mdff.py'])
-    exec(compile(raw.decode('utf-8-sig'),'immutable_part1_ni_atomic','exec'),module.__dict__)
+    exec(compile(relocate_physics_imports(raw, module.__package__),'immutable_part1_ni_atomic','exec'),module.__dict__)
     cfg=NiLocalConfig(crystal_field_10dq_ev=1.2,exchange_split_ev=.37,eg_up_holes=0,t2g_down_holes=.8)
     old=module.ni_local_transitions(module.NiLocalConfig(**asdict(cfg)),radial_override_angstrom=radial,magnetization_sign=sign)
     new=ni_local_transitions(cfg,radial_override_angstrom=radial,magnetization_sign=sign)
@@ -94,7 +95,7 @@ def headless_import(name, *args, **kwargs):
 builtins.__import__ = headless_import
 import numpy as np
 from ase import Atoms
-from emcd_sim.mdff_providers import (settings_for_source, settings_for_provider,
+from emcd_sim.inelastic_transitions.source_providers import (settings_for_source, settings_for_provider,
     source_for, prepare_provider, bind_group_direction)
 kind, path, declaration = json.loads(sys.argv[1])
 controls = dict(energy_scope='edges', grid=9, depth=3, subpixels=4,

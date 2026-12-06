@@ -317,24 +317,6 @@ class CrystalStructureDialog(QtWidgets.QDialog):
         self.atom_info.clear()
         self.rebuild()
 
-    def set_site_groups(self, site_groups=None):
-        """Read-only optional MultiSiteIonization input; no provider loading.
-
-        Call after set_structure. None restores ordinary structural display.
-        Invalid assignments leave the currently displayed configuration intact.
-        """
-        if self._atoms is None:
-            raise ValueError('Set the displayed structure before site groups')
-        from ..multisite import MultiSiteIonization
-        if site_groups is not None:
-            if not isinstance(site_groups, MultiSiteIonization):
-                raise TypeError('Expected MultiSiteIonization or None')
-            site_groups.validate_structure(self._atoms)
-        self._site_groups = site_groups
-        self.editor.load_groups(site_groups)
-        self._assignment_notice = ''
-        self.rebuild()
-
     def set_repetitions(self, repetitions):
         for box, count in zip(self.repeats, repetitions):
             with QtCore.QSignalBlocker(box):box.setValue(count)

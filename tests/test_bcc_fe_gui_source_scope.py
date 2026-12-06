@@ -90,14 +90,14 @@ def test_baseline_snapshot_tampering_rejected():
 
 
 def test_unrelated_numerical_source_mutation_still_rejected():
-    path='src/emcd_sim/structure_geometry.py'
+    path='src/emcd_sim/crystal_geometry/structure.py'
     source=(ROOT/path).read_text(encoding='utf-8-sig');assert '.5*lam*' in source
     with pytest.raises(AssertionError,match='Unreviewed current source: '+path):
         assert_reviewed_current_sources({path:source.replace('.5*lam*','.6*lam*').encode()})
 
 
 def test_existing_physics_kernel_guard_is_not_overlaid():
-    path='src/emcd_sim/double_channeling.py'
+    path='src/emcd_sim/inelastic_transitions/bloch_double_channeling.py'
     source=(ROOT/path).read_bytes()
     assert path not in (GUI_PATH,)
     with pytest.raises(AssertionError,match='Unregistered physics change: '+path):

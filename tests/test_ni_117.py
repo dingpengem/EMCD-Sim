@@ -4,14 +4,14 @@ import numpy as np
 import pytest
 from legacy_geometry import Ni117Geometry
 from legacy_geometry import Ni017Geometry
-from emcd_sim.structure_geometry import Structure, Settings, geometry, orientation, excitation, align_bragg, elastic_model
+from emcd_sim.crystal_geometry.structure import Structure, Settings, geometry, orientation, excitation, align_bragg, elastic_model
 from emcd_sim.gui.geometry import indices
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.historical_ni import tensors
 from emcd_sim.gui.project_io import save_project, load_project, fingerprints, settings_from_dict
-from emcd_sim.multislice_double_channeling import ProjectedFFT, incident_fields
-from emcd_sim.mirror_parity import row_mirror_diagnostics
+from emcd_sim.elastic_propagation.multislice_fft import ProjectedFFT, incident_fields
+from scripts.mirror_parity import row_mirror_diagnostics
 
 
 def settings(mode='full', **kwargs):
@@ -23,7 +23,7 @@ def config(**kwargs):
     g=np.sqrt(8)/3.524
     return replace(NiForwardSettings(axis_declared=True,propagation='both',energy_scope='edges',grid=9,
         depth=17,subpixels=8,fft_grid=24,slice_step=.04,centers=((g/2,g/2),(g/2,-g/2)),
-        radius=.16*g,correction=False,worker_mode='manual',parallel_workers=1),**kwargs)
+        radius=.16*g,worker_mode='manual',parallel_workers=1),**kwargs)
 
 
 def test_negative_indices_handedness_metric_and_bragg():
@@ -62,7 +62,7 @@ def test_existing_frames_and_old_project_default_are_preserved():
 
 
 def test_old_117_frame_cannot_silently_reinterpret_saved_tilts():
-    from emcd_sim.structure_geometry import structure_snapshot
+    from emcd_sim.crystal_geometry.structure import structure_snapshot
     from emcd_sim.gui.project_io import frame_rerun_reason
     structure=Structure.nickel();cell=structure.atoms.cell.array
     z=np.array([1.,1.,7.]);z/=np.linalg.norm(z)
@@ -76,7 +76,7 @@ def test_old_117_frame_cannot_silently_reinterpret_saved_tilts():
 
 @pytest.mark.parametrize('frame',[None,[[1,0]],[[float('nan')]*3]*3,'invalid'])
 def test_missing_or_invalid_saved_117_frame_blocks_input_reuse(frame):
-    from emcd_sim.structure_geometry import structure_snapshot
+    from emcd_sim.crystal_geometry.structure import structure_snapshot
     from emcd_sim.gui.project_io import frame_rerun_reason
     result=dict(settings=settings(),metadata=dict(frame=frame),structure_snapshot=structure_snapshot(Structure.nickel()))
     assert frame_rerun_reason(result)
@@ -86,7 +86,7 @@ def test_missing_or_invalid_saved_117_frame_blocks_input_reuse(frame):
 
 @pytest.mark.parametrize('solver',['bloch','fft-multislice','both'])
 def test_117_cutoff_and_sampling_warnings_apply_to_all_solvers(solver):
-    from emcd_sim.propagation import numerical_info
+    from emcd_sim.elastic_propagation.sampling_plan import numerical_info
     structure=Structure.nickel();s=settings(potential_cutoff=2.5)
     cfg=config(propagation=solver,grid=33)
     info=numerical_info(structure,s,cfg,check_memory=False)
@@ -99,7 +99,7 @@ def test_117_cutoff_and_sampling_warnings_apply_to_all_solvers(solver):
 def test_automatic_unsupported_orientation_fails_without_mesh_retries():
     from unittest.mock import patch
     from emcd_sim.gui.numerical_settings import resolve_parameters
-    with patch('emcd_sim.propagation.numerical_info',side_effect=ValueError('Unsupported FFT zone; no automatic fallback.')) as check:
+    with patch('emcd_sim.elastic_propagation.sampling_plan.numerical_info',side_effect=ValueError('Unsupported FFT zone; no automatic fallback.')) as check:
         with pytest.raises(ValueError,match='no automatic fallback'):
             resolve_parameters(Structure.nickel(),settings(zone=(1,1,1)),config())
     assert check.call_count==1
@@ -168,7 +168,7 @@ def test_checkpoint_reuse_allows_only_verified_ownership_change():
 
 def test_outgoing_energy_carrier_and_projected_split_order():
     from scipy.linalg import expm
-    from emcd_sim.double_channeling import outgoing_elastic
+    from emcd_sim.inelastic_transitions.bloch_double_channeling import outgoing_elastic
     s=settings('two-beam',tilt=(Ni117Geometry().bragg_tilt()+.2,.1))
     elastic=elastic_model(Structure.nickel(),s);loss=831.271;q=(.4,.35)
     outgoing=outgoing_elastic(elastic,q,loss)

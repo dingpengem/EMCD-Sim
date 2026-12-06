@@ -6,6 +6,7 @@ import mdff_editor_source_scope as editor
 import physics_source_guard as physics
 import unit_source_snapshots as units
 from mdff_usability_source_scope import packaging_parent_scope
+from physics_core_scope import current_path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,6 +29,7 @@ def positive():
 ])
 def test_additive_scope_rejects_target_mutation(path):
     positive()
+    path=current_path(ROOT,path)
     original = (ROOT/path).read_bytes()
     overrides = {path: original+b'\nunauthorized packaging mutation\n'}
     with pytest.raises(AssertionError, match=__import__('re').escape(path)):

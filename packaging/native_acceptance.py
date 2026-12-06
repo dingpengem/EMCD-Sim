@@ -25,12 +25,12 @@ def run(output, historical_project=None):
     from ase.build import bulk
     from ase.io import write
     from emcd_sim.gui.app import MainWindow
-    from emcd_sim.structure_geometry import Structure, elastic_model
+    from emcd_sim.crystal_geometry.structure import Structure, elastic_model
     from emcd_sim.provenance import build_info, resource_root
     from emcd_sim.gui.project_io import save_project, load_project, source_status, fingerprints
-    from emcd_sim.structure_geometry import restore_structure
-    from emcd_sim.atomic_ionization import export_atomic_parameters
-    from emcd_sim.imported_mdff import ImportedMDFF
+    from emcd_sim.crystal_geometry.structure import restore_structure
+    from emcd_sim.inelastic_transitions.atomic_model import export_atomic_parameters
+    from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
     from emcd_sim.gui.result_presentation import mdff_label
     out=Path(output).resolve();out.mkdir(parents=True,exist_ok=False)
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -70,7 +70,7 @@ def run(output, historical_project=None):
             restore(w.atomic_editor,NiForwardSettings(model='atomic',l3=852.7,l2=870.0),w.structure)
         elif model=='imported':
             w.manual_model.setCurrentIndex(0);w.constant_input_mode.setCurrentIndex(1)
-        w.set_material_magnetization((0,0,1));w.declaration.setChecked(True);w.correction.setChecked(False)
+        w.set_material_magnetization((0,0,1));w.declaration.setChecked(True)
         w.detectors=np.array([[.2,.2],[.2,-.2]]);w.sync_detectors();w.refresh();w.show();app.processEvents()
         return w
     try:
@@ -136,7 +136,7 @@ def run(output, historical_project=None):
                         assert w.atomic_provider_info is None and not w.atomic_declaration.isChecked()
                         assert not w.emcd_button.isEnabled()
                         record('Failed generation invalidates stale GUI state')
-                        from emcd_sim.mdff_providers import source_for
+                        from emcd_sim.inelastic_transitions.source_providers import source_for
                         assert Path(original.source).resolve().is_relative_to(out)
                         raw=Path(original.source).read_bytes();Path(original.source).write_bytes(raw+b' ')
                         try:source_for(original)
@@ -218,7 +218,7 @@ def _additional_provider_cases(out,app,windows,report,wait,*,coverage='edges',on
     from ase import Atoms
     from ase.build import bulk
     from emcd_sim.gui.app import MainWindow
-    from emcd_sim.structure_geometry import Structure
+    from emcd_sim.crystal_geometry.structure import Structure
     from emcd_sim.gui.result_export import export_result
     from emcd_sim.gui.project_io import save_project,load_project
     models=['XMCD-constrained MDFF','Atomic Ionization MDFF','Manual tensor']
@@ -252,7 +252,7 @@ def _additional_provider_cases(out,app,windows,report,wait,*,coverage='edges',on
                 w.browse_xmcd();select.assert_called_once()
             if edge=='L2,3':w.spin['xl3'].setValue(710.);w.spin['xl2'].setValue(723.)
             else:w.xmcd_selected.setText(json.dumps({'K':710.}))
-            w.declaration.setChecked(True);w.correction.setChecked(False)
+            w.declaration.setChecked(True)
             w.refresh();w.emcd_stale()
             w.show_structure_viewer();w.open_mdff_context()
             with patch.object(QtWidgets.QFileDialog,'getOpenFileName',side_effect=AssertionError('Preview must reuse the main XMCD selection')):
@@ -330,7 +330,7 @@ def run_multisite(output):
         w.basis_mode.setCurrentIndex(0);w.row_projection.setChecked(True)
         w.propagation_box.setCurrentIndex(0 if method=='bloch' else 1)
         w.channeling_box.setCurrentIndex(0 if channel=='single' else 1)
-        w.energy_scope.setCurrentIndex(1);w.correction.setChecked(False);w.angular_maps.setChecked(True)
+        w.energy_scope.setCurrentIndex(1);w.angular_maps.setChecked(True)
         w.worker_mode.setCurrentIndex(1);w.worker_count.setValue(1)
         w.set_values(dict(kv=200,thickness=.1,beam=.6,potential=1.2,grid=9,depth=3,
             subpixels=4,fft_grid=16,slice_step=.02,halfwidth=.7,radius=.12,tx=-5,ty=7))
@@ -474,7 +474,7 @@ def run_grouping(output, historical_project=None):
     from PySide6 import QtCore
     from emcd_sim.gui.app import MainWindow
     from emcd_sim.provenance import build_info, resource_root
-    from emcd_sim.mdff_providers import source_for
+    from emcd_sim.inelastic_transitions.source_providers import source_for
     out=Path(output).resolve();out.mkdir(parents=True,exist_ok=False)
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     app.setQuitOnLastWindowClosed(False)
@@ -576,7 +576,7 @@ def run_grouping(output, historical_project=None):
             w.numerical_mode.setCurrentIndex(1);w.zone.setText('0 0 1');w.target.setText('1 1 0')
             w.basis_mode.setCurrentIndex(0);w.row_projection.setChecked(True)
             w.propagation_box.setCurrentIndex(0);w.channeling_box.setCurrentIndex(0);w.energy_scope.setCurrentIndex(1)
-            w.correction.setChecked(False);w.angular_maps.setChecked(True);w.worker_mode.setCurrentIndex(1);w.worker_count.setValue(1)
+            w.angular_maps.setChecked(True);w.worker_mode.setCurrentIndex(1);w.worker_count.setValue(1)
             w.set_values(dict(kv=200,thickness=.1,beam=.6,potential=1.2,grid=9,depth=3,subpixels=4,
                 fft_grid=16,slice_step=.02,halfwidth=.7,radius=.12,tx=-5,ty=7))
             w.detectors=np.array([[.2,.2],[.2,-.2]]);w.sync_detectors();w.refresh()

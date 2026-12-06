@@ -16,13 +16,12 @@ def fixture(factor=1.):
     na,nb=.6*sigma,.4*sigma;ma=-.03*sigma;mb=.01*sigma
     s=dict(energy_ev=e,N_A=na,N_B=nb,M_A=ma,M_B=mb,I_A_plus=na+ma,I_A_minus=na-ma,I_B_plus=nb+mb,I_B_minus=nb-mb,
            D_mag=ma-mb,D_nonmag=na-nb,D_raw=na+ma-nb-mb,Sigma_ref=sigma)
-    s.update(D_corrected=s['I_A_plus']-1.1*s['I_B_plus'],D_mag_processed_obs=ma-1.1*mb,D_nonmag_residual_obs=na-1.1*nb,magnetic_bias=-.1*mb)
     qx,qy=np.meshgrid(np.linspace(-1,1,7),np.linspace(-1,1,7));n=2+qx*.1;m=qy*.1
     wa=np.zeros_like(qx);wa[4,4]=1;wb=wa[::-1].copy();support=wa>0
     fields=dict(I_mag=m,I_nonmag=n,I_plus=n+m,I_minus=n-m)
-    for key,v in dict(D_mag=m-m[::-1],D_nonmag=n-n[::-1],D_raw=(n+m)-(n+m)[::-1],D_corrected=(n+m)-1.1*(n+m)[::-1],D_mag_processed=m-1.1*m[::-1],D_nonmag_residual=n-1.1*n[::-1]).items():fields[key]=np.where(support,v,np.nan)
-    cfg=SimpleNamespace(l3=108.,l2=122.,centers=((1/3,1/3),(1/3,-1/3)),model='xmcd',source_sha256='same',magnetization=(0,0,1),eta=1.,radius=.1,subpixels=64,window=(127,129),halfwidth=1.)
-    return dict(spectra=s,config=cfg,maps={'L3':fields,'L2':{k:v.copy() for k,v in fields.items()}},qx=qx,qy=qy,weights={'A':wa,'B':wb},metadata=dict(frame=np.eye(3),reversal='crystal first',intensity_convention='relative',pair_reason='valid',alpha=1.1,source_audit=None))
+    for key,v in dict(D_mag=m-m[::-1],D_nonmag=n-n[::-1],D_raw=(n+m)-(n+m)[::-1]).items():fields[key]=np.where(support,v,np.nan)
+    cfg=SimpleNamespace(l3=108.,l2=122.,centers=((1/3,1/3),(1/3,-1/3)),model='xmcd',source_sha256='same',magnetization=(0,0,1),eta=1.,radius=.1,subpixels=64,halfwidth=1.)
+    return dict(spectra=s,config=cfg,maps={'L3':fields,'L2':{k:v.copy() for k,v in fields.items()}},qx=qx,qy=qy,weights={'A':wa,'B':wb},metadata=dict(frame=np.eye(3),reversal='crystal first',intensity_convention='relative',pair_reason='valid',source_audit=None))
 
 
 class NormalizationTests(unittest.TestCase):
@@ -106,9 +105,9 @@ class SavedVisualizationTests(unittest.TestCase):
         from emcd_sim.gui.project_io import load_project
         cls.app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         cls.guards=ExitStack()
-        for name in ('emcd_sim.physical_elastic.PhysicalElasticModel.amplitudes','emcd_sim.multislice_reference.fft_multislice_ni',
-                     'emcd_sim.forward_pipeline.calculate','emcd_sim.historical_ni.tensors','emcd_sim.channeling.propagate',
-                     'emcd_sim.single_channeling_tensor.run_tensor_with_coherence','emcd_sim.single_channeling_tensor.run_tensor_with_coherence',
+        for name in ('emcd_sim.elastic_propagation.bloch_wave.PhysicalElasticModel.amplitudes','emcd_sim.elastic_propagation.dispatch.propagate',
+                     'emcd_sim.forward_pipeline.calculate','emcd_sim.historical_ni.tensors','emcd_sim.elastic_propagation.dispatch.propagate',
+                     'emcd_sim.inelastic_transitions.single_channeling.run_tensor_with_coherence','emcd_sim.inelastic_transitions.single_channeling.run_tensor_with_coherence',
                      'emcd_sim.gui.calculation_worker.EMCDWorker.run','emcd_sim.gui.app.PreviewWorker.run'):
             cls.guards.enter_context(patch(name,side_effect=AssertionError('Forward calculation forbidden in Stage F')))
         cls.r=load_project(SAVED/'reference_project');cls.second=load_project(SAVED/'mistilt_project')
@@ -127,7 +126,7 @@ class SavedVisualizationTests(unittest.TestCase):
     def test_png_svg_and_derived_metadata(self):
         from matplotlib.figure import Figure
         from emcd_sim.gui.result_presentation import draw_eels
-        from emcd_sim.gui.normalization_export import export_derived,save_figure
+        from emcd_sim.gui.result_export import export_derived,save_figure
         from PIL import Image
         settings=DisplaySettings(mode='peak');fig=Figure(figsize=(11,9));draw_eels(fig,self.r,method='overlay',display=settings)
         save_figure(fig,self.out/'peak.png');save_figure(fig,self.out/'peak.svg')

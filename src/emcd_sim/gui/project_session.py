@@ -8,7 +8,7 @@ import numpy as np
 from PySide6 import QtCore, QtWidgets
 
 from . import project_io as io
-from emcd_sim import structure_geometry as structure_data
+from emcd_sim.crystal_geometry import structure as structure_data
 from .project_collection import save_collection, load_collection
 
 
@@ -41,7 +41,7 @@ def capture_configuration(w):
                 source=w.source_path.text(),source_sha256=(w.source_info or {}).get('sha256',''),axis_declared=False,
                 magnetization=w.material_magnetization,eta=w.spin['eta'].value(),beta=w.spin['beta'].value(),
                 l3=w.spin['xl3'].value(),l2=w.spin['xl2'].value())
-            from emcd_sim.material_inputs import ImportedSettings, ProviderSettings
+            from emcd_sim.forward_settings import ImportedSettings, ProviderSettings
             effective=getattr(w,'_configuration_sources',{}).get('config')
             if isinstance(saved,ImportedSettings) and saved.model==mode and path in (saved.source,effective):
                 cfg=replace(saved,**common,magnetization=cfg.magnetization,axis_declared=False)
@@ -73,7 +73,6 @@ def capture_configuration(w):
         atomic_element=w.atomic_editor.element.currentData(),atomic_use_editor=w.atomic_editor.use_editor.isChecked())
     state['metadata']['numerical_selection']=w.numerical_selection_snapshot()
     if w.magnetization_mode=='local':state['global_config']=getattr(w,'_saved_global_config',None)
-    if state.get('global_config') is not None:state['global_config']=replace(state['global_config'],correction=False)
     declared={'config':cfg.source_sha256,'global_config':getattr(state.get('global_config'),'source_sha256','')}
     declared.update({'group:'+r['group_id']:getattr(r['mdff_reference'],'source_sha256','') for r in state.get('group_records',[])})
     pins=getattr(w,'_configuration_source_pins',{})
@@ -83,16 +82,12 @@ def capture_configuration(w):
 
 def restore_configuration(w,state):
     """Restore editable inputs, never results, and never infer a tensor frame."""
-    from emcd_sim.structure_geometry import orientation
+    from emcd_sim.crystal_geometry.structure import orientation
     w._run_restore_error=''
     for widget,hidden in getattr(w,'_unavailable_input_widgets',[]):widget.setVisible(not hidden)
     w._unavailable_input_widgets=[]
     if hasattr(w,'run_settings_notice'):w.run_settings_notice.hide()
     state=dict(state)
-    enabled=state['config'].correction or bool(state.get('global_config') and state['global_config'].correction)
-    w.retire_post_edge(enabled)
-    state['config']=replace(state['config'],correction=False)
-    if state.get('global_config') is not None:state['global_config']=replace(state['global_config'],correction=False)
     s=state['settings'];c=state['config'];was_restoring=w._session_restoring;w._session_restoring=True
     try:
         if state['magnetization_mode']=='local' and state.get('global_config') is None:w._accepted_global_mdff=None
@@ -162,7 +157,7 @@ def restore_configuration(w,state):
         editor.restore_rows(rows)
         editor.energy_windows=dict(state.get('energy_windows') or {})
         editor.omitted_site_groups=({r[0] for r in rows}-set(editor.energy_windows)) if state.get('energy_windows') is not None else set()
-        from ..mdff_providers import sampling_mode
+        from emcd_sim.inelastic_transitions.source_providers import sampling_mode
         editor.requested_energy_ev=state.get('energy_ev');editor._restored_energy_scope=c.energy_scope
         editor._restored_energy_sampling=sampling_mode(c);editor._restored_uniform_points=c.energy_points
         editor._sampling_user_override=False
@@ -200,6 +195,10 @@ def restore_configuration(w,state):
         was=w._restoring;w._restoring=True
         try:w.refresh()
         finally:w._restoring=was
+    reason=state.get('metadata',{}).get('retired_processing_reason')
+    if reason:
+        w._run_restore_error=reason
+        w.run_settings_notice.setText(reason);w.run_settings_notice.show()
     w.emcd_stale()
 
 
@@ -264,7 +263,10 @@ class ProjectSession:
                     issues=['This older Local run has no complete provider parameter snapshot; site MDFF settings are unavailable.'])
             # Validate the recorded plotting frame/provider before touching
             # widgets. Older exports can remain viewable without being rerunnable.
-            for reason in (io.frame_rerun_reason(result),io.elastic_provider_reason(result),result.get('fft_recipe_error')):
+            meta=result.get('metadata',{})
+            for reason in (io.retired_processing_reason(meta.get('mdff',{}),meta),
+                    state.get('metadata',{}).get('retired_processing_reason'),
+                    io.frame_rerun_reason(result),io.elastic_provider_reason(result),result.get('fft_recipe_error')):
                 if reason:raise ValueError(reason)
             if state['settings']!=result['settings']:raise ValueError('Recorded input snapshot differs from the selected run settings.')
             c=state['config']
@@ -288,9 +290,6 @@ class ProjectSession:
                 message+=' Older run: unrecorded editor drafts/inactive model settings are unavailable.'
             issues=state.get('issues',[])
             if issues:message+=' Recalculation unavailable: '+'; '.join(issues)
-            if c.correction:
-                self._run_restore_error='The saved post-edge correction is retired and cannot be restored; saved arrays are unchanged.'
-                message+=' Settings restoration incomplete: '+self._run_restore_error
         except (ValueError,KeyError,TypeError,OSError) as exc:
             self._run_restore_error='Settings restoration incomplete: '+str(exc)
             message=self._run_restore_error+' Saved results remain viewable; no other run’s inputs are shown.'
@@ -397,7 +396,6 @@ class ProjectSession:
         if self.busy:return
         if not self.confirm_project_changes(lambda:self.open_project_path(path)):return
         def loaded(payload):
-            self._post_edge_disabled_on_restore=False;self.correction_notice.hide()
             restore_configuration(self,payload['state'])
             self.browser.selection_timer.stop();self.browser.cache={};self.browser.registry.records=[]
             for record,result in payload['runs']:
@@ -412,7 +410,6 @@ class ProjectSession:
             if payload['runs']:
                 r=self.browser.registry.records[-1];self.browser.select_id(r['id']);self.display_saved_result(self.browser.cache[r['id']],r)
             else:self.clear_selected()
-            self.project_dirty=getattr(self,'_post_edge_disabled_on_restore',False)
             self.set_project_status('Unsaved Changes' if self.project_dirty else 'Saved')
         self.io_operation(lambda cancel,progress:load_collection(path,cancelled=cancel,progress=progress),loaded)
 

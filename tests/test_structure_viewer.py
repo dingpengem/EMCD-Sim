@@ -14,10 +14,13 @@ from ase.io import write
 from ase.data.colors import jmol_colors
 from PySide6 import QtCore, QtGui, QtWidgets, QtTest
 
-from emcd_sim.structure_geometry import Structure
+from emcd_sim.crystal_geometry.structure import Structure
 from emcd_sim.gui.structure_scene import build_scene, cell_segments, MAX_ATOMS
 from emcd_sim.gui.structure_viewer import CrystalStructureDialog
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+
+
+from runtime_fixtures import set_viewer_site_groups
 
 
 @pytest.fixture(scope='module')
@@ -267,7 +270,7 @@ def test_group_scene_replica_mapping_directions_and_immutability(kind):
 def exercise_magnetic_dialog(dialog,app):
     atoms, groups = magnetic_example('noncollinear')
     original = atoms.copy()
-    dialog.set_structure(atoms); dialog.set_site_groups(groups)
+    dialog.set_structure(atoms); set_viewer_site_groups(dialog, groups)
     dialog.set_magnetization_mode('local')
     dialog.show();app.processEvents()
     assert dialog.color_mode.currentText() == 'Element Colors'
@@ -317,15 +320,15 @@ def test_magnetic_dialog_colors_arrows_selection_and_replacement(app):
         # Failed optional input must not corrupt the current scene.
         incompatible = atoms.copy();incompatible.positions[0,0] += .1
         wrong = MultiSiteIonization(incompatible,groups.groups)
-        with pytest.raises(ValueError):dialog.set_site_groups(wrong)
+        with pytest.raises(ValueError):set_viewer_site_groups(dialog, wrong)
         assert dialog.view.scene.site_groups is groups
-        with pytest.raises(TypeError):dialog.set_site_groups(groups.groups)
+        with pytest.raises(TypeError):set_viewer_site_groups(dialog, groups.groups)
         dialog.set_structure(bulk('Ni','fcc',a=3.52,cubic=True))
         assert dialog.view.scene.site_groups is None
         assert not dialog.color_mode.isEnabled() and not dialog.magnetic_arrows.isChecked()
         assert 'overlay cleared' in dialog.notice.text()
         assert dialog.color_mode.currentIndex() == 0
-        dialog.set_site_groups(None)
+        set_viewer_site_groups(dialog, None)
         assert dialog.view.scene.site_groups is None
     finally:dialog.close();app.processEvents()
 
@@ -337,10 +340,10 @@ def test_antiparallel_arrows_and_general_structure_without_inference(app):
         dialog.set_structure(atoms)
         assert not np.any(dialog.view.scene.directions)
         assert not dialog.magnetic_arrows.isEnabled()
-        dialog.set_site_groups(groups)
+        set_viewer_site_groups(dialog, groups)
         selected,segments = dialog.view.magnetic_segments()
         np.testing.assert_allclose(segments[0,1]-segments[0,0],-(segments[1,1]-segments[1,0]))
-        dialog.set_site_groups(None)
+        set_viewer_site_groups(dialog, None)
         assert not np.any(dialog.view.scene.directions)
     finally:dialog.close()
 

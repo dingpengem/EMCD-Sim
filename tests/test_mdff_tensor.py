@@ -5,9 +5,7 @@ import sys
 import numpy as np
 import pytest
 
-from emcd_sim.mdff_tensor import (
-    TransitionDataset, dipole_tensor_from_transitions, cycles_to_angular_q,
-)
+from emcd_sim.inelastic_transitions.tensors import TransitionDataset, dipole_tensor_from_transitions, cycles_to_angular_q
 from runtime_fixtures import toy_transitions
 
 

@@ -5,10 +5,10 @@ from datetime import datetime,timezone
 import json,uuid,logging
 import numpy as np
 from PySide6 import QtCore,QtWidgets,QtGui
-from .project_io import load_project, source_status, sha256, rerun_reason
-from emcd_sim.structure_geometry import restore_structure
+from .project_io import load_project, source_status, sha256, rerun_reason, retired_processing_reason
+from emcd_sim.crystal_geometry.structure import restore_structure
 from ..cancellation import Cancelled
-from emcd_sim.xmcd_source import inspect_xmcd_source
+from emcd_sim.inelastic_transitions.wien2k_xmcd import inspect_xmcd_source
 from .result_presentation import comparison_text
 from .project_session import ProjectSession
 
@@ -287,7 +287,6 @@ class ProjectWorkspace(ProjectSession):
         self.xmcd_status.setCurrentIndex(0);self.source_info=None;self.validated_path=None;self.declaration.setChecked(False)
         with QtCore.QSignalBlocker(self.elastic_provider_box):self.elastic_provider_box.setCurrentIndex(0)
         self.set_values(dict(kv=300,beam=2.5,potential=2.0))
-        self.retire_post_edge();self._post_edge_disabled_on_restore=False;self.correction_notice.hide()
         from emcd_sim.forward_settings import ForwardSettings
         self.compute_resources.restore(ForwardSettings(memory_mode='automatic'))
         self._manual_numerics=None;self._numerical_cache=None;self._restore_auto_once=False
@@ -314,6 +313,8 @@ class ProjectWorkspace(ProjectSession):
         if c.model not in ('xmcd','atomic','imported'):
             raise ValueError('Saved MDFF provider is unsupported; results remain viewable without migrating inputs.')
         from .project_io import frame_rerun_reason,elastic_provider_reason
+        retired=retired_processing_reason(r.get("metadata",{}).get("mdff",{}),r.get("metadata",{}))
+        if retired:raise ValueError(retired)
         provider_reason=elastic_provider_reason(r)
         if provider_reason:raise ValueError(provider_reason)
         frame_reason=frame_rerun_reason(r)
@@ -325,8 +326,6 @@ class ProjectWorkspace(ProjectSession):
         try:structure=restore_structure(r.get('structure_snapshot'))
         except Exception as exc:self.error(str(exc));return
         if self.model_box.currentIndex()==2:self._remember_manual_state()
-        self.retire_post_edge(c.correction)
-        c=replace(c,correction=False)
         source_override=r.get('source_overrides',{}).get('xmcd' if c.model=='xmcd' else 'mdff')
         if source_override:c=replace(c,source=source_override)
         self._restoring=True
@@ -352,7 +351,6 @@ class ProjectWorkspace(ProjectSession):
             self.compute_resources.restore(c)
             values=dict(tx=s.tilt[0],ty=s.tilt[1],kv=s.voltage,thickness=s.thickness,beam=s.beam_cutoff,potential=s.potential_cutoff,b=s.b_factor,eta=c.eta,beta=c.beta,xl3=c.l3,xl2=c.l2,sigma=c.sigma,radial=c.radial if c.radial is not None else .05,energy=c.energy_points)
             values.update(self.forward_control_values(c))
-            if len(c.window)==2:values.update(window_lo=c.window[0],window_hi=c.window[1])
             if c.atomic is not None:values.update({'atomic_'+k:v for k,v in asdict(c.atomic).items()})
             self.set_values(values);self.detectors=np.asarray(c.centers);self.sync_detectors();self.sync_za()
             self.sync_angular_resolution()
@@ -406,13 +404,10 @@ class ProjectWorkspace(ProjectSession):
         r.setdefault('source_overrides',{})[kind]=str(Path(path).resolve())
         if self.selected_record:self.selected_record['source_overrides']=r['source_overrides'];self.browser.registry.persist()
         self.statusBar().showMessage('Original source hash verified. Use These Settings to prepare a rerun.')
-    def export_current_figure(self):
-        widget=self.tabs.currentWidget();figure=getattr(widget,'figure',self.figure)
-        self.export_figure_for(figure)
     def export_figure_for(self,figure):
         path,_=QtWidgets.QFileDialog.getSaveFileName(self,'Export currently displayed plot','','PNG (*.png);;SVG (*.svg)')
         if path:
-            from .normalization_export import save_figure
+            from .result_export import save_figure
             save_figure(figure,path)
     def export_selected_data(self):
         if self.emcd_result is None:return

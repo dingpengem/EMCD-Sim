@@ -4,11 +4,11 @@ from dataclasses import replace
 import threading
 import numpy as np
 import pytest
-from emcd_sim import double_channeling as bw
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.elastic import BeamSet
+from emcd_sim.inelastic_transitions import bloch_double_channeling as bw
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
 from emcd_sim.cancellation import Cancelled
-from emcd_sim.channeling import map_detector_batches
+from emcd_sim.elastic_propagation.dispatch import map_detector_batches
 
 
 @pytest.fixture
@@ -61,6 +61,8 @@ def test_pixel_batches_reuse_reference_and_reject_wrong_energy(elastic,monkeypat
 
 @pytest.mark.parametrize('workers',[1,2,4])
 def test_executor_records_actual_shared_process_activity(workers):
+    from emcd_sim.hardware_resources import cpu_capacity
+    workers=min(workers,cpu_capacity()['logical_processors'])
     barrier=threading.Barrier(workers)
     details={}
     def task(i,cancelled):
@@ -78,7 +80,7 @@ def test_executor_records_actual_shared_process_activity(workers):
 def test_qt_worker_surfaces_executor_failure_without_partial_results(monkeypatch):
     from types import SimpleNamespace
     from emcd_sim.gui import calculation_worker
-    from emcd_sim.structure_geometry import Settings
+    from emcd_sim.crystal_geometry.structure import Settings
     from emcd_sim.forward_settings import NiForwardSettings
     before={t.ident for t in threading.enumerate() if t.name.startswith('ThreadPoolExecutor')}
     def fail(*args,**kwargs):

@@ -15,15 +15,15 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm
 import numpy as np
 
-from emcd_sim.crystal import Crystal
-from emcd_sim.elastic import BeamSet
-from emcd_sim.geometry import Microscope, electron_wavelength_angstrom
-from emcd_sim.scattering import IndependentAtomPotential, FourierCutoffPotential, nickel_lobato_factor
-from emcd_sim.legacy_atomic_factors import configured_legacy_factors
-from emcd_sim.physical_elastic import PhysicalElasticModel
-from emcd_sim.projected_geometry import ProjectedGeometry
-from emcd_sim.projected_potential import prepare_projected_potential, potential_site_labels
-from emcd_sim.multislice_double_channeling import FFTSplitStep
+from emcd_sim.crystal_geometry.lattice import Crystal
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
+from emcd_sim.crystal_geometry.electron_beam import Microscope, electron_wavelength_angstrom
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential, FourierCutoffPotential, nickel_lobato_factor
+from emcd_sim.elastic_propagation.tabulated_factors import configured_legacy_factors
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
+from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
+from emcd_sim.elastic_propagation.projected_potential import prepare_projected_potential, potential_site_labels
+from emcd_sim.elastic_propagation.multislice_fft import FFTSplitStep
 
 ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'outputs/elastic-mott-final-review'
@@ -31,9 +31,9 @@ BASE='859870c2cb6ee9034249aecc890703c571b4cbd4'
 REVIEW_FILES = (
     'README.md', 'docs/INDEX.md', 'docs/USER_GUIDE.md',
     'docs/ELASTIC_ATOMIC_FACTORS.md', 'docs/ELASTIC_PROVIDER_REVIEW.md',
-    'src/emcd_sim/scattering.py', 'src/emcd_sim/elastic.py',
-    'src/emcd_sim/physical_elastic.py', 'src/emcd_sim/legacy_atomic_factors.py',
-    'src/emcd_sim/gui/app.py', 'src/emcd_sim/gui/geometry.py', 'src/emcd_sim/structure_geometry.py',
+    'src/emcd_sim/elastic_propagation/potentials.py', 'src/emcd_sim/elastic_propagation/beam_basis.py',
+    'src/emcd_sim/elastic_propagation/bloch_wave.py', 'src/emcd_sim/elastic_propagation/tabulated_factors.py',
+    'src/emcd_sim/gui/app.py', 'src/emcd_sim/gui/geometry.py', 'src/emcd_sim/crystal_geometry/structure.py',
     'src/emcd_sim/gui/emcd_forward.py', 'tests/test_gui_stage_a.py',
     'tests/test_species_weighted_elastic.py', 'tests/test_legacy_atomic_factors.py',
     'scripts/research/validate_atomic_elastic.py', 'scripts/research/audit_legacy_mott.py',
@@ -60,7 +60,7 @@ def main():
     with (OUT/'ni_provider_comparison.csv').open('w',newline='',encoding='utf-8') as f:
         writer=csv.writer(f);writer.writerow(['g_inverse_angstrom','lobato_angstrom','legacy_angstrom','relative_difference_percent'])
         writer.writerows(zip(g,nickel_lobato_factor(g),table.factor('Ni',g),100*(table.factor('Ni',g)/nickel_lobato_factor(g)-1)))
-    from emcd_sim.structure_geometry import Structure, Settings, elastic_model
+    from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
     # Use the original dependencies as well as the original GUI adapter.
     # Importing an old adapter against the modified solver is not an
     # independent numerical reference.
@@ -71,9 +71,9 @@ def main():
         ('from .elastic import',f'from {old_elastic.__name__} import'),
     ])
     old=archived('gui.geometry', [
-        ('from emcd_sim.scattering import',f'from {old_scattering.__name__} import'),
-        ('from emcd_sim.elastic import',f'from {old_elastic.__name__} import'),
-        ('from emcd_sim.physical_elastic import',f'from {old_physical.__name__} import'),
+        ('from emcd_sim.elastic_propagation.potentials import',f'from {old_scattering.__name__} import'),
+        ('from emcd_sim.elastic_propagation.beam_basis import',f'from {old_elastic.__name__} import'),
+        ('from emcd_sim.elastic_propagation.bloch_wave import',f'from {old_physical.__name__} import'),
     ])
     np.testing.assert_array_equal(nickel_lobato_factor(np.linspace(0,12,1001)),
                                  old_scattering.nickel_lobato_factor(np.linspace(0,12,1001)))

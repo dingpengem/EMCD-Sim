@@ -6,10 +6,10 @@ from unittest.mock import Mock,patch
 import json
 import pytest
 from PySide6 import QtWidgets
-from emcd_sim.structure_geometry import Settings, Structure, align_bragg
+from emcd_sim.crystal_geometry.structure import Settings, Structure, align_bragg
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.parallel_resources import worker_plan, IMPLICATED_DLL_SHA256, native_backend_info
-from emcd_sim.propagation import numerical_info
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info
 from emcd_sim.gui.project_io import config_from_dict
 
 
@@ -72,6 +72,10 @@ def test_introspection_is_read_only_and_queries_actual_threads(monkeypatch):
 def test_memory_uses_actual_manual_concurrency_and_rejects_without_reduction(monkeypatch):
     import emcd_sim.parallel_resources as module
     monkeypatch.setattr(module,'native_backend_info',lambda:native(1))
+    # This test isolates memory admission for a declared 12-CPU system.
+    from emcd_sim.hardware_resources import hardware_snapshot
+    monkeypatch.setattr('emcd_sim.hardware_resources.hardware_snapshot',
+        lambda:dict(hardware_snapshot(),logical_processors=12,available_physical_cores=None,efficiency_classes={}))
     monkeypatch.setattr('emcd_sim.memory_budget.memory_snapshot',lambda:dict(available_ram_mib=32768,process_rss_mib=120))
     cfg=replace(NiForwardSettings(),channeling_model='double',worker_mode='manual',parallel_workers=1)
     one=numerical_info(Structure.nickel(),primary(),cfg)

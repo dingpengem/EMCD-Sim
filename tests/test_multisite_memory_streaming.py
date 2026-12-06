@@ -7,14 +7,15 @@ import pytest
 from ase.build import bulk
 
 from emcd_sim import forward_pipeline as forward
-from emcd_sim import multisite_integration as multisite_integration
-from emcd_sim import propagation as propagation
+from emcd_sim.inelastic_transitions import group_integration as multisite_integration
+from emcd_sim.elastic_propagation import sampling_plan as propagation
 from emcd_sim import memory_budget as memory_budget
-from emcd_sim.detector_signals import integrate_detector_block
-from emcd_sim.structure_geometry import Settings, Structure
+from emcd_sim.detector_response.signals import integrate_detector_block
+from emcd_sim.crystal_geometry.structure import Settings, Structure
 from emcd_sim.parallel_resources import require_supported
-from emcd_sim.multisite import MultiSiteIonization
-from emcd_sim import multisite_spectrum
+from emcd_sim.magnetic_sites.site_groups import MultiSiteIonization
+from emcd_sim.inelastic_transitions import site_energy_windows as multisite_spectrum
+from multisite_reference import unbatched_windowed_intensities
 from test_multisite_forward import system, configuration, RAW_KEYS, PARITY_KEYS
 
 
@@ -25,7 +26,6 @@ def test_blocks_release_raw_arrays_and_match_unbatched_windows(tmp_path,monkeypa
     windows=dict(up=multisite_spectrum.ModeledEdgeWindow((710.,721.)),
                  down=multisite_spectrum.ModeledEdgeWindow((714.,723.)))
     cfg=configuration(angular_maps=angular_maps,selected_edges=(('first',710.),('middle',716.),('last',723.)))
-    original=multisite_spectrum.contract_multisite_spectrum
     original_block=multisite_integration.contract_single_channeling_block
     previous=[];sizes=[]
 
@@ -41,7 +41,7 @@ def test_blocks_release_raw_arrays_and_match_unbatched_windows(tmp_path,monkeypa
     assert len(sizes)>1 and max(sizes)<=propagation.MULTISITE_ENERGY_BATCH
     assert sum(sizes)==len(energy) and all(ref() is None for ref in previous)
     plan=multisite_spectrum.prepare_multisite_spectrum(sites,energy,windows)
-    raw=original(result['model'],structure,sites,result['coherence'],plan,
+    raw=unbatched_windowed_intensities(result['model'],structure,sites,result['coherence'],plan,
         result['qx'].ravel(),result['qy'].ravel(),crystal_to_microscope=result['metadata']['frame'],
         thickness_nm=settings.thickness,reverse_magnetization=True)
     # Original full-grid fractional detector integration, including zero pixels.

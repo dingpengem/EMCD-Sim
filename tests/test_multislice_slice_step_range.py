@@ -7,13 +7,13 @@ import numpy as np
 import pytest
 from PySide6 import QtWidgets
 from emcd_sim.gui.app import MainWindow
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.gui.result_export import export_result
-from emcd_sim.propagation import numerical_info
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info
 from emcd_sim.gui.project_io import save_project, load_project, fingerprints
-from emcd_sim.multislice_double_channeling import ProjectedFFT, incident_fields
+from emcd_sim.elastic_propagation.multislice_fft import ProjectedFFT, incident_fields
 from runtime_fixtures import apply_global_mdff
 
 STEPS = [.04, .5, 1., 2., 5., 10.]
@@ -26,7 +26,7 @@ def small():
                         thickness=.5, beam_cutoff=.9, potential_cutoff=1.8,tilt=(-5.5866881404, 0.0))
     cfg = NiForwardSettings(model='atomic', propagation='fft-multislice',
         grid=9, depth=3, fft_grid=12, subpixels=4, energy_scope='edges',
-        l3=852.7, l2=870., correction=False, centers=((.2,.2),(.2,-.2)))
+        l3=852.7, l2=870., centers=((.2,.2),(.2,-.2)))
     return structure, settings, cfg
 
 

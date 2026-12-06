@@ -1,4 +1,8 @@
 """Focused Stage B default BW/CLI comparison; no multislice or orientation sweep."""
+
+import importlib.util
+if importlib.util.find_spec('emcd_sim.xmcd_postedge_normalization') is None:
+    raise SystemExit('Historical Stage B uses retired XMCD post-edge scaling. Run this script at Git revision b6bdb0c8d0169d12a5e75cdf18987fea4a63ea57 or its original recorded revision.')
 from emcd_sim.study_presets import nickel_geometry_settings
 from emcd_sim.forward_results import selected_edge_metrics
 import argparse,json

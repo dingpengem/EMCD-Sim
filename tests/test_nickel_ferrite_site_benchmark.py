@@ -27,17 +27,17 @@ import numpy as np
 import pytest
 from ase.spacegroup import crystal
 
-from emcd_sim.crystal import Crystal
-from emcd_sim.geometry import electron_wavelength_angstrom
+from emcd_sim.crystal_geometry.lattice import Crystal
+from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
 from emcd_sim import forward_pipeline as forward_pipeline
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.mdff_providers import settings_for_source
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model, geometry, excitation
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model, geometry, excitation
 from emcd_sim.gui.multisite_results import spectral_series, covered_segments
-from emcd_sim.mdff_providers import load_site_group_provider
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow
-from emcd_sim.scattering import IndependentAtomPotential
+from emcd_sim.inelastic_transitions.source_providers import load_site_group_provider
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential
 from single_element_helpers import document
 from test_multisite_forward import configuration, RAW_KEYS
 from test_multisite_scientific_validation import encoded

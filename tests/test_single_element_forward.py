@@ -2,9 +2,9 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from ase.build import bulk
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.mdff_providers import settings_for_source
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
 from emcd_sim.gui.project_io import save_project,load_project,source_status,rerun_reason
 from single_element_helpers import write_source
 

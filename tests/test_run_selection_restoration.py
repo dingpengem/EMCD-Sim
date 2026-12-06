@@ -9,9 +9,9 @@ from ase import Atoms
 from PySide6 import QtCore, QtWidgets, QtTest
 
 from emcd_sim.gui import project_io as io
-from emcd_sim import structure_geometry as structure_data
-from emcd_sim.structure_geometry import Structure, orientation
-from emcd_sim.mdff_providers import settings_for_provider
+from emcd_sim.crystal_geometry import structure as structure_data
+from emcd_sim.crystal_geometry.structure import Structure, orientation
+from emcd_sim.inelastic_transitions.source_providers import settings_for_provider
 from emcd_sim.gui.project_session import capture_configuration, restore_configuration
 from emcd_sim.forward_settings import NiForwardSettings
 from test_project_workflow import app, window, result_fixture, retain, wait
@@ -179,7 +179,7 @@ def test_xmcd_and_explicit_imported_pair_restore_independently(window,tmp_path):
     x=deepcopy(r);x.pop('input_configuration',None)
     source_path=Path(__file__).parents[1]/'data/wien2k_ni/Ni_fm.xmcd'
     cfg=NiForwardSettings(model='xmcd',source=str(source_path),source_sha256=io.sha256(source_path),axis_declared=True,
-        magnetization=(1.,0.,0.),eta=.7345678912345,beta=.61357913579,l3=831.271,l2=848.698,grid=9,depth=11,correction=False)
+        magnetization=(1.,0.,0.),eta=.7345678912345,beta=.61357913579,l3=831.271,l2=848.698,grid=9,depth=11)
     x['config']=cfg;x['metadata']['mdff']=asdict(cfg)
     x['spectra']['energy_ev']=np.linspace(cfg.l3,cfg.l2,len(x['spectra']['energy_ev']))
     x['metadata']['energy_ev']=x['spectra']['energy_ev'].tolist()
@@ -250,7 +250,7 @@ def test_incomplete_legacy_does_not_show_previous_inputs(window,tmp_path):
 def test_legacy_atomic_model_is_not_replaced_by_a_generalized_provider(window,tmp_path):
     w=window
     r,_=global_atomic(tmp_path)
-    cfg=NiForwardSettings(model='atomic',l3=710.,l2=723.,grid=9,depth=7,correction=False)
+    cfg=NiForwardSettings(model='atomic',l3=710.,l2=723.,grid=9,depth=7)
     cfg=replace(cfg,atomic=replace(cfg.atomic,l3_ev=710.,l2_ev=723.))
     r['config']=cfg;r['metadata']['mdff']=asdict(cfg)
     crystal=Structure(Atoms('Ni4',scaled_positions=[[0,0,0],[0,.5,.5],[.5,0,.5],[.5,.5,0]],cell=[3.524]*3,pbc=True))
@@ -275,18 +275,23 @@ def test_older_local_without_providers_restores_available_inputs(window,tmp_path
 
 def test_retired_setting_is_identified_without_reinterpreting_saved_arrays(window,tmp_path):
     w=window;r,_=global_atomic(tmp_path)
-    r['config']=replace(r['config'],correction=True)
+    saved = {'correction': True, 'window': [878., 882.]}
+    r['metadata']['mdff'] = dict(r['metadata'].get('mdff', {}), **saved)
+    r['metadata']['software_commit'] = 'b6bdb0c8d0169d12a5e75cdf18987fea4a63ea57'
     before={k:v.copy() for k,v in r['spectra'].items()}
+    r=io.load_project(io.save_project(r,tmp_path/'historical-post-edge'))
+    assert 'retired' in io.rerun_reason(r)
     add(w,r)
     assert 'retired' in w.run_settings_notice.text() and not w.emcd_button.isEnabled()
-    assert r['config'].correction  # saved scientific inputs remain unchanged
+    assert 'b6bdb0c' in w.run_settings_notice.text()
+    assert {key:r['metadata']['mdff'][key] for key in saved} == saved
     for key,value in before.items():np.testing.assert_array_equal(w.emcd_result['spectra'][key],value)
 
 
 def test_worker_completion_retains_inputs_captured_at_start(window,tmp_path,monkeypatch):
     w=window;r=result_fixture(tmp_path)
     restore_configuration(w,r['configuration'])
-    monkeypatch.setattr('emcd_sim.propagation.numerical_info',lambda *a,**k:dict(bw_beams=2,execution={}))
+    monkeypatch.setattr('emcd_sim.elastic_propagation.sampling_plan.numerical_info',lambda *a,**k:dict(bw_beams=2,execution={}))
     monkeypatch.setattr('emcd_sim.parallel_resources.require_supported',lambda *a:None)
     monkeypatch.setattr('emcd_sim.parallel_resources.bind_allocation',lambda cfg,*a:cfg)
     monkeypatch.setattr(w.compute_resources,'show_estimate',lambda *a:None)

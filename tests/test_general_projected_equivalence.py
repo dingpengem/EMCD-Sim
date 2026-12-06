@@ -1,11 +1,12 @@
 """Frozen reviewed algorithms are controls, never production dependencies."""
+from reference_imports import relocate_physics_imports
 import subprocess,types
 import numpy as np
 import pytest
-from emcd_sim.crystal import fcc_nickel
-from emcd_sim.projected_geometry import ProjectedGeometry
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model
-from emcd_sim.multislice_double_channeling import ProjectedFFT,incident_fields,multislice_double_channeling_response
+from emcd_sim.crystal_geometry.lattice import fcc_nickel
+from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
+from emcd_sim.elastic_propagation.multislice_fft import ProjectedFFT, incident_fields, multislice_double_channeling_response
 
 REVIEW='5652635'
 
@@ -14,7 +15,7 @@ def archived(filename):
     source=subprocess.check_output(['git','show',REVIEW+':src/emcd_sim/'+filename+'.py']).decode('utf-8-sig')
     import sys
     sys.modules[module.__name__]=module
-    exec(compile(source,'reviewed_'+filename+'.py','exec'),module.__dict__)
+    exec(compile(relocate_physics_imports(source, module.__package__),'reviewed_'+filename+'.py','exec'),module.__dict__)
     return module
 
 @pytest.mark.parametrize('zone,target,cutoff',[
@@ -70,7 +71,7 @@ def test_saved_row_sampling_uses_verified_row_and_general_complement():
 
 
 def test_invalid_legacy_target_blocks_reuse_without_raising():
-    from emcd_sim.structure_geometry import structure_snapshot
+    from emcd_sim.crystal_geometry.structure import structure_snapshot
     from emcd_sim.gui.project_io import frame_rerun_reason
     result=dict(settings=Settings(zone=(1,1,1),target=(2,0,0),tilt=(-5.5866881404, 0.0)),metadata=dict(frame=np.eye(3)),structure_snapshot=structure_snapshot(Structure.nickel()))
     assert 'incompatible' in frame_rerun_reason(result)

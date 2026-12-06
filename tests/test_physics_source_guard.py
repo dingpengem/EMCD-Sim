@@ -5,11 +5,14 @@ import json
 import subprocess
 import numpy as np
 import pytest
-from physics_source_guard import ROOT, assert_registered_sources, canonical_sha256
+from physics_source_guard import ROOT, PRE_REFACTOR_BASE, PRE_REFACTOR_KERNELS, assert_registered_sources, canonical_sha256
 
 
 def test_registered_correction_preserves_historical_source_identity():
     manifest = assert_registered_sources()
+    for name, expected in PRE_REFACTOR_KERNELS.items():
+        recorded = subprocess.check_output(['git','show',PRE_REFACTOR_BASE+':'+name],cwd=ROOT)
+        assert canonical_sha256(recorded) == expected
     old = manifest['versions']['legacy_same_index_h_minus_g']
     for name, identity in old['files'].items():
         historical = subprocess.check_output(['git','show',old['base_commit']+':'+name],cwd=ROOT)
@@ -20,11 +23,11 @@ def test_registered_correction_preserves_historical_source_identity():
 
 @pytest.mark.parametrize('ordinary_registration',['checked','already_approved'])
 @pytest.mark.parametrize('path,before,after', [
-    ('src/emcd_sim/double_channeling.py', "'...ab,ba->...'", "'...ab,ab->...'"),
-    ('src/emcd_sim/double_channeling.py',
+    ('src/emcd_sim/inelastic_transitions/bloch_double_channeling.py', "'...ab,ba->...'", "'...ab,ab->...'"),
+    ('src/emcd_sim/inelastic_transitions/bloch_double_channeling.py',
      'np.asarray(incoming_hkl)[:,None,:]-np.asarray(outgoing_hkl)[None,:,:]',
      'np.asarray(outgoing_hkl)[None,:,:]-np.asarray(incoming_hkl)[:,None,:]'),
-    ('src/emcd_sim/multislice_double_channeling.py', 'transition_modes(tensor).conj()', 'transition_modes(tensor)'),
+    ('src/emcd_sim/elastic_propagation/multislice_fft.py', 'reciprocal[:,oi].conj()', 'reciprocal[:,oi]'),
 ])
 def test_guard_rejects_reverted_conventions_without_writing_source(path,before,after,ordinary_registration,monkeypatch):
     if ordinary_registration=='already_approved':

@@ -19,12 +19,12 @@ import numpy as np
 import pytest
 from ase.spacegroup import crystal
 
-from emcd_sim.crystal import Crystal
+from emcd_sim.crystal_geometry.lattice import Crystal
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.mdff_providers import settings_for_source
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model, geometry
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
-from emcd_sim.scattering import IndependentAtomPotential
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model, geometry
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential
 from single_element_helpers import document
 from test_multisite_forward import configuration, RAW_KEYS
 from test_multisite_scientific_validation import encoded, single_site_event

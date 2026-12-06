@@ -5,7 +5,7 @@ import pytest
 from legacy_geometry import Ni117Geometry
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.historical_ni import tensors
-from emcd_sim.geometry import characteristic_qz_angstrom_inv
+from emcd_sim.crystal_geometry.electron_beam import characteristic_qz_angstrom_inv
 
 
 def test_wien2k_axis_is_independent_of_gui_default():
@@ -38,7 +38,7 @@ def test_signed_single_kernel_prediction_and_mirror_parts():
     q=np.array([[.3,.2,z],[.3,-.2,z]])
     c=.17;T=1j*c*np.array([[0,m[2],-m[1]],[-m[2],0,m[0]],[m[1],-m[0],0]])
     C=np.array([[.6,.2+.1j],[.2-.1j,.4]])
-    from emcd_sim.double_channeling import dipole_kernel
+    from emcd_sim.inelastic_transitions.bloch_double_channeling import dipole_kernel
     vectors=np.stack((q,q-[g,0,0]),axis=1);k=dipole_kernel(vectors)
     calculated=np.einsum('ij,pia,ab,pjb->p',C,k,T,k).real
     factor=-2*c*C[0,1].imag/((2*np.pi)**2*np.sum(q*q,axis=1)*np.sum((q-[g,0,0])**2,axis=1))

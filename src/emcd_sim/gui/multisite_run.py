@@ -3,10 +3,10 @@ from copy import deepcopy
 from dataclasses import replace
 import numpy as np
 
-from ..multisite import MultiSiteIonization
-from ..multisite_spectrum import ModeledEdgeWindow, prepare_multisite_spectrum
+from emcd_sim.magnetic_sites.site_groups import MultiSiteIonization
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow, prepare_multisite_spectrum
 from emcd_sim.forward_settings import MultiSiteForwardSettings
-from emcd_sim.propagation import resolve_fft_configuration
+from emcd_sim.elastic_propagation.sampling_plan import resolve_fft_configuration
 
 
 def configuration_equal(left,right,*,portable_source=False):
@@ -83,10 +83,10 @@ def applied_inputs(window, cfg):
     sites.validate_structure(window.structure)
     # Work only on copied references: an open editor cannot alter the worker's inputs.
     sites = MultiSiteIonization(window.structure,[replace(g,mdff_reference=deepcopy(g.mdff_reference)) for g in sites.groups])
-    from ..mdff_providers import load_site_group_provider
+    from emcd_sim.inelastic_transitions.source_providers import load_site_group_provider
     windows = {};selections = []
     requested=getattr(editor,'requested_energy_ev',None)
-    from ..mdff_providers import sampling_mode
+    from emcd_sim.inelastic_transitions.source_providers import sampling_mode
     mode=sampling_mode(cfg)
     if requested is not None and (getattr(editor,'_restored_energy_sampling',mode)!=mode or
             mode=='uniform' and getattr(editor,'_restored_uniform_points',cfg.energy_points)!=cfg.energy_points):requested=None

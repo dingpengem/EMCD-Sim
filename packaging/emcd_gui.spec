@@ -13,7 +13,7 @@ from windows_dependencies import EXCLUDED_MODULES, install_qt_plugin_filter, pre
 check_environment()
 install_qt_plugin_filter()
 required_assets = required_datas(root)
-guide_names = ('INSTALL_WINDOWS.md', 'QUICK_START.md', 'TUTORIAL.md', 'USER_GUIDE.md', 'INDEX.md',
+guide_names = ('INSTALL_WINDOWS.md', 'QUICK_START.md', 'TUTORIAL.md', 'USER_GUIDE.md', 'INDEX.md', 'CLI.md',
     'MDFF_WORKFLOWS.md', 'RELEASE_NOTES_0_9_0_BETA_1.md', 'RELEASE_NOTES_0_9_0_BETA_2.md',
     'RELEASE_NOTES_0_9_0_BETA_3.md',
     'PHASE3_FINAL_REGRESSION_AND_MAIN_INTEGRATION.md', 'PHASE3F2_WINDOWS_NATIVE_ACCEPTANCE.md',
@@ -24,6 +24,11 @@ guide_names = ('INSTALL_WINDOWS.md', 'QUICK_START.md', 'TUTORIAL.md', 'USER_GUID
 documentation = [(str(root/'README.md'), 'documentation'), (str(root/'LICENSE'), 'documentation')]
 documentation += [(str(root/name), 'documentation') for name in ('CITATION.cff', 'CITATION.bib')]
 documentation += [(str(root/'docs'/name), 'documentation/docs') for name in guide_names]
+# Keep the bundled guides' relative links to the development-only CLI example
+# intact without adding an entry point or scanning any result directories.
+cli_example_files = ('input.yaml', 'alpha_Fe_bcc_Im-3m.cif', 'fe-017-two-edge.xmcd')
+documentation += [(str(root/'examples/cli/fe-017'/name), 'documentation/examples/cli/fe-017')
+                  for name in cli_example_files]
 documentation.append((str(root/'docs/benchmarks/windows-macos-20261111/bw_sc_array_comparisons.csv'),
     'documentation/docs/benchmarks/windows-macos-20261111'))
 for image in ('v090b1/site-groups-afm-cr.png', 'v090b1/results-comparison.png',
@@ -40,7 +45,7 @@ stage.mkdir(parents=True, exist_ok=True)
 # Only the explicitly tracked example, never the modified working copy or companions.
 reference = stage / 'Ni_fm.xmcd'
 reference.write_bytes(subprocess.check_output(['git', '-C', str(root), 'show', 'HEAD:data/wien2k_ni/Ni_fm.xmcd']))
-from emcd_sim.gui.runtime import build_info
+from emcd_sim.provenance import build_info
 info = build_info()
 info['label']=os.environ.get('EMCD_GUI_BUILD_LABEL',info['label'])
 info.update(build_utc=datetime.now(timezone.utc).isoformat(), reference_sha256=hashlib.sha256(reference.read_bytes()).hexdigest(),
@@ -52,7 +57,7 @@ from emcd_sim import __version__
 info['application_version']=__version__
 info['runtime_source_sha256']={str(p.relative_to(root/'src')).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in (root/'src/emcd_sim').rglob('*.py')}
 info['gui_source_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (root/'src/emcd_sim/gui').glob('*.py')}
-from emcd_sim.adaptive_scattering import provenance as elastic_provenance
+from emcd_sim.elastic_propagation.adaptive_factors import provenance as elastic_provenance
 info['bundled_elastic_provider']=elastic_provenance()
 info['new_gui_elastic_default']='adaptive-dirac-pade-2026'
 (stage / 'build_info.json').write_text(json.dumps(info, indent=2), encoding='utf-8')

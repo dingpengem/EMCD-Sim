@@ -11,7 +11,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from emcd_sim.detector_signals import relative_dichroism_percent, benchmark_spectra
+from emcd_sim.detector_response.signals import relative_dichroism_percent, benchmark_spectra
 from emcd_sim.gui.prb_benchmark import benchmark_readout
 
 
@@ -49,7 +49,7 @@ def test_peak_is_original_plus_sum_not_even_peak_or_largest_ratio():
     b = benchmark_readout(r)
     assert b['evaluation_energy_ev'] == 109
     assert b['prb_relative_dichroism_percent'] == pytest.approx(10)
-    r['spectra'].update(D_raw=np.full(30, 99.), Sigma_ref=np.full(30, 123.), D_corrected=np.full(30, -456.))
+    r['spectra'].update(D_raw=np.full(30, 99.), Sigma_ref=np.full(30, 123.))
     assert benchmark_readout(r)['prb_relative_dichroism_percent'] == b['prb_relative_dichroism_percent']
 
 
@@ -133,7 +133,7 @@ def test_saved_gui_modes_export_and_no_forward_calls(app, tmp_path):
     from emcd_sim.gui.app import MainWindow
     from emcd_sim.gui.project_io import load_project
     from runtime_fixtures import FORWARD_PATHS, fingerprints
-    from emcd_sim.gui.normalization_export import export_derived, save_figure
+    from emcd_sim.gui.result_export import export_derived, save_figure
     with ExitStack() as guards:
         mocks = [guards.enter_context(patch(name, side_effect=AssertionError('Readout invoked forward calculation'))) for name in FORWARD_PATHS]
         r = load_project(SAVED)

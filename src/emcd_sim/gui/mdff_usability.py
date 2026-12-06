@@ -95,7 +95,7 @@ class ManualTensorEditor(QtWidgets.QWidget):
             self.canvas.draw_idle()
 
     def document(self, element, edge, energies, axis):
-        from ..imported_mdff import CONVENTION
+        from emcd_sim.inelastic_transitions.imported_tensor import CONVENTION
         a = self.matrix(); lo,hi=energies
         if not np.isfinite([lo,hi]).all() or not 0<lo<hi: raise ValueError('Require positive ascending L3 / L2 energies')
         energy=[max(.001,lo-10),lo,hi,hi+10]
@@ -110,7 +110,7 @@ class ManualTensorEditor(QtWidgets.QWidget):
             status='synthetic',convention=CONVENTION,T_plus=packed(a),T_minus=packed(a.conj()),T_even=packed(a.real),manual_constant_editor=1)
 
     def persist(self, workspace, document):
-        from ..imported_mdff import ImportedMDFF
+        from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF
         raw=(json.dumps(document,sort_keys=True,allow_nan=False)+'\n').encode()
         folder=Path(workspace)/'manual_tensors'; folder.mkdir(parents=True,exist_ok=True)
         path=folder/(hashlib.sha256(raw).hexdigest()+'.json')
@@ -284,7 +284,7 @@ class GlobalMDFFDialog(MDFFWorkspace):
         try:
             if self.window.model_box.currentIndex()==0:self.window.validate_xmcd(show_error=False)
             cfg=self.window.global_mdff_draft_settings()
-            from ..mdff_providers import material_reason
+            from emcd_sim.inelastic_transitions.source_providers import material_reason
             reason=material_reason(self.window.structure,cfg)
             if reason:raise ValueError(reason)
         except Exception as exc:

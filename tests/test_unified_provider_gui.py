@@ -7,7 +7,7 @@ from ase import Atoms
 from ase.build import bulk
 from PySide6 import QtWidgets,QtCore
 from emcd_sim.gui.app import MainWindow
-from emcd_sim.structure_geometry import Structure
+from emcd_sim.crystal_geometry.structure import Structure
 from emcd_sim.gui.project_io import save_project,load_project
 from emcd_sim.gui.result_export import export_result
 from test_unified_mdff_providers import oxygen_source,xmcd_source
@@ -28,7 +28,7 @@ def configure(w,channel='single'):
         subpixels=8,fft_grid=16,slice_step=.01,halfwidth=.7,radius=.12))
     w.propagation_box.setCurrentIndex(2);w.channeling_box.setCurrentIndex(channel=='double')
     w.worker_mode.setCurrentIndex(1);w.worker_count.setValue(1)
-    w.detectors=np.array([[.2,.2],[.2,-.2]]);w.sync_detectors();w.correction.setChecked(False)
+    w.detectors=np.array([[.2,.2],[.2,-.2]]);w.sync_detectors()
 
 
 def wait(w,application):
@@ -138,7 +138,7 @@ def test_atomic_input_route_and_failed_generation_clears_stale_state(tmp_path,mo
 
 
 def test_imported_reopen_and_revalidation_clear_acknowledgement(tmp_path,monkeypatch):
-    from emcd_sim.mdff_providers import settings_for_source
+    from emcd_sim.inelastic_transitions.source_providers import settings_for_source
     from single_element_helpers import write_source
     monkeypatch.setenv('EMCD_GUI_WORKSPACE',str(tmp_path/'workspace'))
     application=app();w=MainWindow()

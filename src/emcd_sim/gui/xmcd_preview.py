@@ -58,8 +58,8 @@ class XMCDPreview(QtWidgets.QGroupBox):
         self.snapshot=None;self.input_snapshot=None
         try:
             from emcd_sim.forward_settings import NiForwardSettings
-            from ..wien2k_xmcd import load_wien2k_xmcd
-            from ..mdff_providers import prepare_provider
+            from emcd_sim.inelastic_transitions.wien2k_xmcd import load_wien2k_xmcd
+            from emcd_sim.inelastic_transitions.source_providers import prepare_provider
             start=self.fingerprint()
             if not w.source_info or w.validated_path!=w.source_path.text():
                 raise ValueError('Select and validate a matching five-column XAS/XMCD source in this editing context.')

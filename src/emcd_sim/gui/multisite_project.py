@@ -10,7 +10,7 @@ import numpy as np
 
 from .project_configuration import _encode_config, _decode_config, _records
 from .multisite_results import SPECTRAL_KEYS
-from emcd_sim import structure_geometry as structure_data
+from emcd_sim.crystal_geometry import structure as structure_data
 
 
 def _entry(prefix,entry,shared=False):
@@ -83,8 +83,8 @@ def restore_entry(record,angular,spectra,energy=None):
 
 
 def restore_groups(result,descriptor,angular,spectra):
-    from ..multisite import validate_site_rows
-    from emcd_sim.structure_geometry import restore_structure
+    from emcd_sim.magnetic_sites.site_groups import validate_site_rows
+    from emcd_sim.crystal_geometry.structure import restore_structure
     energy=result['spectra']['energy_ev'];n=result['metadata']['multisite']['selected_atom_count']
     groups={};rows=[]
     for record in descriptor['groups']:
@@ -121,7 +121,7 @@ def restore_context(result,descriptor,manifest,root):
     if descriptor.get('version')!=1:raise ValueError('Unsupported saved multi-site result extension')
     saved=descriptor.get('configuration')
     if saved is not None:
-        from ..multisite_spectrum import ModeledEdgeWindow
+        from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
         state=dict(structure=structure_data.restore_structure(result['structure_snapshot']),settings=result['settings'],
             config=_decode_config(saved['config']),magnetization_mode=saved['magnetization_mode'],
             reverse_magnetization=saved['reverse_magnetization'],

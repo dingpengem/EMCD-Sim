@@ -7,7 +7,7 @@ from .responsive import ResponsiveCanvas as FigureCanvasQTAgg
 from PySide6 import QtWidgets,QtCore
 
 from .normalization_controls import NormalizationControls
-from ..mdff_edges import selected_samples
+from emcd_sim.inelastic_transitions.edge_sampling import selected_samples
 
 from . import result_presentation as presentation
 
@@ -35,7 +35,7 @@ class ResultsView(QtWidgets.QWidget):
         self.method=QtWidgets.QComboBox();row.addWidget(self.method);self.method.currentIndexChanged.connect(self.update_map_choices if kind=='maps' else self.redraw)
         self.choice.setVisible(kind!='comparison');self.method.setVisible(kind!='comparison')
         self.field=QtWidgets.QComboBox();self.field.addItem('All six fields',None)
-        for title,key in [('Magnetic odd','I_mag'),('Magnetic paired','D_mag'),('Nonmagnetic paired','D_nonmag'),('Nonmagnetic even','I_nonmag'),('Total +M','I_plus'),('Raw paired A-B','D_raw'),('Corrected paired A-B','D_corrected'),('Residual even','D_nonmag_residual')]:self.field.addItem(title,key)
+        for title,key in [('Magnetic odd','I_mag'),('Magnetic paired','D_mag'),('Nonmagnetic paired','D_nonmag'),('Nonmagnetic even','I_nonmag'),('Total +M','I_plus'),('Raw paired A-B','D_raw')]:self.field.addItem(title,key)
         self.field.setVisible(kind=='maps');self.field.currentTextChanged.connect(self.redraw)
         self.component_mode=QtWidgets.QComboBox()
         from .component_display import MODES
@@ -138,7 +138,7 @@ class ResultsView(QtWidgets.QWidget):
                     unique=sum(s['edge_label']==sample['edge_label'] for s in energies)==1
                     self.choice.addItem((sample['edge_label'] if unique else sample['label'])+' zoom',sample['energy_ev'])
         if not multisite:self.normalization.set_result(result)
-        from emcd_sim.propagation import METHOD_NAMES
+        from emcd_sim.elastic_propagation.sampling_plan import METHOD_NAMES
         options=list(result.get('methods',{result.get('method','bloch'):result}))
         if len(options)==2 and not multisite:options.append('difference' if self.kind in ('maps','diffraction') else 'overlay')
         self.method.blockSignals(True);self.method.clear()
@@ -273,7 +273,7 @@ class ResultsView(QtWidgets.QWidget):
             if value is not None and energy is not None:text=f'PRB {value:+.4f}% at {energy:.4f} eV'
         self.benchmark_section.header.setText(text);self.benchmark_section.header.setToolTip(self.prb_benchmark.compact_summary.text())
     def export_derived(self):
-        from .normalization_export import export_derived
+        from .result_export import export_derived
         from pathlib import Path
         from datetime import datetime
         multisite=self.result is not None and self.result['config'].model=='multisite'

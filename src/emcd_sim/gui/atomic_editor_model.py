@@ -7,7 +7,7 @@ import copy
 import sys
 import numpy as np
 from ase.data import atomic_numbers, chemical_symbols, atomic_names
-from ..atomic_ionization import AtomicMaterialParameters, ORBITALS
+from emcd_sim.inelastic_transitions.atomic_model import AtomicMaterialParameters, ORBITALS
 
 MAX_SAMPLES = 4096  # Explicit GUI allocation limit, not a scientific convergence claim.
 EDGE_SUBSET_SHA256 = 'c1148890893361165a8cdfbfd6bdf5b54dfd16a2b669e5620596b775e87fd9bb'

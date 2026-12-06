@@ -5,14 +5,14 @@ from time import perf_counter
 import numpy as np
 from .cancellation import Cancelled, check_cancelled
 from emcd_sim.forward_settings import MultiSiteForwardSettings
-from emcd_sim.forward_results import assemble_forward_result
-from .detector_signals import integrate_detector_block
-from emcd_sim.multisite_integration import integrate_single_channeling_spectrum, integrate_double_channeling_spectrum
-from .mdff_providers import prepare_provider
-from emcd_sim.structure_geometry import elastic_model, geometry
-from .geometry import VirtualDetector
-from .simulation import EMCDSimulation
-from .multislice_reference import coherence_from_amplitudes
+from emcd_sim.detector_response.results import assemble_forward_result
+from emcd_sim.detector_response.signals import integrate_detector_block
+from emcd_sim.inelastic_transitions.group_integration import integrate_single_channeling_spectrum, integrate_double_channeling_spectrum
+from emcd_sim.inelastic_transitions.source_providers import prepare_provider
+from emcd_sim.crystal_geometry.structure import elastic_model, geometry
+from emcd_sim.detector_response.apertures import VirtualDetector
+from emcd_sim.detector_response.result_types import EMCDSimulation
+from emcd_sim.elastic_propagation.beam_basis import coherence_from_amplitudes
 
 
 __all__ = ['calculate']
@@ -51,11 +51,11 @@ def _calculate_uniform(structure,settings,cfg,progress=lambda s:None,cancelled=l
     centers=np.asarray(cfg.centers,float)
     if centers.shape!=(2,2) or not np.isfinite(centers).all() or not np.isfinite(cfg.radius) or cfg.radius<=0:
         raise ValueError('Two explicit finite detector centers and a positive radius are required')
-    from emcd_sim.propagation import numerical_info, resolve_fft_configuration
+    from emcd_sim.elastic_propagation.sampling_plan import numerical_info, resolve_fft_configuration
     cfg=resolve_fft_configuration(structure,settings,cfg)
     from emcd_sim.memory_budget import reserve_memory
-    from .mdff_providers import prepare_provider
-    from .mdff_providers import provider_energy_grid
+    from emcd_sim.inelastic_transitions.source_providers import prepare_provider
+    from emcd_sim.inelastic_transitions.source_providers import provider_energy_grid
     actual_energy=provider_energy_grid(prepare_provider(cfg),cfg,energy_ev)
     info=numerical_info(structure,settings,replace(cfg,energy_points=len(actual_energy)))
     if execution_policy is not None and execution_policy['effective_workers']!=info['execution']['effective_workers']:
@@ -94,7 +94,7 @@ def _calculate_uniform_prepared(structure,settings,cfg,progress,cancelled,*,ener
     provider=prepare_provider(cfg)
     reason=provider.material_reason(structure)
     if reason:raise ValueError(reason)
-    from .mdff_providers import provider_energy_grid
+    from emcd_sim.inelastic_transitions.source_providers import provider_energy_grid
     energy=provider_energy_grid(provider,cfg,energy_ev);elastic=elastic_model(structure,settings,systematic_row=cfg.systematic_row);_,R,hkl,g,_=geometry(structure,settings,systematic_row=cfg.systematic_row)
     if settings.target not in hkl or settings.target==(0,0,0):raise ValueError('Select a nonzero target in the finite diffraction basis')
     memory=64*cfg.grid**2*len(hkl)**2/2**20
@@ -106,8 +106,8 @@ def _calculate_uniform_prepared(structure,settings,cfg,progress,cancelled,*,ener
         provider.simulation_magnetization)
     # Direct integration requires full physical aperture coverage as well.
     if any(max(abs(np.asarray(p)))+cfg.radius>cfg.halfwidth for p in cfg.centers):raise ValueError('Map halfwidth must fully cover both physical detector apertures')
-    from emcd_sim.channeling import propagate
-    from emcd_sim.propagation import compare_methods, numerical_info
+    from emcd_sim.elastic_propagation.dispatch import propagate
+    from emcd_sim.elastic_propagation.sampling_plan import compare_methods, numerical_info
     # Report the resolved grid, not the requested uniform-point control. Keep
     # cfg unchanged so legacy projects retain their original sampling request.
     info=numerical_info(structure,settings,replace(cfg,energy_points=len(energy)),hkl=hkl,check_memory=False)
@@ -130,7 +130,7 @@ def _calculate_uniform_prepared(structure,settings,cfg,progress,cancelled,*,ener
         psi=waves[method]
         stage('Constructing '+method+' depth coherence');C=coherence_from_amplitudes(z,psi)
         stage('Calculating '+method+' EELS and EMCD')
-        from emcd_sim.channeling import calculate_detector_signals
+        from emcd_sim.elastic_propagation.dispatch import calculate_detector_signals
         checkpoint=(lambda e,data:energy_checkpoint(method,e,data)) if energy_checkpoint is not None else None
         prepared=calculate_detector_signals(model,settings,cfg,method,C,energy,ts,stage,cancelled,prepared_incoming,energy_checkpoint=checkpoint,
             execution_workers=execution_policy['effective_workers'][method] if execution_policy else None,
@@ -149,7 +149,7 @@ def _calculate_uniform_prepared(structure,settings,cfg,progress,cancelled,*,ener
     # contain the enclosing collection, avoiding recursive/ambiguous dimensions.
     result=dict(primary,methods=methods,comparison=comparison,fft=fft_info)
     result['metadata']=dict(primary['metadata'],method_labels=list(methods),comparison=comparison)
-    from emcd_sim.structure_geometry import structure_snapshot
+    from emcd_sim.crystal_geometry.structure import structure_snapshot
     result['structure_snapshot']=structure_snapshot(structure)
     for r in methods.values():r['structure_snapshot']=result['structure_snapshot']
     stage('Preparing result visualizations')
@@ -184,7 +184,7 @@ def _calculate_multisite(structure,settings,sites,cfg,progress=lambda s:None,
     """Multi-site Single or Double Channeling with BW or FFT Multislice.
 
     Supply a common energy_ev covered by ALL providers, or energy_windows
-    mapping group IDs to multisite_spectrum.ModeledEdgeWindow declarations.
+    mapping group IDs to site_energy_windows.ModeledEdgeWindow declarations.
     Independent window grids are merged; sources cover their own complete
     modeled windows, without extrapolation. Unlisted groups are explicitly
     omitted from the partial spectrum but remain in its denominator.
@@ -198,12 +198,12 @@ def _calculate_multisite(structure,settings,sites,cfg,progress=lambda s:None,
     rescaling, physical tail prediction, GUI or project persistence is provided.
     """
     from .cancellation import check_cancelled
-    from .multisite import MultiSiteIonization
-    from .multisite_spectrum import prepare_multisite_spectrum
-    from emcd_sim.propagation import resolve_fft_configuration, numerical_info, compare_methods
-    from emcd_sim.channeling import propagate
+    from emcd_sim.magnetic_sites.site_groups import MultiSiteIonization
+    from emcd_sim.inelastic_transitions.site_energy_windows import prepare_multisite_spectrum
+    from emcd_sim.elastic_propagation.sampling_plan import resolve_fft_configuration, numerical_info, compare_methods
+    from emcd_sim.elastic_propagation.dispatch import propagate
     from emcd_sim.memory_budget import reserve_memory
-    from emcd_sim.channeling import angular_schedule
+    from emcd_sim.elastic_propagation.dispatch import angular_schedule
 
     def stage(message):
         check_cancelled(cancelled)
@@ -218,7 +218,6 @@ def _calculate_multisite(structure,settings,sites,cfg,progress=lambda s:None,
     if double:
         if cfg.propagation not in ('bloch','fft-multislice'):
             raise ValueError('Multi-site Double Channeling requires an individual Bloch-wave or FFT Multislice run')
-    if cfg.correction:raise ValueError('Multi-site post-edge correction is not supported')
     if not isinstance(reverse_magnetization,bool):raise ValueError('Global reversal must be a boolean')
     if not isinstance(sites,MultiSiteIonization):raise ValueError('Explicit multi-site assignments required')
     sites.validate_structure(structure)
@@ -279,7 +278,7 @@ def _calculate_multisite(structure,settings,sites,cfg,progress=lambda s:None,
             start=perf_counter()
             incoming=None
             if double and method=='bloch':
-                from .double_channeling import prepare_incoming_bloch
+                from emcd_sim.inelastic_transitions.bloch_double_channeling import prepare_incoming_bloch
                 incoming=prepare_incoming_bloch(elastic,settings.thickness,cfg.depth,cancelled=cancelled)
                 waves,method_fft={method:incoming.fields},{}
             else:
@@ -297,14 +296,14 @@ def _calculate_multisite(structure,settings,sites,cfg,progress=lambda s:None,
                     rotation,settings.thickness,incoming,info['execution']['effective_workers'][method],reverse_magnetization,stage,cancelled,
                     propagation=method,prepared_fft=prepared_fft,potential_cutoff=settings.potential_cutoff)
             elif double and method=='bloch':
-                from .multisite_double_channeling import contract_multisite_bloch_double
+                from emcd_sim.inelastic_transitions.group_double_channeling import contract_multisite_bloch_double
                 raw=contract_multisite_bloch_double(model,sites,plan,qx.ravel()[support],qy.ravel()[support],
                     crystal_to_microscope=rotation,thickness_nm=settings.thickness,depth_steps=cfg.depth,
                     method='analytic' if cfg.systematic_row else 'numerical',memory_budget_mib=cfg.calculation_memory_budget_mib,
                     prepared_incoming=incoming,reverse_magnetization=reverse_magnetization,cancelled=cancelled,
                     execution_workers=info['execution']['effective_workers'][method],progress=stage)
             elif double:
-                from .multisite_double_channeling import contract_multisite_ms_double
+                from emcd_sim.inelastic_transitions.group_double_channeling import contract_multisite_ms_double
                 grid,fields=prepared_fft
                 raw=contract_multisite_ms_double(model,sites,plan,qx.ravel()[support],qy.ravel()[support],
                     crystal_to_microscope=rotation,thickness_nm=settings.thickness,depth_steps=cfg.depth,
@@ -350,7 +349,7 @@ def _calculate_multisite(structure,settings,sites,cfg,progress=lambda s:None,
             methods[method]=result
             del raw
         # Revalidate every source after both methods and all postprocessing.
-        from .mdff_providers import source_for
+        from emcd_sim.inelastic_transitions.source_providers import source_for
         for group in sites.groups:
             stage('Revalidating '+group.group_id+' MDFF source')
             source_for(group.mdff_reference)
@@ -358,7 +357,7 @@ def _calculate_multisite(structure,settings,sites,cfg,progress=lambda s:None,
         primary=methods.get('bloch',next(iter(methods.values())))
         result=dict(primary,methods=methods,comparison=comparison,fft=fft_info)
         result['metadata']=dict(primary['metadata'],method_labels=list(methods),comparison=comparison)
-        from emcd_sim.structure_geometry import structure_snapshot
+        from emcd_sim.crystal_geometry.structure import structure_snapshot
         snapshot=structure_snapshot(structure)
         result['structure_snapshot']=snapshot
         for method_result in methods.values():method_result['structure_snapshot']=snapshot

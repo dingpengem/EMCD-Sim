@@ -6,8 +6,8 @@ import pytest
 from ase import Atoms
 from ase.build import bulk
 
-from emcd_sim.ionization_sites import IonizationSites
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.magnetic_sites.active_atoms import IonizationSites
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
 
 
 def group(name, element, indices, direction=(0, 0, 1), reference='source.json', **kw):

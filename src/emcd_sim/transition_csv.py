@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .mdff_tensor import TransitionDataset
+from emcd_sim.inelastic_transitions.tensors import TransitionDataset
 
 REQUIRED = ("energy_ev", "dx_re", "dx_im", "dy_re", "dy_im", "dz_re", "dz_im",
             "weight", "edge", "site")

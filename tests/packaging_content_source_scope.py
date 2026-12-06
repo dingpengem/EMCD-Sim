@@ -40,7 +40,8 @@ def read(root, path, overrides=None):
     if overrides is not None and path in overrides:
         return overrides[path]
     try:
-        return (root/path).read_bytes()
+        from physics_core_scope import read_version
+        return read_version(root/path,path)
     except OSError as error:
         raise AssertionError('Missing packaging scope path: '+path) from error
 

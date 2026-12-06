@@ -3,7 +3,7 @@ import numpy as np
 from PySide6 import QtCore,QtWidgets
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg,NavigationToolbar2QT
-from ..imported_mdff import ImportedMDFF,CONVENTION,psd_tensor,proper_frame
+from emcd_sim.inelastic_transitions.imported_tensor import ImportedMDFF, CONVENTION, psd_tensor, proper_frame
 from .atomic_editor_model import EDITOR_TAG
 
 CONSTRUCTION = '''How Is the MDFF Tensor T(E) Constructed?
@@ -55,7 +55,7 @@ class TensorSpectrumPreview(QtWidgets.QDialog):
 
     def __init__(self,source,parent=None):
         super().__init__(parent)
-        from ..mdff_providers import ReversedProviderPair
+        from emcd_sim.inelastic_transitions.source_providers import ReversedProviderPair
         original=source.source if isinstance(source,ReversedProviderPair) else source
         if not isinstance(original,ImportedMDFF) or source.metadata.get('convention')!=CONVENTION:
             raise ValueError('Preview requires a validated source and the accepted tensor convention')

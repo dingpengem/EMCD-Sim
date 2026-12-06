@@ -3,7 +3,7 @@ from dataclasses import replace, asdict
 import json
 import numpy as np
 from PySide6 import QtCore, QtWidgets
-from emcd_sim.structure_geometry import geometry, excitation
+from emcd_sim.crystal_geometry.structure import geometry, excitation
 from ..historical_ni import material_reason
 
 
@@ -37,7 +37,7 @@ def resolve_parameters(structure, settings, cfg):
     resolved=replace(settings,beam_cutoff=values['beam'],potential_cutoff=values['potential'])
     hkl=geometry(structure,resolved,systematic_row=cfg.systematic_row)[2]
     if cfg.propagation!='bloch':
-        from emcd_sim.propagation import numerical_info
+        from emcd_sim.elastic_propagation.sampling_plan import numerical_info
         # Start with the released/reference mesh; never shrink it. A two-index
         # guard band below adds a margin to exact geometry-specific support.
         last=''
@@ -45,7 +45,7 @@ def resolve_parameters(structure, settings, cfg):
             candidate=replace(cfg,fft_grid=mesh,depth=values['depth'],slice_step=values['slice_step'])
             try:
                 numerical_info(structure,resolved,candidate,hkl=hkl,check_memory=False)
-                from emcd_sim.structure_geometry import projected_geometry_from_oriented_crystal
+                from emcd_sim.crystal_geometry.structure import projected_geometry_from_oriented_crystal
                 crystal=geometry(structure,resolved,systematic_row=cfg.systematic_row)[0]
                 projected_geometry_from_oriented_crystal(resolved,crystal,cfg.fft_generators).harmonics(mesh-4,max(resolved.beam_cutoff,resolved.potential_cutoff))
                 values['fft_grid']=mesh;break
@@ -79,7 +79,7 @@ class NumericalSettingsUI:
         fields = dict(propagation=('bloch','fft-multislice','both')[self.propagation_box.currentIndex()],
             channeling_model=('single','double')[self.channeling_box.currentIndex()],
             **self.sampling_fields(), centers=tuple(tuple(p) for p in self.detectors),
-            systematic_row=self.row_projection.isChecked(), correction=False,
+            systematic_row=self.row_projection.isChecked(),
             **self.compute_resources.settings(), fft_generators=self.saved_fft_generators())
         for key in FORWARD_SPIN_KEYS:
             fields[key] = self.spin[key].value()

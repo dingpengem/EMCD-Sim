@@ -15,14 +15,15 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from emcd_sim.geometry import VirtualDetector, characteristic_qz_angstrom_inv
-from emcd_sim import channeling as channeling
+from emcd_sim.detector_response.apertures import VirtualDetector
+from emcd_sim.crystal_geometry.electron_beam import characteristic_qz_angstrom_inv
+from emcd_sim.elastic_propagation import dispatch as channeling
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.historical_ni import tensors
-from emcd_sim.mdff_providers import settings_for_source
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model, geometry
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model, geometry
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
 from historical_xmcd_test_support import historical_xmcd_source, HISTORICAL_XMCD_SHA256
 from single_element_helpers import document
 from test_multisite_forward import configuration, system, RAW_KEYS, PARITY_KEYS
@@ -71,7 +72,7 @@ def test_historical_ni_matched_thicknesses(tmp_path, old_contract, method, chann
         'centers', 'radius', 'worker_mode', 'parallel_workers', 'propagation',
         'channeling_model', 'systematic_row', 'angular_maps')}
     historical = NiForwardSettings(**fields, source=str(historical_xmcd_source(tmp_path)),
-        source_sha256=HISTORICAL_XMCD_SHA256, axis_declared=True, correction=False,
+        source_sha256=HISTORICAL_XMCD_SHA256, axis_declared=True,
         energy_scope='edges')
     energy = np.array([historical.l3, historical.l2])
     pair = [t.tensor_angstrom2_per_ev for t in tensors(historical, energy, np.eye(3))]
@@ -144,7 +145,7 @@ def cr_case(tmp_path, unequal):
 def test_ni_bounded_depth_quadrature_against_independent_gauss(tmp_path):
     """Isolate depth error; detector centers only, not angular/basis convergence."""
     cfg = NiForwardSettings(source=str(historical_xmcd_source(tmp_path)), axis_declared=True,
-                          source_sha256=HISTORICAL_XMCD_SHA256, correction=False)
+                          source_sha256=HISTORICAL_XMCD_SHA256)
     structure = Structure.nickel()
     queries = np.array([[.2, .2], [.2, -.2]])
     for thickness in (2., 10.):
@@ -241,8 +242,8 @@ def test_bcc_cr_independent_events_and_symmetry(tmp_path, method, channel, unequ
     expected_spectra = {key: sum(g.multiplicity*result['groups'][g.group_id]['spectra'][key]
                        for g in sites.groups)/2 for key in RAW_KEYS+PARITY_KEYS}
     for key, expected in expected_spectra.items():
-        if method=='bloch' and channel=='double' and unequal and key in ('M_A','M_B','D_mag'):
-            # The two positive pixel/group reductions commute only in exact
+        if unequal and (method=='fft-multislice' or channel=='double') and key in ('M_A','M_B','D_mag'):
+            # FFT and Bloch double-channeling pixel/group reductions commute only in exact
             # arithmetic. Zero-weight terms are exact, so count their nonzero
             # support, and scale by parent intensities rather than weak M.
             budget=gamma(2*int(support.sum())+2*len(sites.groups)+10)

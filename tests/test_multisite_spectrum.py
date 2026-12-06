@@ -7,14 +7,14 @@ import pytest
 from ase import Atoms
 
 from emcd_sim import forward_pipeline as forward_pipeline
-from emcd_sim import channeling as channeling
-from emcd_sim import propagation as propagation
+from emcd_sim.elastic_propagation import dispatch as channeling
+from emcd_sim.elastic_propagation import sampling_plan as propagation
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.mdff_providers import settings_for_source
-from emcd_sim.structure_geometry import Structure, Settings
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
-from emcd_sim.multisite_single_channeling import run_multisite_with_coherence
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow, prepare_multisite_spectrum
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
+from emcd_sim.crystal_geometry.structure import Structure, Settings
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+from multisite_reference import unbatched_group_intensities
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow, prepare_multisite_spectrum
 from single_element_helpers import document
 from test_multisite_forward import configuration, RAW_KEYS, PARITY_KEYS
 
@@ -64,7 +64,7 @@ def independently_accumulated(method,structure,settings,sites):
         entry=method['groups'][group.group_id]
         mask=np.asarray(entry['metadata']['coverage']['active_energy_mask'])
         if not mask.any():continue
-        raw=run_multisite_with_coherence(method['model'],MultiSiteIonization(structure,[group]),
+        raw=unbatched_group_intensities(method['model'],MultiSiteIonization(structure,[group]),
             method['coherence'],energy[mask],method['qx'],method['qy'],
             crystal_to_microscope=np.asarray(method['metadata']['frame']),thickness_nm=settings.thickness)
         for state in ('plus','minus'):

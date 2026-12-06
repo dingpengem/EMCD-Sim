@@ -1,7 +1,7 @@
 """Explicit acceptance cells and analytical references, independent of engine geometry."""
 import numpy as np
 from ase import Atoms
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 
 
 def cases():
@@ -43,15 +43,15 @@ def independent_factor(structure,hkl,factors,b=0.):
 
 
 def bw_ms(structure,settings,mesh=32,step=.005,beam_cutoff=None):
-    from emcd_sim.structure_geometry import geometry
-    from emcd_sim.scattering import IndependentAtomPotential,FourierCutoffPotential,elastic_reflection_allowed
-    from emcd_sim.elastic_providers import factors_for_provider
-    from emcd_sim.elastic import BeamSet
-    from emcd_sim.physical_elastic import PhysicalElasticModel
-    from emcd_sim.projected_geometry import ProjectedGeometry
-    from emcd_sim.projected_potential import prepare_projected_potential,potential_site_labels
-    from emcd_sim.geometry import electron_wavelength_angstrom
-    from emcd_sim.multislice_double_channeling import FFTSplitStep
+    from emcd_sim.crystal_geometry.structure import geometry
+    from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential, FourierCutoffPotential, elastic_reflection_allowed
+    from emcd_sim.elastic_propagation.factor_providers import factors_for_provider
+    from emcd_sim.elastic_propagation.beam_basis import BeamSet
+    from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
+    from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
+    from emcd_sim.elastic_propagation.projected_potential import prepare_projected_potential, potential_site_labels
+    from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
+    from emcd_sim.elastic_propagation.multislice_fft import FFTSplitStep
     crystal,frame,_,_,microscope=geometry(structure,settings)
     potential=IndependentAtomPotential(crystal,atomic_factors=factors_for_provider(crystal.species,settings.elastic_provider))
     projected=ProjectedGeometry.from_oriented(crystal,settings.zone,settings.target,labels=potential_site_labels(potential))

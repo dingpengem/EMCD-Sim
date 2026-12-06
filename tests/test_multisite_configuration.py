@@ -14,16 +14,16 @@ import pytest
 from ase import Atoms
 from ase.build import bulk
 
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow
-from emcd_sim.mdff_providers import load_provider
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
+from emcd_sim.inelastic_transitions.source_providers import load_provider
 from emcd_sim.gui import project_io as io
-from emcd_sim import structure_geometry as structure_data
-from emcd_sim.structure_geometry import Structure, Settings
+from emcd_sim.crystal_geometry import structure as structure_data
+from emcd_sim.crystal_geometry.structure import Structure, Settings
 from emcd_sim.forward_settings import NiForwardSettings
 from emcd_sim.cancellation import Cancelled
 from emcd_sim.forward_settings import MultiSiteForwardSettings
-from emcd_sim.mdff_providers import settings_for_source, settings_for_provider
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source, settings_for_provider
 from single_element_helpers import document
 
 
@@ -60,7 +60,7 @@ def configuration(atoms,groups,**kwargs):
 def no_physical_calculation(monkeypatch):
     def forbidden(*args,**kwargs):pytest.fail('Configuration IO called a numerical propagation/result loader')
     monkeypatch.setattr(io,'_read_npz',forbidden)
-    monkeypatch.setattr('emcd_sim.structure_geometry.elastic_model',forbidden)
+    monkeypatch.setattr('emcd_sim.crystal_geometry.structure.elastic_model',forbidden)
     monkeypatch.setattr('emcd_sim.forward_pipeline.calculate',forbidden)
 
 
@@ -113,7 +113,7 @@ def headless_import(name,*args,**kwargs):
     return original_import(name,*args,**kwargs)
 builtins.__import__=headless_import
 import numpy as np
-from emcd_sim.structure_geometry import Structure, Settings, structure_snapshot, restore_structure, structures_match, orientation, geometry, projected_geometry_from_oriented_crystal, align_bragg, excitation
+from emcd_sim.crystal_geometry.structure import Structure, Settings, structure_snapshot, restore_structure, structures_match, orientation, geometry, projected_geometry_from_oriented_crystal, align_bragg, excitation
 original=Structure.nickel() if sys.argv[1]=='Ni' else Structure.from_cif(sys.argv[2])
 snapshot=structure_snapshot(original)
 restored=restore_structure(json.loads(json.dumps(snapshot)))
@@ -262,7 +262,7 @@ def test_incomplete_local_drafts_survive_modes_without_inference(tmp_path,mode):
 
 
 def test_xmcd_declarations_scale_reversal_and_external_policy(tmp_path):
-    from emcd_sim.imported_mdff import CONVENTION
+    from emcd_sim.inelastic_transitions.imported_tensor import CONVENTION
     e = np.linspace(704,730,9);n = 1+np.exp(-((e-710)/2)**2);m = .05*np.exp(-((e-710)/2)**2)
     path = tmp_path/'Fe.xmcd';np.savetxt(path,np.column_stack((e,n+m,n-m,2*m,2*n)))
     declaration = dict(element='Fe',edge='L2,3',selected_ev=dict(L3=710,L2=723),magnetization_crystal=[0,0,1],

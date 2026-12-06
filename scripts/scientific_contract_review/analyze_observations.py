@@ -79,8 +79,8 @@ with (OUT/'array_errors.csv').open('w',newline='',encoding='utf-8') as f:
 rounding=[]
 for case in ('a1','a2','c1'):
     folder=ROOT/(case+'-layout-capture');d=json.loads((folder/'capture.json').read_text());v=np.load(folder/'observed_arrays.npz')
-    new=next(x for x in d['operations'] if x['module']=='emcd_sim.double_channeling' and x['function']=='_numerical_site_responses')
-    old=next(x for x in d['operations'] if x['module']!='emcd_sim.double_channeling' and x['function']=='depth_response')
+    new=next(x for x in d['operations'] if x['module']=='emcd_sim.inelastic_transitions.bloch_double_channeling' and x['function']=='_numerical_site_responses')
+    old=next(x for x in d['operations'] if x['module']!='emcd_sim.inelastic_transitions.bloch_double_channeling' and x['function']=='depth_response')
     def get(op,name):return restore(v[op['prefix']+'/'+name],op['layouts'][name])
     ao,bo,ko=get(old,'a'),get(old,'b'),get(old,'k');an,bn,kn=get(new,'a'),get(new,'b'),get(new,'kernel');t=old['thickness_nm']
     assert np.array_equal(ao,an) and np.array_equal(ko,kn)

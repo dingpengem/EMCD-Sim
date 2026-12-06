@@ -13,14 +13,17 @@ from ase.build import bulk
 from PySide6 import QtCore,QtWidgets,QtTest
 
 from emcd_sim.gui.app import MainWindow
-from emcd_sim.structure_geometry import Structure
+from emcd_sim.crystal_geometry.structure import Structure
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.mdff_providers import settings_for_source
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
 from emcd_sim.gui.multisite_run import applied_inputs
 from emcd_sim.gui.multisite_results import comparison_text,covered_segments
-from emcd_sim.multisite import IonizationSiteGroup,MultiSiteIonization
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
 from single_element_helpers import document
 from runtime_fixtures import apply_global_mdff
+
+
+from runtime_fixtures import set_viewer_site_groups
 
 RAW = ('I_A_plus','I_B_plus','I_A_minus','I_B_minus','N_A','N_B','M_A','M_B','D_raw','D_mag','D_nonmag')
 
@@ -50,10 +53,10 @@ def controls(window, structure, method='bloch', channel='single'):
                       (window.channeling_box,0 if channel=='single' else 1),(window.energy_scope,window.energy_scope.findData('edges')),(window.worker_mode,1)]:
         with QtCore.QSignalBlocker(box):box.setCurrentIndex(index)
     window.worker_count.setValue(1)
-    from emcd_sim.elastic_providers import LOBATO,ADAPTIVE
+    from emcd_sim.elastic_propagation.factor_providers import LOBATO, ADAPTIVE
     provider = LOBATO if set(structure.atoms.get_chemical_symbols()) == {'Ni'} else ADAPTIVE
     with QtCore.QSignalBlocker(window.elastic_provider_box):window.elastic_provider_box.setCurrentIndex(window.elastic_provider_box.findData(provider))
-    with QtCore.QSignalBlocker(window.correction):window.correction.setChecked(False)
+
     with QtCore.QSignalBlocker(window.angular_maps):window.angular_maps.setChecked(True)
     window.set_values(dict(kv=200,thickness=.1,beam=.6,potential=1.2,grid=9,depth=3,subpixels=4,
         fft_grid=12,slice_step=.02,halfwidth=.7,radius=.12,tx=-5,ty=7))
@@ -86,7 +89,7 @@ def sites_for(tmp_path,kind='Cr'):
 
 def bind(window, sites):
     window.show_structure_viewer();viewer = window.structure_viewer
-    viewer.set_magnetization_mode('local');viewer.set_site_groups(sites)
+    viewer.set_magnetization_mode('local');set_viewer_site_groups(viewer, sites)
     viewer.editor.apply();window.emcd_stale()
     return viewer.editor
 
@@ -209,11 +212,6 @@ def test_pending_mdff_and_unsupported_requests_are_actionable(window,tmp_path):
     assert window.worker is None and 'pending MDFF' in window.test_errors[-1]
     dialog.reject();assert not dialog.has_unapplied_edits()
     assert applied_inputs(window,window.forward_settings())[1].groups
-    cfg,inputs,windows,reverse,_=applied_inputs(window,window.forward_settings())
-    with pytest.raises(ValueError,match='post-edge correction'):
-        calculate(structure,window.settings(),replace(cfg,correction=True),sites=inputs,
-            energy_windows=windows,reverse_magnetization=reverse)
-    assert window.worker is None and not window.forward_settings().correction
     with QtCore.QSignalBlocker(window.channeling_box):window.channeling_box.setCurrentIndex(1)
     with QtCore.QSignalBlocker(window.propagation_box):window.propagation_box.setCurrentIndex(2)
     window.test_errors.clear();window.start_emcd()

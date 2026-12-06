@@ -3,15 +3,15 @@ import numpy as np
 import pytest
 from scipy.linalg import expm
 from ase.build import bulk
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.mdff_providers import settings_for_source
-from emcd_sim.double_channeling import BlochStates,depth_response,equivalent_site_phases,double_channeling_response,intensities_from_response
-from emcd_sim.single_channeling_tensor import _tensor_angular_maps
-from emcd_sim.ionization_sites import IonizationSites
-from emcd_sim.simulation import EMCDSimulation
-from emcd_sim.geometry import VirtualDetector
-from emcd_sim.multislice_reference import coherence_from_amplitudes
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
+from emcd_sim.inelastic_transitions.bloch_double_channeling import BlochStates, depth_response, equivalent_site_phases, double_channeling_response, intensities_from_response
+from emcd_sim.inelastic_transitions.single_channeling import _tensor_angular_maps
+from emcd_sim.magnetic_sites.active_atoms import IonizationSites
+from emcd_sim.detector_response.result_types import EMCDSimulation
+from emcd_sim.detector_response.apertures import VirtualDetector
+from emcd_sim.elastic_propagation.beam_basis import coherence_from_amplitudes
 from single_element_helpers import write_source
 
 

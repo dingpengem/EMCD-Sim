@@ -11,11 +11,11 @@ import logging
 import numpy as np
 from PySide6 import QtCore, QtWidgets
 
-from ..imported_mdff import CONVENTION
-from ..mdff_providers import bind_group_direction, validate_group_reference
-from ..multisite_spectrum import ModeledEdgeWindow
-from emcd_sim.material_inputs import ImportedSettings
-from ..mdff_providers import settings_for_provider, settings_for_source
+from emcd_sim.inelastic_transitions.imported_tensor import CONVENTION
+from emcd_sim.inelastic_transitions.source_providers import bind_group_direction, validate_group_reference
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
+from emcd_sim.forward_settings import ImportedSettings
+from emcd_sim.inelastic_transitions.source_providers import settings_for_provider, settings_for_source
 from .provider_ui import ProviderUI
 from .group_mdff_controls import EdgeSelections, EnergySelection, energy_box
 from .mdff_workspace import MDFFWorkspace
@@ -165,7 +165,7 @@ class GroupMDFFDialog(ProviderUI, MDFFWorkspace):
     def validate_xmcd_source(self):
         if self._loading:return
         try:
-            from emcd_sim.xmcd_source import inspect_xmcd_source
+            from emcd_sim.inelastic_transitions.wien2k_xmcd import inspect_xmcd_source
             info=inspect_xmcd_source(self.source_path.text())
             unchanged=(self.source_info or {}).get('sha256')==info['sha256'] and self.validated_path==self.source_path.text()
             retained=(self.reference is not None and self.reference.source==self.source_path.text()
@@ -431,7 +431,7 @@ class GroupMDFFDialog(ProviderUI, MDFFWorkspace):
         elif not self.declaration.isChecked():raise ValueError(f'Group {self.row[0]}: confirm the displayed model, source frame, reversal assumptions and relative units')
         unchanged = False
         if self.reference is not None and not self.has_unapplied_edits():
-            from ..mdff_providers import load_provider
+            from emcd_sim.inelastic_transitions.source_providers import load_provider
             try:
                 load_provider(self.reference)
                 unchanged=(self.reference.model!='xmcd' or tuple(self.row[3])==self.reference.magnetization)
@@ -508,7 +508,7 @@ class GroupMDFFDialog(ProviderUI, MDFFWorkspace):
             self.model.setCurrentIndex(2);self.manual_mode.setCurrentIndex(3)
             self.import_path.setText(cfg.source);self.manual_edge.setText(cfg.core_edge)
             try:
-                from ..mdff_providers import source_for
+                from emcd_sim.inelastic_transitions.source_providers import source_for
                 source = source_for(cfg);d = source.metadata
                 if 'manual_l23_model' in d and not cfg.pair_reversed:
                     self.manual_spectral.load_source(source);self.manual_spectral.frame_mode.setCurrentIndex(1)

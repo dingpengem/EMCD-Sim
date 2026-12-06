@@ -12,16 +12,16 @@ import numpy as np
 import pytest
 from ase import Atoms
 
-from emcd_sim.double_channeling import prepare_incoming_bloch
-from emcd_sim.geometry import VirtualDetector
+from emcd_sim.inelastic_transitions.bloch_double_channeling import prepare_incoming_bloch
+from emcd_sim.detector_response.apertures import VirtualDetector
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.detector_signals import integrate_detector_block
-from emcd_sim.mdff_providers import settings_for_source
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model, geometry
-from emcd_sim.multisite import IonizationSiteGroup, MultiSiteIonization
-from emcd_sim.multisite_double_channeling import contract_multisite_bloch_double
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow, prepare_multisite_spectrum
-from emcd_sim.simulation import EMCDSimulation
+from emcd_sim.detector_response.signals import integrate_detector_block
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model, geometry
+from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup, MultiSiteIonization
+from emcd_sim.inelastic_transitions.group_double_channeling import contract_multisite_bloch_double
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow, prepare_multisite_spectrum
+from emcd_sim.detector_response.result_types import EMCDSimulation
 from single_element_helpers import document
 from test_multisite_forward import configuration, system as simple_system, RAW_KEYS
 

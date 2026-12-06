@@ -8,7 +8,7 @@ all numerical statements and immutable source evidence unchanged.
 import ast
 
 
-def relocate_reference_imports(source):
+def relocate_reference_imports(source, package='emcd_sim.gui'):
     routes={
         'ForwardSettings':('emcd_sim.forward_settings','NiForwardSettings'),
         'DEFAULT_SOURCE':('emcd_sim.forward_settings','DEFAULT_NI_SOURCE'),
@@ -114,4 +114,146 @@ def relocate_reference_imports(source):
             value=('\n'+indent).join('from '+module+' import '+', '.join(names) for module,names in groups.items())
             edits.append((positions[node.lineno-1]+node.col_offset,positions[node.end_lineno-1]+node.end_col_offset,value))
     for begin,end,value in sorted(edits,reverse=True):source=source[:begin]+value+source[end:]
-    return source
+    return relocate_physics_imports(source, package)
+
+
+# Only used when executing an explicitly archived reference. No module is
+# registered under a removed production import name.
+_MOVED_PHYSICS = {
+    'crystal': 'crystal_geometry.lattice',
+    'crystallography': 'crystal_geometry.orientation',
+    'structure_geometry': 'crystal_geometry.structure',
+    'projected_geometry': 'crystal_geometry.projected_cell',
+    'geometry': 'crystal_geometry.electron_beam',
+    'crystallographic_sites': 'magnetic_sites.symmetry_groups',
+    'ionization_sites': 'magnetic_sites.active_atoms',
+    'multisite': 'magnetic_sites.site_groups',
+    'mdff_orientation': 'magnetic_sites.moment_directions',
+    'elastic': 'elastic_propagation.beam_basis',
+    'scattering': 'elastic_propagation.potentials',
+    'elastic_providers': 'elastic_propagation.factor_providers',
+    'adaptive_scattering': 'elastic_propagation.adaptive_factors',
+    'legacy_atomic_factors': 'elastic_propagation.tabulated_factors',
+    'physical_elastic': 'elastic_propagation.bloch_wave',
+    'projected_potential': 'elastic_propagation.projected_potential',
+    'multislice_double_channeling': 'elastic_propagation.multislice_fft',
+    'channeling': 'elastic_propagation.dispatch',
+    'propagation': 'elastic_propagation.sampling_plan',
+    'atomic_dipole': 'inelastic_transitions.atomic_dipoles',
+    'atomic_ionization': 'inelastic_transitions.atomic_model',
+    'generalized_xmcd': 'inelastic_transitions.declared_xmcd',
+    'imported_mdff': 'inelastic_transitions.imported_tensor',
+    'manual_l23': 'inelastic_transitions.manual_tensor',
+    'mdff_edges': 'inelastic_transitions.edge_sampling',
+    'mdff_providers': 'inelastic_transitions.source_providers',
+    'mdff_tensor': 'inelastic_transitions.tensors',
+    'wien2k_source_audit': 'inelastic_transitions.wien2k_audit',
+    'wien2k_xmcd': 'inelastic_transitions.wien2k_xmcd',
+    'xmcd_effective_mdff': 'inelastic_transitions.xmcd_constrained',
+    'xmcd_source': 'inelastic_transitions.wien2k_xmcd',
+    'double_channeling': 'inelastic_transitions.bloch_double_channeling',
+    'single_channeling_tensor': 'inelastic_transitions.single_channeling',
+    'multisite_double_channeling': 'inelastic_transitions.group_double_channeling',
+    'multisite_single_channeling': 'inelastic_transitions.group_single_channeling',
+    'multisite_spectrum': 'inelastic_transitions.site_energy_windows',
+    'multisite_integration': 'inelastic_transitions.group_integration',
+    'detector_signals': 'detector_response.signals',
+    'emcd_angular_plots': 'detector_response.angular_maps',
+    'forward_results': 'detector_response.results',
+    'simulation': 'detector_response.result_types',
+    'material_inputs': 'forward_settings',
+    'gui.forward_pipeline': 'forward_pipeline',
+    'gui.memory_budget': 'memory_budget',
+}
+_APERTURES = {'VirtualDetector','validate_detector_integration','_circle_pixel_weights'}
+_REVIEW_REFERENCE_MODULES = {
+    'benchmark': 'benchmarks.ni_geometry',
+    'mirror_parity': 'scripts.mirror_parity',
+    'multislice_reference': 'fft_reference',
+}
+_REVIEW_REFERENCE_SYMBOLS = {
+    ('multislice_reference', 'coherence_from_amplitudes'): 'emcd_sim.elastic_propagation.beam_basis',
+    ('multislice_reference', 'complex_wave_diagnostics'): 'emcd_sim.elastic_propagation.sampling_plan',
+    ('physical_elastic', 'bragg_tilt_mrad'): 'fft_reference',
+    ('multislice_double_channeling', 'forward_event_amplitudes'): 'fft_reference',
+}
+
+
+def relocate_physics_imports(source, package='emcd_sim'):
+    """Rebind imports of reviewed old source to the present calculation owners."""
+    source=source.decode('utf-8-sig') if isinstance(source,bytes) else source
+    raw=source.encode('utf-8');positions=[0]
+    for line in raw.splitlines(keepends=True):positions.append(positions[-1]+len(line))
+    edits=[]
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node,ast.ImportFrom):
+            mod=node.module or ''
+            if node.level:
+                parts=package.split('.')
+                owner='.'.join(parts[:len(parts)-node.level+1]+([mod] if mod else []))
+            else:owner=mod
+            groups={};module_imports=[];changed=False
+            for item in node.names:
+                target,name=owner,item.name
+                old=owner.removeprefix('emcd_sim.')
+                reference=_REVIEW_REFERENCE_SYMBOLS.get((old,name),_REVIEW_REFERENCE_MODULES.get(old))
+                if owner.startswith('emcd_sim.') and reference:
+                    target=reference
+                    changed=True
+                elif owner.startswith('emcd_sim.') and old in _MOVED_PHYSICS:
+                    new=_MOVED_PHYSICS[old]
+                    if old=='geometry' and name in _APERTURES:new='detector_response.apertures'
+                    target='emcd_sim.'+new
+                    changed=True
+                elif owner in ('emcd_sim','emcd_sim.gui'):
+                    key=('gui.' if owner.endswith('.gui') else '')+name
+                    if key in _REVIEW_REFERENCE_MODULES:
+                        module_imports.append('import '+_REVIEW_REFERENCE_MODULES[key]+' as '+(item.asname or name))
+                        changed=True
+                        continue
+                    elif key in _MOVED_PHYSICS:
+                        target,name=('emcd_sim.'+_MOVED_PHYSICS[key]).rsplit('.',1);changed=True
+                if owner in ('emcd_sim.xmcd_postedge_normalization','emcd_sim.emcd_angular_plots','emcd_sim.postedge_emcd_maps'):
+                    # Old assembly still uses the old signature.
+                    target=_historical_postprocessing(owner.rsplit('.',1)[1])
+                    name=item.name;changed=True
+                if not target:target='.'*node.level+mod
+                binding=item.asname or item.name
+                groups.setdefault(target,[]).append(name+(' as '+binding if name!=binding else ''))
+            if not changed:continue
+            value=('\n'+' '*node.col_offset).join(
+                module_imports+['from '+m+' import '+', '.join(v) for m,v in groups.items()])
+        elif isinstance(node,ast.Import):
+            names=[]
+            for item in node.names:
+                name=item.name;old=name.removeprefix('emcd_sim.')
+                if name.startswith('emcd_sim.') and old in _REVIEW_REFERENCE_MODULES:
+                    assert item.asname,'An archived module import needs an explicit local binding'
+                    name=_REVIEW_REFERENCE_MODULES[old]
+                elif name.startswith('emcd_sim.') and old in _MOVED_PHYSICS:
+                    assert item.asname,'An archived module import needs an explicit local binding'
+                    name='emcd_sim.'+_MOVED_PHYSICS[old]
+                names.append(name+(' as '+item.asname if item.asname else ''))
+            value='import '+', '.join(names)
+        else:continue
+        edits.append((positions[node.lineno-1]+node.col_offset,positions[node.end_lineno-1]+node.end_col_offset,value.encode('utf-8')))
+    for begin,end,value in sorted(edits,reverse=True):raw=raw[:begin]+value+raw[end:]
+    return raw.decode('utf-8')
+
+
+def _historical_postprocessing(name):
+    import subprocess
+    import sys
+    import types
+    if name=='postedge_emcd_maps':name='emcd_angular_plots'
+    module_name='_emcd_test_history_'+name
+    if module_name not in sys.modules:
+        revision='b6bdb0c8d0169d12a5e75cdf18987fea4a63ea57'
+        path='src/emcd_sim/'+name+'.py'
+        raw=subprocess.check_output(['git','show',revision+':'+path],timeout=15)
+        module=types.ModuleType(module_name)
+        sys.modules[module_name]=module
+        try:exec(compile(raw,revision+':'+path,'exec'),module.__dict__)
+        except BaseException:
+            del sys.modules[module_name];raise
+    return module_name

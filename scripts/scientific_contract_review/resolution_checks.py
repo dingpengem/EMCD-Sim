@@ -15,11 +15,11 @@ import numpy as np
 from scipy.linalg import expm
 
 from contract_capture import flatten, metrics, plain
-from emcd_sim import double_channeling as bw, multisite_double_channeling as mdc
+from emcd_sim.inelastic_transitions import bloch_double_channeling as bw, group_double_channeling as mdc
 from emcd_sim.cancellation import Cancelled
-from emcd_sim.structure_geometry import Settings, Structure, elastic_model
+from emcd_sim.crystal_geometry.structure import Settings, Structure, elastic_model
 from emcd_sim.forward_pipeline import calculate
-from reference_imports import relocate_reference_imports
+from reference_imports import relocate_physics_imports, relocate_reference_imports
 from test_multisite_forward import configuration
 from test_multisite_scientific_validation import cr_case
 
@@ -47,7 +47,8 @@ def archived_bw(rev):
     module = types.ModuleType(name)
     module.__package__ = 'emcd_sim'
     sys.modules[name] = module
-    exec(compile(git_source(rev, 'src/emcd_sim/double_channeling.py'), name, 'exec'), module.__dict__)
+    source=git_source(rev, 'src/emcd_sim/double_channeling.py')
+    exec(compile(relocate_physics_imports(source), name, 'exec'), module.__dict__)
     module.PreparedBlochIncoming = bw.PreparedBlochIncoming
     return module
 
@@ -190,8 +191,8 @@ def frozen_cr(rev):
     old_mdc.__package__='emcd_sim';sys.modules[old_mdc.__name__]=old_mdc
     mdc_source=git_source(rev, 'src/emcd_sim/multisite_double_channeling.py')
     mdc_source=mdc_source.replace('from .gui.generalized_forward import',
-                                  'from emcd_sim.mdff_providers import')
-    exec(compile(mdc_source, old_mdc.__name__, 'exec'), old_mdc.__dict__)
+                                  'from emcd_sim.inelastic_transitions.source_providers import')
+    exec(compile(relocate_physics_imports(mdc_source, old_mdc.__package__), old_mdc.__name__, 'exec'), old_mdc.__dict__)
     old_mdc.double_channeling_group_responses = old_bw.double_channeling_group_responses
     folder=OUT/(rev+'-inputs');folder.mkdir()
     structure, settings, sites, declared = cr_case(folder, True)

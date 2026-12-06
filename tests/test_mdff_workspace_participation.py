@@ -9,13 +9,13 @@ from PySide6 import QtCore, QtWidgets
 from test_multisite_gui_run import app, window, controls
 from test_group_mdff import source, imported
 from single_element_helpers import document
-from emcd_sim.structure_geometry import Structure
-from emcd_sim.mdff_providers import settings_for_source
+from emcd_sim.crystal_geometry.structure import Structure
+from emcd_sim.inelastic_transitions.source_providers import settings_for_source
 from emcd_sim.gui.multisite_run import applied_inputs
 from emcd_sim.gui.project_session import capture_configuration, restore_configuration
 from emcd_sim.gui.project_configuration import save_configuration, load_configuration
 from emcd_sim.gui.mdff_workspace import MDFFWorkspace
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
 
 
 def grouped(window):

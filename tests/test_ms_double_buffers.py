@@ -1,12 +1,13 @@
 """Strict pre-patch comparison for per-call MS buffer/temporary reuse."""
+from reference_imports import relocate_physics_imports
 from emcd_sim.study_presets import nickel_geometry_settings
 import subprocess,sys,types
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 import pytest
-from emcd_sim import multislice_double_channeling as ms
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model
+from emcd_sim.elastic_propagation import multislice_fft as ms
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
 from legacy_geometry import Ni017Geometry
 
 BASE='39aafb6701f7cf84643c10366afac59401e8d91e'
@@ -16,7 +17,7 @@ BASE='39aafb6701f7cf84643c10366afac59401e8d91e'
 def old():
     name='emcd_sim._buffer_reference_test';module=types.ModuleType(name);module.__package__='emcd_sim';sys.modules[name]=module
     source=subprocess.check_output(['git','show',BASE+':src/emcd_sim/multislice_double_channeling.py']).decode('utf-8-sig')
-    exec(compile(source,'baseline_multislice.py','exec'),module.__dict__)
+    exec(compile(relocate_physics_imports(source, module.__package__),'baseline_multislice.py','exec'),module.__dict__)
     module.ProjectedFFT=module.ProjectedNiFFT  # Archived API binding only.
     return module
 

@@ -6,10 +6,10 @@ import numpy as np
 import pytest
 
 from emcd_sim.forward_settings import NiForwardSettings
-from emcd_sim.structure_geometry import Settings, Structure
+from emcd_sim.crystal_geometry.structure import Settings, Structure
 from emcd_sim.memory_budget import assess_memory, selected_memory_budget
 from emcd_sim.parallel_resources import worker_plan, bind_allocation
-from emcd_sim.propagation import numerical_info
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info
 from emcd_sim.hardware_resources import summarize_cpu_sets
 
 
@@ -123,7 +123,7 @@ def test_new_auto_controls_restore_legacy_manual_and_preserve_requests(tmp_path)
 @pytest.mark.parametrize('mode',['automatic','manual'])
 def test_project_roundtrip_retains_modes_and_remembered_manual_values(tmp_path,mode):
     from ase.build import bulk
-    from emcd_sim.multisite import IonizationSiteGroup
+    from emcd_sim.magnetic_sites.site_groups import IonizationSiteGroup
     from emcd_sim.gui import project_io as io
     from test_multisite_configuration import configuration,tensor_source
     atoms=bulk('Cr','bcc',a=2.88,cubic=True)

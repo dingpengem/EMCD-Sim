@@ -12,18 +12,18 @@ from time import perf_counter
 import numpy as np
 import pytest
 
-from emcd_sim import multislice_double_channeling as ms
-from emcd_sim import multisite_double_channeling as multi
+from emcd_sim.elastic_propagation import multislice_fft as ms
+from emcd_sim.inelastic_transitions import group_double_channeling as multi
 from emcd_sim.cancellation import Cancelled, check_cancelled
-from emcd_sim import channeling as channeling
-from emcd_sim import memory_budget as memory_budget
+from emcd_sim.elastic_propagation import dispatch as channeling
 from emcd_sim import parallel_resources as parallel_resources
 from emcd_sim.forward_pipeline import calculate
-from emcd_sim.propagation import numerical_info
-from emcd_sim.multisite_spectrum import ModeledEdgeWindow
+from emcd_sim.elastic_propagation.sampling_plan import numerical_info
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow
 from test_multisite_forward import configuration, system as ni_system, RAW_KEYS, PARITY_KEYS
 from test_multisite_spectrum import system, disjoint_windows
 from test_multisite_numerical_validation import case
+from numerical_roundoff import assert_roundoff, gamma
 
 
 @pytest.fixture(scope='module',autouse=True)
@@ -42,7 +42,18 @@ def compare(actual,reference):
             np.testing.assert_allclose(a['spectra'][key],b['spectra'][key],rtol=3e-13,atol=1e-17)
         for label in b['maps']:
             for key in ('I_plus','I_minus','I_mag','I_nonmag'):
-                np.testing.assert_allclose(a['maps'][label][key],b['maps'][label][key],rtol=3e-13,atol=1e-17)
+                x,y=a['maps'][label][key],b['maps'][label][key]
+                if actual['method']=='fft-multislice' and key=='I_mag':
+                    # Changing worker count changes FFT batch shapes. The
+                    # same batches run serially reproduce parallel maps bitwise;
+                    # sub-ulp parent differences are amplified by (I+ - I-)/2.
+                    # Allow eight rounding operations across the two routes,
+                    # scaled by the parents, never by the weak magnetic map.
+                    parent=(abs(b['maps'][label]['I_plus'])+abs(b['maps'][label]['I_minus']))/2
+                    allowance=np.maximum(1e-17,gamma(8)*parent)+3e-13*abs(y)
+                    assert_roundoff(x,y,allowance,label='FFT batch magnetic map '+label)
+                else:
+                    np.testing.assert_allclose(x,y,rtol=3e-13,atol=1e-17)
     assert actual['metadata']['multisite']['channels']==reference['metadata']['multisite']['channels']
     assert actual['metadata']['multisite']['selected_atom_count']==reference['metadata']['multisite']['selected_atom_count']
 
@@ -78,22 +89,26 @@ def test_legacy_single_element_parallel_preserved(tmp_path,method):
         np.testing.assert_allclose(parallel['spectra'][key],serial['spectra'][key],rtol=3e-13,atol=1e-17)
 
 
-def test_group_memory_limits_automatic_workers_and_rejects_manual(tmp_path,monkeypatch):
+def test_group_memory_limits_automatic_workers_and_rejects_manual(tmp_path):
     structure,settings,sites=system(tmp_path)
     # Resource admission only: no propagation or allocation of the estimated
     # 64 MiB result storage occurs in this controlled-memory case.
-    monkeypatch.setattr(memory_budget,'memory_snapshot',lambda:dict(available_ram_mib=32768.,process_rss_mib=100.))
+    inputs = dict(
+        ionization_sites=sites, additional_retained_working_mib=64.,
+        resource_snapshot=dict(available_ram_mib=32768., process_rss_mib=100.,
+                               logical_processors=8, available_physical_cores=4),
+        native=dict(threads=1, automatic_thread_control=True),
+    )
     # Full-field tasks ensure that memory, rather than aperture task count,
     # limits the automatic plan. No estimated arrays are actually allocated.
     cfg=configuration(propagation='fft-multislice',channeling_model='double',depth=257,fft_grid=64,angular_evaluation='all',
                       memory_budget_mib=512,worker_mode='automatic')
-    info=numerical_info(structure,settings,cfg,ionization_sites=sites,additional_retained_working_mib=64.)
+    info=numerical_info(structure,settings,cfg,**inputs)
     assert info['execution']['effective_workers']['fft-multislice']==1
     assert info['retained_results_working_mib']>=64.
     assert any('limited by' in m for m in info['execution']['messages'])
     with pytest.raises(ValueError,match='Memory admission rejected'):
-        numerical_info(structure,settings,replace(cfg,worker_mode='manual',parallel_workers=4),
-            ionization_sites=sites,additional_retained_working_mib=64.)
+        numerical_info(structure,settings,replace(cfg,worker_mode='manual',parallel_workers=4),**inputs)
 
 
 def owned_threads():
@@ -157,7 +172,7 @@ def test_windows_nested_blas_blocked_before_work(tmp_path,monkeypatch):
     monkeypatch.setattr(parallel_resources,'_blas_runtimes',lambda:[])
     def forbidden(*args,**kwargs):pytest.fail('Blocked worker request started incoming propagation')
     monkeypatch.setattr(multi,'prepare_incoming_bloch',forbidden)
-    import emcd_sim.double_channeling as bw
+    import emcd_sim.inelastic_transitions.bloch_double_channeling as bw
     monkeypatch.setattr(bw,'prepare_incoming_bloch',forbidden)
     cfg=configuration(channeling_model='double',parallel_workers=2)
     with pytest.raises(ValueError,match='single-thread'):

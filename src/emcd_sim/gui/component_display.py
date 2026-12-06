@@ -1,9 +1,9 @@
 """Display-only raw/relative components from immutable reversal intensities."""
 import numpy as np
-from emcd_sim.detector_signals import benchmark_spectra
+from emcd_sim.detector_response.signals import benchmark_spectra
 from .prb_benchmark import benchmark_readout
-from emcd_sim.detector_signals import divide_percent, EELS_FLOOR
-from .signal_normalization import MAP_FLOOR, validate_pair
+from emcd_sim.detector_response.signals import divide_percent, EELS_FLOOR
+from .signal_normalization import MAP_FLOOR
 
 MODES={'raw':'Raw (a.u.)','asymmetry':'EMCD Asymmetry (%)'}
 TOOLTIPS={'raw':'Signed magnetic and nonmagnetic intensity differences.',
@@ -78,16 +78,15 @@ def components(spectra,mode='raw'):
 
 
 def readouts(result):
-    from ..mdff_edges import selected_samples
+    from emcd_sim.inelastic_transitions.edge_sampling import selected_samples
     rows=[benchmark_readout(result,selection='selected',energy_ev=e) for _,e in selected_samples(result['config'])]
     fmt=lambda v:'undefined' if v is None else f'{v:+.4f}%'
     text='\n'.join(f"{r['selected_edge']} @ {r['evaluation_energy_ev']:.4f} eV: EMCD Asymmetry {fmt(r['prb_relative_dichroism_percent'])}" for r in rows)
     return rows,text
 
 
-def primary_angular(result,edge,mode='raw'):
-    """Actual qy-mirrored samples; not detector-integrated intensities."""
-    if mode not in MODES:raise ValueError('Unknown primary angular signal display')
+def _paired_angular_signals(result,edge):
+    """Validate and pair the original full-field reversal samples."""
     if not getattr(result['config'],'angular_maps',True) or result.get('metadata',{}).get('angular_maps_calculated') is False:
         raise ValueError('Full-field angular maps were not calculated')
     if edge not in result['maps']:
@@ -106,7 +105,13 @@ def primary_angular(result,edge,mode='raw'):
     if ap.shape!=qx.shape or am.shape!=qx.shape:raise ValueError('Angular reversal arrays do not match saved coordinates')
     if not np.isfinite(ap).all() or not np.isfinite(am).all():
         raise ValueError('Insufficient complete angular intensity support; genuine full-field calculation required')
-    s,mask=reversal_signals(ap,ap[::-1],am,am[::-1],floor=MAP_FLOOR)
+    return reversal_signals(ap,ap[::-1],am,am[::-1],floor=MAP_FLOOR)
+
+
+def primary_angular(result,edge,mode='raw'):
+    """Actual qy-mirrored samples; not detector-integrated intensities."""
+    if mode not in MODES:raise ValueError('Unknown primary angular signal display')
+    s,mask=_paired_angular_signals(result,edge)
     values=({'Magnetic paired difference':s['D_mag'],'Nonmagnetic paired difference':s['D_nonmag']}
         if mode=='raw' else {'EMCD Asymmetry':s['emcd_asymmetry_percent']})
     meta=dict(mode=mode,units='Angular intensity difference (a.u.)' if mode=='raw' else MODES[mode],
@@ -118,25 +123,9 @@ def primary_angular(result,edge,mode='raw'):
 
 
 def exported_angular(result,edge):
-    # Validate before deriving; retained legacy D_* maps are never replaced.
-    primary_angular(result,edge)
-    m=result['maps'][edge];ap=np.asarray(m['I_plus']);am=np.asarray(m['I_minus'])
-    s,_=reversal_signals(ap,ap[::-1],am,am[::-1],floor=MAP_FLOOR)
+    # Retained legacy D_* maps are never replaced.
+    s,_=_paired_angular_signals(result,edge)
     names=dict(D_mag='paired_magnetic_difference',D_nonmag='paired_nonmagnetic_difference',
         D_raw='paired_total_difference',magnetic_only_percent='magnetic_only_paired_asymmetry_percent',
         nonmagnetic_asymmetry_percent='nonmagnetic_paired_asymmetry_percent')
     return {names.get(k,k):v for k,v in s.items()}
-
-
-def mirrored_angular_components(result,edge):
-    """Point-pair angular densities, distinct from finite-aperture integrals."""
-    if edge not in result['maps']:raise ValueError('Angular maps were not calculated for this result')
-    qx,qy=result['qx'],result['qy']
-    if not np.allclose(qx,qx[::-1],rtol=0,atol=1e-13) or not np.allclose(qy,-qy[::-1],rtol=0,atol=1e-13):
-        raise ValueError('Mirrored angular display requires the qy-reflection grid')
-    m=result['maps'][edge];n=m['I_nonmag'];den=n+n[::-1]
-    values={key:divide_percent(m[field]-m[field][::-1],den,MAP_FLOOR)[0]
-            for key,field in (('Magnetic','I_mag'),('Nonmagnetic','I_nonmag'))}
-    return values,dict(units='Mirrored angular component (%)',
-        definition='100 * [component(qx,qy)-component(qx,-qy)] / [I_nonmag(qx,qy)+I_nonmag(qx,-qy)]',
-        support='Full saved angular grid; point pairs, not finite-aperture A/B integrals',derived_visualization_only=True)

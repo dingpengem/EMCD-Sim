@@ -1,11 +1,11 @@
 import hashlib,json
 import numpy as np
 import pytest
-from emcd_sim.generalized_xmcd import export_declared_xmcd
-from emcd_sim.imported_mdff import CONVENTION
-from emcd_sim.atomic_ionization import dipole_2p_to_3d,AtomicMaterialParameters,transitions_for_material
+from emcd_sim.inelastic_transitions.declared_xmcd import export_declared_xmcd
+from emcd_sim.inelastic_transitions.imported_tensor import CONVENTION
+from emcd_sim.inelastic_transitions.atomic_model import dipole_2p_to_3d, AtomicMaterialParameters, transitions_for_material
 from emcd_sim.historical_ni import NiLocalConfig
-from emcd_sim.atomic_dipole import dipole_2p_to_3d as shared_dipole
+from emcd_sim.inelastic_transitions.atomic_dipoles import dipole_2p_to_3d as shared_dipole
 
 
 def test_declared_element_xmcd_source_without_ni_calibration(tmp_path):
@@ -44,8 +44,8 @@ def test_atomic_math_shared_ni_defaults_unchanged():
 
 
 def test_xmcd_conversion_uses_only_the_declared_input_bytes(tmp_path,monkeypatch):
-    from emcd_sim import generalized_xmcd as provider
-    from emcd_sim.wien2k_xmcd import load_wien2k_xmcd
+    from emcd_sim.inelastic_transitions import declared_xmcd as provider
+    from emcd_sim.inelastic_transitions.wien2k_xmcd import load_wien2k_xmcd
     e=np.linspace(704,730,17);n=.3+np.exp(-((e-710)/2)**2);m=.05*np.exp(-((e-710)/2)**2)
     original=tmp_path/'input.xmcd'
     np.savetxt(original,np.column_stack((e,n+m,n-m,2*m,2*n)))

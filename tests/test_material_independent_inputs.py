@@ -5,10 +5,10 @@ import numpy as np
 import pytest
 from ase.build import bulk
 
-from emcd_sim.structure_geometry import Structure, Settings, structure_snapshot, restore_structure, structures_match
+from emcd_sim.crystal_geometry.structure import Structure, Settings, structure_snapshot, restore_structure, structures_match
 from emcd_sim.forward_settings import ForwardSettings, NiForwardSettings, MultiSiteForwardSettings
-from emcd_sim.material_inputs import ImportedSettings, ProviderSettings
-from emcd_sim.mdff_providers import prepare_provider
+from emcd_sim.forward_settings import ImportedSettings, ProviderSettings
+from emcd_sim.inelastic_transitions.source_providers import prepare_provider
 from emcd_sim.study_presets import nickel_geometry_settings
 
 
@@ -39,12 +39,11 @@ def test_generic_records_cannot_select_ni_physics(cls):
     cfg=cls()
     assert cfg.atomic is None and not cfg.source and not cfg.centers
     assert np.isnan(cfg.l3) and np.isnan(cfg.l2) and cfg.radius==0.
-    assert not cfg.correction and not cfg.window
     with pytest.raises(ValueError):prepare_provider(cfg).revalidate_source()
 
 
 def test_detector_signals_require_explicit_sites_before_numerics():
-    from emcd_sim.channeling import calculate_detector_signals
+    from emcd_sim.elastic_propagation.dispatch import calculate_detector_signals
     with pytest.raises(ValueError,match='Explicit ionization_sites'):
         calculate_detector_signals(None,None,None,None,None,None,None,None,None)
 
@@ -68,7 +67,7 @@ def test_loading_distinguishes_historical_defaults_from_general_inputs():
 def test_non_ni_missing_source_or_element_never_activates_historical_ni(tmp_path,monkeypatch):
     from test_multisite_forward import system,configuration
     from emcd_sim.forward_pipeline import calculate,validate_before_resources
-    from emcd_sim import channeling
+    from emcd_sim.elastic_propagation import dispatch as channeling
     structure,settings,_,references=system(tmp_path,'Cr')
     # This negative test selects the source's uniform branch; an unrelated AFM
     # eligibility error must not satisfy missing-declaration assertions.
@@ -80,7 +79,7 @@ def test_non_ni_missing_source_or_element_never_activates_historical_ni(tmp_path
     validate_before_resources(structure,settings,base)
     with monkeypatch.context() as guard:
         guard.setattr(channeling,'propagate',forbidden)
-        guard.setattr('emcd_sim.mdff_providers.HistoricalNiProvider',forbidden)
+        guard.setattr('emcd_sim.inelastic_transitions.source_providers.HistoricalNiProvider',forbidden)
         for cfg in (replace(base,source=''),replace(base,ionizing_element='')):
             with pytest.raises(ValueError):calculate(structure,settings,cfg)
         with pytest.raises(ValueError,match='detector'):

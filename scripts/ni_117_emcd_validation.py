@@ -5,20 +5,25 @@ Every finished Both-method case is atomically checkpointed before continuing.
 """
 from dataclasses import asdict, replace
 from pathlib import Path
-from emcd_sim.forward_results import selected_edge_metrics
-import argparse, csv, hashlib, json, time
+from emcd_sim.detector_response.results import selected_edge_metrics
+import argparse, csv, hashlib, json, sys, time
 import numpy as np
-from emcd_sim.study_presets import NickelStudyGeometry
-Ni117Geometry=lambda a_angstrom=3.524: NickelStudyGeometry((1,1,7),(2,-2,0),a_angstrom)
-from emcd_sim.structure_geometry import Structure, Settings, geometry, excitation
-from emcd_sim.forward_settings import NiForwardSettings, DEFAULT_NI_SOURCE
-from emcd_sim.forward_pipeline import calculate
-from emcd_sim.mirror_parity import row_mirror_diagnostics
 
 ROOT=Path(__file__).resolve().parents[1]
-PHYSICS_FILES=['projected_geometry.py','crystallography.py','projected_potential.py','multislice_double_channeling.py','double_channeling.py',
-    'single_channeling_tensor.py','physical_elastic.py','mdff_tensor.py','scattering.py',
-    'gui/geometry.py','structure_geometry.py','propagation.py','channeling.py','forward_pipeline.py','forward_results.py']
+sys.path.insert(0,str(ROOT))
+from benchmarks.ni_geometry import NickelStudyGeometry
+Ni117Geometry=lambda a_angstrom=3.524: NickelStudyGeometry((1,1,7),(2,-2,0),a_angstrom)
+from emcd_sim.crystal_geometry.structure import Structure, Settings, geometry, excitation
+from emcd_sim.forward_settings import NiForwardSettings, DEFAULT_NI_SOURCE
+from emcd_sim.forward_pipeline import calculate
+from scripts.mirror_parity import row_mirror_diagnostics
+
+PHYSICS_FILES=['crystal_geometry/projected_cell.py','crystal_geometry/orientation.py',
+    'elastic_propagation/projected_potential.py','elastic_propagation/multislice_fft.py',
+    'inelastic_transitions/bloch_double_channeling.py','inelastic_transitions/single_channeling.py',
+    'elastic_propagation/bloch_wave.py','inelastic_transitions/tensors.py','elastic_propagation/potentials.py',
+    'gui/geometry.py','crystal_geometry/structure.py','elastic_propagation/sampling_plan.py',
+    'elastic_propagation/dispatch.py','forward_pipeline.py','detector_response/results.py']
 
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -40,8 +45,7 @@ def configurations():
     base=Settings(zone=(1,1,7),target=(2,-2,0),tilt=(geo.bragg_tilt(),0),voltage=200,
                   thickness=8,beam_cutoff=3.8,potential_cutoff=6.2)
     cfg=NiForwardSettings(axis_declared=True,propagation='both',energy_scope='edges',grid=17,depth=65,
-        subpixels=32,fft_grid=32,slice_step=.04,centers=((g/2,g/2),(g/2,-g/2)),radius=.16*g,
-        correction=False,worker_mode='manual',parallel_workers=1,source_sha256=sha(DEFAULT_NI_SOURCE))
+        subpixels=32,fft_grid=32,slice_step=.04,centers=((g/2,g/2),(g/2,-g/2)),radius=.16*g,worker_mode='manual',parallel_workers=1,source_sha256=sha(DEFAULT_NI_SOURCE))
     cases=[]
     for basis in ('two-beam','full'):
         for channel in ('single','double'):
@@ -253,7 +257,9 @@ def convergence(root,records):
                         delta_magnetic_pp=magnetic,delta_prb_pp=float(prb),raw_relative_error_max=float(max(raw)),
                         pass_observable_gate=bool(magnetic<=.01 and prb<=.01 and max(raw)<=.001)))
     with (root/'convergence.csv').open('w',newline='',encoding='utf-8') as f:
-        writer=csv.DictWriter(f,list(rows[0]));writer.writeheader();writer.writerows(rows)
+        fields=('factor','first','second','method','edge','delta_magnetic_pp','delta_prb_pp',
+                'raw_relative_error_max','pass_observable_gate')
+        writer=csv.DictWriter(f,fields);writer.writeheader();writer.writerows(rows)
     summary=[]
     for factor,first,second in pairs:
         selected=[r for r in rows if r['first']==first and r['second']==second]
@@ -266,6 +272,7 @@ def convergence(root,records):
         thresholds=dict(dichroism_absolute_pp=.01,raw_relative_error=.001),
         scope='Representative detector-observable checks only, not full physical convergence or uniform thickness/mistilt certification',
         comparisons=summary),indent=2),encoding='utf-8')
+    if not summary:return  # A focused --only run may contain no matched comparison.
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt

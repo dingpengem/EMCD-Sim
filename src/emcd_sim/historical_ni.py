@@ -17,12 +17,12 @@ from pathlib import Path
 
 import numpy as np
 
-from .mdff_tensor import TransitionDataset, DipoleTensor, dipole_tensor_from_transitions
-from .wien2k_xmcd import load_wien2k_xmcd
-from .xmcd_effective_mdff import effective_tensor_from_xmcd
-from .ionization_sites import single_site_phase_matrix
-from .mdff_orientation import axis_rotation
-from .atomic_dipole import hydrogenic_radial_dipole_angstrom, radial_dipole_from_table
+from emcd_sim.inelastic_transitions.tensors import TransitionDataset, DipoleTensor, dipole_tensor_from_transitions
+from emcd_sim.inelastic_transitions.wien2k_xmcd import load_wien2k_xmcd
+from emcd_sim.inelastic_transitions.xmcd_constrained import effective_tensor_from_xmcd
+from emcd_sim.magnetic_sites.active_atoms import single_site_phase_matrix
+from emcd_sim.magnetic_sites.moment_directions import axis_rotation
+from emcd_sim.inelastic_transitions.atomic_dipoles import hydrogenic_radial_dipole_angstrom, radial_dipole_from_table
 
 
 @dataclass(frozen=True)
@@ -68,7 +68,7 @@ def ni_local_transitions(config: NiLocalConfig = NiLocalConfig(), *,
         raise ValueError('radial override must be finite and nonzero')
     radial = (hydrogenic_radial_dipole_angstrom(config.zeff_2p, config.zeff_3d)
               if radial_override_angstrom is None else abs(radial_override_angstrom))
-    from .atomic_ionization import transitions_for_material
+    from emcd_sim.inelastic_transitions.atomic_model import transitions_for_material
     from types import SimpleNamespace
     parameters = SimpleNamespace(validate=config.validate, element='Ni',
         edge_energies_ev=(config.l3_ev, config.l2_ev),
@@ -206,7 +206,7 @@ def energy_grid(cfg,requested=None):
     if cfg.channeling_model not in ('single','double'):raise ValueError('Unknown channeling model; no automatic substitution')
     if cfg.energy_scope not in ('full','edges'):raise ValueError('Unknown spectral energy coverage')
     if not 9<=cfg.energy_points<=501 or not 9<=cfg.grid<=193 or not 2<=cfg.depth<=1025 or not 4<=cfg.subpixels<=256:raise ValueError('Numerical sampling exceeds supported GUI bounds')
-    if not np.isfinite([cfg.halfwidth,cfg.radius,*np.ravel(cfg.centers),*cfg.window]).all() or min(cfg.halfwidth,cfg.radius)<=0:raise ValueError('Invalid map/detector/window controls')
+    if not np.isfinite([cfg.halfwidth,cfg.radius,*np.ravel(cfg.centers)]).all() or min(cfg.halfwidth,cfg.radius)<=0:raise ValueError('Invalid map/detector controls')
     if requested is not None:
         e=np.asarray(requested,float)
         if e.ndim!=1 or len(e)<2 or not np.isfinite(e).all() or np.any(np.diff(e)<=0):raise ValueError('Requested energies must be finite, increasing and contain at least two samples')

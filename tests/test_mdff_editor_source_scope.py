@@ -13,6 +13,7 @@ import unit_source_snapshots as units
 import single_element_source_guard as historical
 import physics_source_guard as physics
 import mdff_usability_source_scope as usability
+import physics_core_scope as core
 
 
 def positive():
@@ -33,8 +34,9 @@ def isolation_tree(tmp_path_factory, positive_gate):
     scope, _ = editor.load_scope()
     paths = set(historical.extension()) | set(units.reviewed_baseline_sources()) | set(editor.MODIFIED+editor.ADDED+editor.PROTECTED+editor.HISTORY) | {editor.MANIFEST_PATH, editor.ARCHIVE_PATH}
     import mdff_usability_source_scope as usability
+    registration,_=core.load(editor.ROOT)
+    paths=core.live_paths(registration,{usability.READABILITY_RENAMES.get(path,path) for path in paths})
     paths |= usability.support_paths()
-    paths={usability.READABILITY_RENAMES.get(path,path) for path in paths}
     for path in paths:
         target = tmp_path/path; target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(editor.ROOT/path, target)
@@ -70,6 +72,7 @@ def test_complete_positive_and_independent_historical_maps():
 
 @pytest.mark.parametrize('path', tuple(usability.READABILITY_RENAMES.get(path,path) for path in editor.MODIFIED+editor.ADDED))
 def test_each_reviewed_path_mutation(isolated, path):
+    path=core.current_path(isolated,path)
     positive(); file=isolated/path; original=file.read_bytes()
     try:
         file.write_bytes(original+b'\nunauthorized mutation\n')
@@ -81,9 +84,10 @@ def test_each_reviewed_path_mutation(isolated, path):
 @pytest.mark.parametrize('path,before,after', [
  ('src/emcd_sim/double_channeling.py', "'...ab,ba->...'", "'...ab,ab->...'"),
  ('src/emcd_sim/double_channeling.py', 'np.asarray(incoming_hkl)[:,None,:]-np.asarray(outgoing_hkl)[None,:,:]', 'np.asarray(outgoing_hkl)[None,:,:]-np.asarray(incoming_hkl)[:,None,:]'),
- ('src/emcd_sim/multislice_double_channeling.py', 'transition_modes(tensor).conj()', 'transition_modes(tensor)'),
+ ('src/emcd_sim/multislice_double_channeling.py', 'reciprocal[:,oi].conj()', 'reciprocal[:,oi]'),
 ])
 def test_scientific_mutations_report_intended_path(isolated,path,before,after):
+    path=core.current_path(isolated,path)
     positive(); file=isolated/path; original=file.read_bytes(); text=original.decode('utf-8-sig'); assert text.count(before)==1
     try:
         file.write_bytes(text.replace(before,after,1).encode())
@@ -111,11 +115,24 @@ def test_evidence_mutation(isolated,path,reason):
 
 @pytest.mark.parametrize('path',[editor.MODIFIED[0],editor.ADDED[0]])
 def test_missing_authorized_file(isolated,path):
+    path=core.current_path(isolated,path)
     file=isolated/path; original=file.read_bytes()
     try:
         file.unlink()
         with pytest.raises(AssertionError,match=__import__('re').escape(path)):positive()
     finally:file.write_bytes(original)
+
+
+def test_retired_workflow_cannot_reappear(isolated):
+    path='src/emcd_sim/xmcd_postedge_normalization.py'
+    assert core.current_path(isolated,path) is None
+    target=isolated/path
+    target.write_bytes(b'# unreviewed reintroduction\n')
+    try:
+        with pytest.raises(AssertionError,match='retired source reintroduced'):
+            positive()
+    finally:
+        target.unlink()
 
 
 @pytest.mark.parametrize('variant',['schema','parent','extra','unsafe','kind','hash'])

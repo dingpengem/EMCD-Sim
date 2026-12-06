@@ -12,13 +12,13 @@ import types
 from unittest.mock import patch
 import numpy as np
 from contract_capture import flatten,metrics,plain
-from reference_imports import relocate_reference_imports
-from emcd_sim import channeling as channeling
+from reference_imports import relocate_physics_imports, relocate_reference_imports
+from emcd_sim.elastic_propagation import dispatch as channeling
 from emcd_sim import forward_pipeline as forward_pipeline
 from emcd_sim.forward_settings import NiForwardSettings
-from emcd_sim.structure_geometry import Structure, Settings, elastic_model
+from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
 from emcd_sim.historical_ni import HistoricalNiSites
-from emcd_sim import double_channeling as bw
+from emcd_sim.inelastic_transitions import bloch_double_channeling as bw
 from test_single_element_ni_compatibility import old_contract
 from test_multisite_scientific_validation import cr_case
 from test_multisite_forward import configuration
@@ -28,7 +28,8 @@ OUT=EVIDENCE/'history-v2';OUT.mkdir(parents=True,exist_ok=False)
 def source(rev,path):return subprocess.check_output(['git','show',rev+':'+path]).decode('utf-8-sig')
 def archived_bw(rev):
     name='emcd_sim._contract_bw_'+rev;module=types.ModuleType(name);module.__package__='emcd_sim';sys.modules[name]=module
-    exec(compile(source(rev,'src/emcd_sim/double_channeling.py'),rev+':double_channeling.py','exec'),module.__dict__)
+    original=source(rev,'src/emcd_sim/double_channeling.py')
+    exec(compile(relocate_physics_imports(original),rev+':double_channeling.py','exec'),module.__dict__)
     # Same software-type binding used by the original historical comparison.
     module.PreparedBlochIncoming=bw.PreparedBlochIncoming
     return module
@@ -62,13 +63,13 @@ def cases(calc,contract=None):
     results={}
     for solver in ('bloch','both'):
         cfg=NiForwardSettings(axis_declared=True,channeling_model='double',propagation=solver,
-            energy_points=9,angular_maps=True,grid=9,depth=9,fft_grid=24,subpixels=16,correction=False)
+            energy_points=9,angular_maps=True,grid=9,depth=9,fft_grid=24,subpixels=16)
         s=nickel_geometry_settings(thickness=2,beam_cutoff=.9,potential_cutoff=1.8)
         results['a2' if solver=='bloch' else 'a3']=calc(Structure.nickel(),s,cfg)
     for model in ('xmcd','atomic'):
         cfg=NiForwardSettings(model=model,axis_declared=True,channeling_model='double',propagation='both',
             energy_scope='edges',grid=9,depth=9,subpixels=8,fft_grid=16,slice_step=.01,halfwidth=.7,
-            centers=((.2,.2),(.2,-.2)),radius=.12,correction=False,worker_mode='manual',parallel_workers=1)
+            centers=((.2,.2),(.2,-.2)),radius=.12,worker_mode='manual',parallel_workers=1)
         if model=='atomic':cfg=replace(cfg,l3=cfg.atomic.l3_ev,l2=cfg.atomic.l2_ev)
         results['c1' if model=='xmcd' else 'c2']=calc(Structure.nickel(),nickel_geometry_settings(thickness=.3,beam_cutoff=.9,potential_cutoff=1.8),cfg)
     return results

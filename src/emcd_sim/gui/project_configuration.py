@@ -22,11 +22,11 @@ import uuid
 import numpy as np
 
 from .. import __version__
-from ..multisite_spectrum import ModeledEdgeWindow, _samples
+from emcd_sim.inelastic_transitions.site_energy_windows import ModeledEdgeWindow, _samples
 from . import project_io as io
-from emcd_sim import structure_geometry as structure_data
-from emcd_sim.material_inputs import ImportedSettings
-from ..multisite import validate_site_rows
+from emcd_sim.crystal_geometry import structure as structure_data
+from emcd_sim.forward_settings import ImportedSettings
+from emcd_sim.magnetic_sites.site_groups import validate_site_rows
 
 
 def _encode_config(cfg):
@@ -163,13 +163,16 @@ def load_configuration(path,*,cancelled=lambda:False,progress=lambda s:None):
         file = root/'metadata.json'
         if io.sha256(file)!=manifest['files']['metadata.json']:raise ValueError('Corrupted legacy metadata')
         legacy_metadata = json.loads(file.read_text(encoding='utf-8'))
-    saved_metadata = parameters.get('configuration_metadata',legacy_metadata)
+    saved_metadata = dict(parameters.get('configuration_metadata',legacy_metadata))
+    retired = io.retired_processing_reason(parameters['mdff'],saved_metadata)
     structure = structure_data.restore_structure(snapshot)
     extension = parameters.get('multisite_configuration')
     if extension is not None and extension.get('version')!=1:raise ValueError('Unsupported multi-site configuration version')
     if configuration and extension is None:raise ValueError('Configuration extension is missing')
     extension = extension or dict(magnetization_mode='global',groups=[],energy_windows=None,energy_ev=None,
                                  reverse_magnetization=False,global_config=None,editor_drafts={})
+    retired=retired or io.retired_processing_reason(extension.get('global_config'),saved_metadata)
+    if retired:saved_metadata['retired_processing_reason']=retired
     mode = extension['magnetization_mode']
     if mode not in ('global','local') or not isinstance(extension['reverse_magnetization'],bool):
         raise ValueError('Invalid saved magnetization mode or reversal state')
@@ -206,14 +209,15 @@ def load_configuration(path,*,cancelled=lambda:False,progress=lambda s:None):
             if old:
                 if old['sha256']!=cfg.source_sha256:raise ValueError('Legacy attachment identity mismatch')
                 attachment = old['path']
-        effective_path = str(io.safe_path(root,attachment)) if attachment else descriptor.get('resolved_path',cfg.source)
+        effective_path = str(io.safe_path(root,attachment) if attachment else
+                             io.declared_source_path(descriptor.get('resolved_path',cfg.source),root))
         if attachment and manifest['files'].get(attachment)!=cfg.source_sha256:raise ValueError('Portable source identity mismatch')
         status = _source_state(cfg,effective_path,saved_metadata if key=='config' else None)
         status.update(original_path=original,portable=bool(attachment));state['source_states'][key] = status
         if effective_path!=cfg.source:state['source_overrides'][key] = effective_path
         return replace(cfg,source=effective_path),status
     effective = [];invalid_groups = []
-    from ..mdff_providers import validate_group_reference
+    from emcd_sim.inelastic_transitions.source_providers import validate_group_reference
     for r in records:
         check('Validating '+r['group_id']);key = 'group:'+r['group_id'];reference = r['mdff_reference']
         if not r.get('enabled',True):
@@ -248,7 +252,7 @@ def load_configuration(path,*,cancelled=lambda:False,progress=lambda s:None):
             if mode=='global' and key=='config' and not status['verified']:
                 state['issues'].append('Global source '+status['state']);active_valid = False
             elif mode=='global' and key=='config' and isinstance(cfg,ImportedSettings):
-                from ..mdff_providers import source_for
+                from emcd_sim.inelastic_transitions.source_providers import source_for
                 try:source_for(effective_cfg)
                 except (ValueError,OSError) as exc:
                     status['validation_error'] = str(exc);state['issues'].append('Global configuration: '+str(exc));active_valid = False
@@ -265,6 +269,8 @@ def load_configuration(path,*,cancelled=lambda:False,progress=lambda s:None):
         state['issues'].append('Global mode requires the saved legacy configuration; no implicit mode conversion');active_valid = False
     elif state['config'].model not in ('atomic','xmcd','imported'):
         state['issues'].append('Unknown Global MDFF model');active_valid = False
-    state['ready_for_calculation'] = active_valid
+    retired=saved_metadata.get('retired_processing_reason')
+    if retired:state['issues'].append(retired)
+    state['ready_for_calculation'] = active_valid and not retired
     check('Configuration restored; no physical propagation or result arrays loaded')
     return state

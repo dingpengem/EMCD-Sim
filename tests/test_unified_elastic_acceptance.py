@@ -10,9 +10,9 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from ase.io import write
-from emcd_sim.adaptive_scattering import adaptive_factor,coefficient_data,provenance,COEFFICIENT_SHA256
-from emcd_sim.elastic_providers import ADAPTIVE,LOBATO,LEGACY,factors_for_provider
-from emcd_sim.structure_geometry import Structure, Settings, geometry, elastic_model, align_bragg
+from emcd_sim.elastic_propagation.adaptive_factors import adaptive_factor, coefficient_data, provenance, COEFFICIENT_SHA256
+from emcd_sim.elastic_propagation.factor_providers import ADAPTIVE, LOBATO, LEGACY, factors_for_provider
+from emcd_sim.crystal_geometry.structure import Structure, Settings, geometry, elastic_model, align_bragg
 from emcd_sim.gui.geometry import indices, preview
 from emcd_sim.historical_ni import material_reason
 from unified_elastic_cases import cases,reciprocal_cross,analytical_frame,independent_factor,bw_ms
@@ -63,7 +63,7 @@ def test_cif_independent_reciprocal_zone_frame_labels_and_absences(name,tmp_path
         np.testing.assert_allclose(p.structure_factor(h),independent_factor(imported,h,factors),atol=2e-12)
         np.testing.assert_allclose(p.structure_factor(tuple(-v for v in h)),p.structure_factor(h).conjugate(),atol=2e-12)
     tilt=align_bragg(g[hs.index(s.target)],(3.,-4.),s.voltage)
-    from emcd_sim.geometry import electron_wavelength_angstrom
+    from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
     q=g[hs.index(s.target)];lam=electron_wavelength_angstrom(s.voltage)
     assert abs(q@q+2*(tilt*.001/lam)@q)<1e-13
     if name.startswith('bcc_fe'):
@@ -91,9 +91,9 @@ def test_non_fcc_matched_bw_ms_refinement(name):
 
 
 def test_new_ni_provider_matched_bw_ms():
-    from emcd_sim.scattering import IndependentAtomPotential,nickel_lobato_factor
-    from emcd_sim.crystal import fcc_nickel
-    from emcd_sim.elastic_providers import DEFAULT_PROVIDER
+    from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential, nickel_lobato_factor
+    from emcd_sim.crystal_geometry.lattice import fcc_nickel
+    from emcd_sim.elastic_propagation.factor_providers import DEFAULT_PROVIDER
     s=Settings(zone=(0,0,1),target=(2,0,0),voltage=200,thickness=1,tilt=(0.,0.),beam_cutoff=1.4,potential_cutoff=1.4)
     assert s.elastic_provider==DEFAULT_PROVIDER==ADAPTIVE
     assert IndependentAtomPotential(fcc_nickel()).atomic_factors['Ni'] is nickel_lobato_factor
@@ -127,7 +127,7 @@ def test_qt_actual_signed_spot_click_bragg_and_stale(name,tmp_path):
         w.clicked(MouseEvent('button_press_event',w.canvas,x,y,button=1))
         assert indices(w.target.text())==selected
         w.align();sg=w.current[3][w.current[2].index(selected)]
-        from emcd_sim.geometry import electron_wavelength_angstrom
+        from emcd_sim.crystal_geometry.electron_beam import electron_wavelength_angstrom
         assert abs(sg@sg+2*(np.asarray(w.settings().tilt)*.001/electron_wavelength_angstrom(200))@sg)<1e-10
         w.last_result=preview(w.structure,w.settings())
         assert w.preview_is_current(w.settings())
@@ -151,7 +151,7 @@ def test_qt_actual_signed_spot_click_bragg_and_stale(name,tmp_path):
 
 def test_partial_unsupported_large_cell_and_legacy_low_g():
     from ase import Atoms
-    from emcd_sim.legacy_atomic_factors import LegacyNeutralAtomFactors
+    from emcd_sim.elastic_propagation.tabulated_factors import LegacyNeutralAtomFactors
     s=Structure(Atoms('Mo',cell=np.eye(3)*100,pbc=True))
     settings=Settings(zone=(0,0,1),target=(1,0,0),beam_cutoff=.015,potential_cutoff=.015,tilt=(-5.5866881404, 0.0))
     assert np.isfinite(elastic_model(s,settings).hamiltonian_nm_inv()).all()
@@ -169,7 +169,7 @@ def test_elastic_project_read_only_roundtrip_provider_and_historical_default(tmp
     from emcd_sim.gui.project_io import save_elastic_project,load_elastic_project,settings_from_dict
     structure,s=cases()['cscl'];result=preview(structure,s)
     path=tmp_path/'elastic';save_elastic_project(result,path)
-    with patch('emcd_sim.physical_elastic.PhysicalElasticModel.amplitudes',side_effect=AssertionError('solver during read')):
+    with patch('emcd_sim.elastic_propagation.bloch_wave.PhysicalElasticModel.amplitudes',side_effect=AssertionError('solver during read')):
         restored=load_elastic_project(path)
     for k in ('amplitudes','g','beam_hkl','intensity'):np.testing.assert_array_equal(restored[k],result[k])
     assert restored['elastic_provider']['provider']==ADAPTIVE
@@ -190,7 +190,7 @@ def test_upstream_data_extraction_and_optional_reference_accuracy():
     h5py=pytest.importorskip('h5py')
     spec=importlib.util.spec_from_file_location('import_adaptive_coefficients',root/'scripts/research/import_adaptive_coefficients.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    from emcd_sim.adaptive_scattering import data_resource
+    from emcd_sim.elastic_propagation.adaptive_factors import data_resource
     assert module.encoded_coefficients(archive)==data_resource('coefficients.json').read_bytes()
     with h5py.File(reference) as h:
         for name,group in h.items():
@@ -200,17 +200,25 @@ def test_upstream_data_extraction_and_optional_reference_accuracy():
 
 def test_packaged_resources_and_no_upstream_runtime_dependencies(tmp_path):
     import subprocess,sys,zipfile
-    from emcd_sim.adaptive_scattering import data_resource
+    from emcd_sim.elastic_propagation.adaptive_factors import data_resource
     root=Path(__file__).resolve().parents[1]
     assert 'emcd_sim/data/adaptive_dirac_pade_2026' in (root/'packaging/emcd_gui.spec').read_text()
     archive=tmp_path/'package.zip'
     with zipfile.ZipFile(archive,'w') as z:
-        for source in (root/'src/emcd_sim').glob('*.py'):
-            z.write(source,'emcd_sim/'+source.name)
+        for source in (root/'src/emcd_sim').rglob('*.py'):
+            z.write(source,source.relative_to(root/'src').as_posix())
         for name in ('coefficients.json','provenance.json','LICENSE','NOTICE'):
             z.writestr('emcd_sim/data/adaptive_dirac_pade_2026/'+name,data_resource(name).read_bytes())
-    code="import sys; sys.path.insert(0,sys.argv[1]); from emcd_sim.adaptive_scattering import adaptive_factor; print(adaptive_factor(28,0)); assert not any(n in sys.modules for n in ('h5py','scipy','sympy','adaptive_dirac_pade_scattering_factor_2026'))"
-    result=subprocess.run([sys.executable,'-c',code,str(archive)],cwd=tmp_path,capture_output=True,text=True,check=True)
+    code="""
+import sys, zipimport
+sys.path.insert(0,sys.argv[1])
+from emcd_sim.elastic_propagation import adaptive_factors
+assert isinstance(adaptive_factors.__loader__,zipimport.zipimporter)
+print(adaptive_factors.adaptive_factor(28,0))
+assert not any(n in sys.modules for n in ('h5py','scipy','sympy','adaptive_dirac_pade_scattering_factor_2026'))
+"""
+    result=subprocess.run([sys.executable,'-c',code,str(archive)],cwd=tmp_path,capture_output=True,text=True,timeout=60)
+    assert result.returncode==0,result.stderr
     assert float(result.stdout)>0
 
 
@@ -219,7 +227,7 @@ def test_emcd_project_explicit_new_and_unversioned_lobato_compatibility(tmp_path
     from emcd_sim.forward_pipeline import calculate
     from emcd_sim.forward_settings import NiForwardSettings
     from emcd_sim.gui.project_io import save_project,load_project,rerun_reason,fingerprints,elastic_provider_reason
-    cfg=NiForwardSettings(energy_scope='edges',grid=9,depth=9,subpixels=16,axis_declared=True,angular_maps=False,channeling_model='single',correction=False)
+    cfg=NiForwardSettings(energy_scope='edges',grid=9,depth=9,subpixels=16,axis_declared=True,angular_maps=False,channeling_model='single')
     for provider in (LOBATO,ADAPTIVE):
         s=Settings(zone=(0,0,1),target=(2,0,0),voltage=200,thickness=1,beam_cutoff=1.2,potential_cutoff=1.2,elastic_provider=provider,tilt=(-5.5866881404, 0.0))
         result=calculate(Structure.nickel(),s,cfg)
@@ -232,7 +240,7 @@ def test_emcd_project_explicit_new_and_unversioned_lobato_compatibility(tmp_path
                 method['metadata'].pop('elastic_provider')
             result['metadata'].pop('elastic_provider')
         path=tmp_path/provider;save_project(result,path)
-        with patch('emcd_sim.physical_elastic.PhysicalElasticModel.amplitudes',side_effect=AssertionError('solver during open')):
+        with patch('emcd_sim.elastic_propagation.bloch_wave.PhysicalElasticModel.amplitudes',side_effect=AssertionError('solver during open')):
             opened=load_project(path)
         assert fingerprints(opened)==fingerprints(result)
         assert opened['settings'].elastic_provider==provider
@@ -253,7 +261,7 @@ def test_qt_open_elastic_project_keeps_current_inputs_and_saved_arrays(tmp_path)
     try:
         before=w.settings();source=w.structure.description()
         with patch.object(QtWidgets.QFileDialog,'getExistingDirectory',return_value=str(path)),patch(
-                'emcd_sim.structure_geometry.elastic_model',side_effect=AssertionError('solver during open')):
+                'emcd_sim.crystal_geometry.structure.elastic_model',side_effect=AssertionError('solver during open')):
             w.open_elastic_project_dialog()
         assert w.settings()==before and w.structure.description()==source
         saved=w.dialogs[-1].saved_elastic_result

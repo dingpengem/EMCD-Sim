@@ -9,17 +9,15 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from emcd_sim.crystal import Crystal, fcc_nickel
-from emcd_sim.elastic import BeamSet
-from emcd_sim.geometry import Microscope, characteristic_qz_angstrom_inv
-from emcd_sim.physical_elastic import PhysicalElasticModel
-from emcd_sim.benchmark import nickel_physical_benchmark
-from emcd_sim.double_channeling import double_channeling_response, intensities_from_response, outgoing_elastic
-from emcd_sim.multislice_double_channeling import (
-    ProjectedFFT, incident_fields, multislice_double_channeling_response,
-)
-from emcd_sim.single_channeling_tensor import _tensor_angular_maps, historical_ni_site_phase_matrix
-from emcd_sim.multislice_reference import coherence_from_amplitudes
+from emcd_sim.crystal_geometry.lattice import Crystal, fcc_nickel
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
+from emcd_sim.crystal_geometry.electron_beam import Microscope, characteristic_qz_angstrom_inv
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
+from benchmarks.ni_geometry import nickel_physical_benchmark
+from emcd_sim.inelastic_transitions.bloch_double_channeling import double_channeling_response, intensities_from_response, outgoing_elastic
+from emcd_sim.elastic_propagation.multislice_fft import ProjectedFFT, incident_fields, multislice_double_channeling_response
+from emcd_sim.inelastic_transitions.single_channeling import _tensor_angular_maps, historical_ni_site_phase_matrix
+from emcd_sim.elastic_propagation.beam_basis import coherence_from_amplitudes
 
 
 def exp2(h,z):

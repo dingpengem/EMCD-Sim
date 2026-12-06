@@ -8,7 +8,7 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 import numpy as np
 from .multisite_results import QUANTITIES, spectral_series, covered_segments
-from .normalization_export import save_figure
+from .result_export import save_figure
 
 
 class CalculationComparison(QtWidgets.QDialog):

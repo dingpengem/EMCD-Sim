@@ -7,14 +7,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from emcd_sim.legacy_atomic_factors import (LegacyNeutralAtomFactors, atomic_number,
-    SOURCE_POTENTIAL_SCALE, MOTT_MIN_STL, TABLE_ENVIRONMENT)
-from emcd_sim.elastic_providers import factors_for_provider, LOBATO, LEGACY
-from emcd_sim.scattering import IndependentAtomPotential, FourierCutoffPotential, nickel_lobato_factor
-from emcd_sim.crystal import Crystal, fcc_nickel
-from emcd_sim.elastic import BeamSet
-from emcd_sim.geometry import Microscope, electron_wavelength_angstrom
-from emcd_sim.physical_elastic import PhysicalElasticModel
+from emcd_sim.elastic_propagation.tabulated_factors import LegacyNeutralAtomFactors, atomic_number, SOURCE_POTENTIAL_SCALE, MOTT_MIN_STL, TABLE_ENVIRONMENT
+from emcd_sim.elastic_propagation.factor_providers import factors_for_provider, LOBATO, LEGACY
+from emcd_sim.elastic_propagation.potentials import IndependentAtomPotential, FourierCutoffPotential, nickel_lobato_factor
+from emcd_sim.crystal_geometry.lattice import Crystal, fcc_nickel
+from emcd_sim.elastic_propagation.beam_basis import BeamSet
+from emcd_sim.crystal_geometry.electron_beam import Microscope, electron_wavelength_angstrom
+from emcd_sim.elastic_propagation.bloch_wave import PhysicalElasticModel
 
 
 @pytest.fixture
@@ -65,7 +64,7 @@ def test_hash_failure_precedes_execution_without_requiring_table(tmp_path):
 
 def test_gui_missing_provider_keeps_geometry_and_ni_available(tmp_path,monkeypatch):
     pytest.importorskip('ase')
-    from emcd_sim.structure_geometry import Structure, Settings, elastic_model, geometry
+    from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model, geometry
     path=tmp_path/'absent.py'
     monkeypatch.setenv(TABLE_ENVIRONMENT,str(path))
     cu=Structure.nickel();cu.atoms.set_chemical_symbols(['Cu']*4)
@@ -204,9 +203,9 @@ def test_real_cscl_diffraction_and_fcc_extinctions(table):
     (('Mo','Mo'),[[0,0,0],[.5,.5,.5]],3.147,(2,0,0),.85),
 ])
 def test_real_table_bloch_multislice_matched_potential(table,symbols,positions,a,target,cutoff):
-    from emcd_sim.projected_geometry import ProjectedGeometry
-    from emcd_sim.projected_potential import prepare_projected_potential,potential_site_labels
-    from emcd_sim.multislice_double_channeling import FFTSplitStep
+    from emcd_sim.crystal_geometry.projected_cell import ProjectedGeometry
+    from emcd_sim.elastic_propagation.projected_potential import prepare_projected_potential, potential_site_labels
+    from emcd_sim.elastic_propagation.multislice_fft import FFTSplitStep
     crystal=Crystal(np.eye(3)*a,np.array(positions,float),symbols)
     potential=IndependentAtomPotential(crystal,atomic_factors=table.atomic_factors(symbols))
     geometry=ProjectedGeometry.from_oriented(crystal,(0,0,1),target,labels=potential_site_labels(potential))
@@ -239,7 +238,7 @@ def test_real_table_bloch_multislice_matched_potential(table,symbols,positions,a
 def test_gui_elastic_cif_and_inelastic_restrictions_remain_separate(table,tmp_path,monkeypatch):
     from ase import Atoms
     from ase.io import write
-    from emcd_sim.structure_geometry import Structure, Settings, elastic_model
+    from emcd_sim.crystal_geometry.structure import Structure, Settings, elastic_model
     from emcd_sim.gui.geometry import preview
     from emcd_sim.historical_ni import material_reason
     monkeypatch.setenv(TABLE_ENVIRONMENT,table.source_path)
@@ -267,7 +266,7 @@ def test_configured_desktop_elastic_button_and_missing_file_gate(table,tmp_path,
     pytest.importorskip('PySide6')
     from PySide6 import QtWidgets
     from emcd_sim.gui.app import MainWindow
-    from emcd_sim.structure_geometry import Structure
+    from emcd_sim.crystal_geometry.structure import Structure
     from emcd_sim.historical_ni import material_reason
     monkeypatch.setenv(TABLE_ENVIRONMENT,table.source_path)
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
