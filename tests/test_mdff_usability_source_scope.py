@@ -10,6 +10,7 @@ import unit_source_snapshots as units
 import physics_source_guard as physics
 import single_element_source_guard as history
 import mdff_editor_source_scope as editor
+import physics_core_scope as core
 
 
 _VALID_BYTES=None
@@ -27,7 +28,8 @@ def positive_gate():
     paths={scope.READABILITY_RENAMES.get(p,p) for p in set(d['protected'])|set(d['candidate'])|set(d['bootstrap'])}
     paths.update(scope.READABILITY_ADDED);paths.add(scope.READABILITY_PATH)
     paths.difference_update(scope.RELEASE_DOCUMENTS)
-    _VALID_BYTES={p:(scope.ROOT/p).read_bytes() for p in paths}
+    current,_=core.load(scope.ROOT)
+    _VALID_BYTES={p:(scope.ROOT/p).read_bytes() for p in core.live_paths(current,paths)}
     yield
     _VALID_BYTES=None
     positive()  # Real disk controls pass after all bounded override cases.
@@ -70,15 +72,17 @@ def test_positive_and_independent_historical_queries():
         'src/emcd_sim/gui/channeling.py'))+
     ('src/emcd_sim/gui/memory_budget.py','src/emcd_sim/gui/forward_pipeline.py',))
 def test_each_candidate_mutation(path):
+    path=core.current_path(scope.ROOT,path)
     rejected({path:(scope.ROOT/path).read_bytes()+b'\nunauthorized bytes\n'},path)
 
 
 @pytest.mark.parametrize('path',sorted(set(scope.BOOTSTRAP)-set(scope.TRUST_ROOTS)))
 def test_registration_support_mutation(path):
+    path=core.current_path(scope.ROOT,path)
     rejected({path:(scope.ROOT/path).read_bytes()+b'\nunauthorized bytes\n'},path)
 
 
-@pytest.mark.parametrize('path',[scope.MANIFEST_PATH,scope.ARCHIVE_PATH,scope.READABILITY_PATH])
+@pytest.mark.parametrize('path',[scope.MANIFEST_PATH,scope.ARCHIVE_PATH,scope.READABILITY_PATH,core.MANIFEST,core.ARCHIVE])
 def test_pinned_declaration_and_archive_mutation(path):
     rejected({path:(scope.ROOT/path).read_bytes()+b' '},path)
 
@@ -132,6 +136,7 @@ def test_historical_evidence_mutation(path):
  ('src/emcd_sim/double_channeling.py','np.asarray(incoming_hkl)[:,None,:]-np.asarray(outgoing_hkl)[None,:,:]','np.asarray(outgoing_hkl)[None,:,:]-np.asarray(incoming_hkl)[:,None,:]'),
  ('src/emcd_sim/multislice_double_channeling.py','transition_modes(tensor).conj()','transition_modes(tensor)')])
 def test_existing_bw_ms_scientific_sentinels(path,before,after):
+    path=core.current_path(scope.ROOT,path)
     positive();text=(scope.ROOT/path).read_text(encoding='utf-8-sig');assert text.count(before)==1
     with pytest.raises(AssertionError,match=re.escape('Unregistered physics change: '+path)):
         physics.assert_registered_sources({**_VALID_BYTES,path:text.replace(before,after,1).encode()})
@@ -148,7 +153,8 @@ def test_arbitrary_override_is_not_authorized(path):
 
 def test_parent_bytes_are_not_valid_current_overrides():
     _,parents=scope.load_scope()
-    rejected({scope.MODIFIED[0]:parents[scope.MODIFIED[0]]},scope.MODIFIED[0])
+    path=core.current_path(scope.ROOT,scope.MODIFIED[0])
+    rejected({path:parents[scope.MODIFIED[0]]},path)
 
 
 def test_actual_disk_target_cannot_escape_resolved_root(monkeypatch):

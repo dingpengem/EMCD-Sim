@@ -5,11 +5,14 @@ import json
 import subprocess
 import numpy as np
 import pytest
-from physics_source_guard import ROOT, assert_registered_sources, canonical_sha256
+from physics_source_guard import ROOT, PRE_REFACTOR_BASE, PRE_REFACTOR_KERNELS, assert_registered_sources, canonical_sha256
 
 
 def test_registered_correction_preserves_historical_source_identity():
     manifest = assert_registered_sources()
+    for name, expected in PRE_REFACTOR_KERNELS.items():
+        recorded = subprocess.check_output(['git','show',PRE_REFACTOR_BASE+':'+name],cwd=ROOT)
+        assert canonical_sha256(recorded) == expected
     old = manifest['versions']['legacy_same_index_h_minus_g']
     for name, identity in old['files'].items():
         historical = subprocess.check_output(['git','show',old['base_commit']+':'+name],cwd=ROOT)

@@ -1,4 +1,5 @@
 """Required packaging bytes, provenance coverage and real application CIF loading."""
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -45,6 +46,17 @@ def test_positive_content_and_upstream_provenance():
         assert set(archive.namelist()) == {r['member'] for r in translations['records']}
         for record in translations['records']:
             assert content.sha(archive.read(record['member'])) == record['sha256']
+
+
+def test_cli_tutorial_links_are_kept_in_candidate_documentation():
+    tree = ast.parse((ROOT/'packaging/emcd_gui.spec').read_text(encoding='utf-8'))
+    items = {statement.targets[0].id: ast.literal_eval(statement.value)
+             for statement in tree.body if isinstance(statement, ast.Assign)
+             and isinstance(statement.targets[0], ast.Name)
+             and statement.targets[0].id in {'guide_names', 'cli_example_files'}}
+    assert 'CLI.md' in items['guide_names']
+    assert set(items['cli_example_files']) == {'input.yaml', 'alpha_Fe_bcc_Im-3m.cif', 'fe-017-two-edge.xmcd'}
+    assert all((ROOT/'examples/cli/fe-017'/name).is_file() for name in items['cli_example_files'])
 
 
 @pytest.mark.skipif(__import__('sys').platform != 'win32', reason='Windows PE packaging')

@@ -63,11 +63,12 @@ def test_snapshot_guard_rejects_unreviewed_fixture_changes(component):
 ])
 def test_current_source_guard_rejects_unapproved_changes(name,before,after):
     path='src/emcd_sim/'+name
-    live=ROOT/'src/emcd_sim/crystal_geometry/structure.py' if name=='structure_geometry.py' else ROOT/path
-    text=live.read_text(encoding='utf-8-sig')
+    from physics_core_scope import current_path
+    live=current_path(ROOT,path)
+    text=(ROOT/live).read_text(encoding='utf-8-sig')
     assert before in text
-    with pytest.raises(AssertionError,match='Unreviewed current source'):
-        assert_reviewed_current_sources({path:text.replace(before,after).encode('utf-8')})
+    with pytest.raises(AssertionError,match='Unreviewed current source: '+live):
+        assert_reviewed_current_sources({live:text.replace(before,after).encode('utf-8')})
 
 
 def test_historical_and_current_guards_work_without_git():
@@ -79,14 +80,16 @@ def test_historical_and_current_guards_work_without_git():
         assert_reviewed_current_sources()
 
 def test_approved_default_physics_kernel_content_unchanged_across_line_endings():
-    from physics_source_guard import canonical_sha256,recorded_kernel_sources,KERNEL_PATHS,reviewed_kernel_bytes
+    from physics_source_guard import canonical_sha256,recorded_kernel_sources,KERNEL_PATHS,REFACTORED_KERNELS
     from single_element_source_guard import assert_current_extension,extension
     from mdff_usability_source_scope import current_sources
     assert_current_extension()
     current=current_sources(extension());recorded=recorded_kernel_sources()
     for name,sha in KERNELS.items():
         path='src/emcd_sim/'+name
-        for raw,expected in ((reviewed_kernel_bytes(path,(ROOT/KERNEL_PATHS[path]).read_bytes()),current[path]),(recorded[path],sha)):
+        live=KERNEL_PATHS[path]
+        assert current[live]==REFACTORED_KERNELS[path]
+        for raw,expected in (((ROOT/live).read_bytes(),current[live]),(recorded[path],sha)):
             lf=raw.decode('utf-8-sig').replace('\r\n','\n').encode('utf-8')
             for checkout in (raw,lf,lf.replace(b'\n',b'\r\n')):
                 assert canonical_sha256(checkout)==expected,name

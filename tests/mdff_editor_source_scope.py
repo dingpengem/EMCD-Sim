@@ -48,8 +48,9 @@ def read_source(path, overrides=None, prefix='Unreviewed current source: '):
         return overrides[path]
     file = ROOT/path
     assert file.resolve().is_relative_to(ROOT.resolve()), prefix+path+' (outside root)'
+    from physics_core_scope import read_version
     try:
-        return file.read_bytes()
+        return read_version(file,path)
     except OSError as exc:
         raise AssertionError(prefix+path+' (missing/unreadable)') from exc
 

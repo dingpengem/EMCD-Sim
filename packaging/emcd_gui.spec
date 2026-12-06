@@ -13,7 +13,7 @@ from windows_dependencies import EXCLUDED_MODULES, install_qt_plugin_filter, pre
 check_environment()
 install_qt_plugin_filter()
 required_assets = required_datas(root)
-guide_names = ('INSTALL_WINDOWS.md', 'QUICK_START.md', 'TUTORIAL.md', 'USER_GUIDE.md', 'INDEX.md',
+guide_names = ('INSTALL_WINDOWS.md', 'QUICK_START.md', 'TUTORIAL.md', 'USER_GUIDE.md', 'INDEX.md', 'CLI.md',
     'MDFF_WORKFLOWS.md', 'RELEASE_NOTES_0_9_0_BETA_1.md', 'RELEASE_NOTES_0_9_0_BETA_2.md',
     'RELEASE_NOTES_0_9_0_BETA_3.md',
     'PHASE3_FINAL_REGRESSION_AND_MAIN_INTEGRATION.md', 'PHASE3F2_WINDOWS_NATIVE_ACCEPTANCE.md',
@@ -24,6 +24,11 @@ guide_names = ('INSTALL_WINDOWS.md', 'QUICK_START.md', 'TUTORIAL.md', 'USER_GUID
 documentation = [(str(root/'README.md'), 'documentation'), (str(root/'LICENSE'), 'documentation')]
 documentation += [(str(root/name), 'documentation') for name in ('CITATION.cff', 'CITATION.bib')]
 documentation += [(str(root/'docs'/name), 'documentation/docs') for name in guide_names]
+# Keep the bundled guides' relative links to the development-only CLI example
+# intact without adding an entry point or scanning any result directories.
+cli_example_files = ('input.yaml', 'alpha_Fe_bcc_Im-3m.cif', 'fe-017-two-edge.xmcd')
+documentation += [(str(root/'examples/cli/fe-017'/name), 'documentation/examples/cli/fe-017')
+                  for name in cli_example_files]
 documentation.append((str(root/'docs/benchmarks/windows-macos-20261111/bw_sc_array_comparisons.csv'),
     'documentation/docs/benchmarks/windows-macos-20261111'))
 for image in ('v090b1/site-groups-afm-cr.png', 'v090b1/results-comparison.png',

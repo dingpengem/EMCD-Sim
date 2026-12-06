@@ -101,7 +101,8 @@ def read(root,path,overrides=None,*,resolved_root=None):
     target=root/path
     boundary=root.resolve() if resolved_root is None else resolved_root
     assert target.resolve().is_relative_to(boundary),'Usability scope path outside root: '+path
-    try:return target.read_bytes()
+    from physics_core_scope import read_version
+    try:return read_version(target,path)
     except OSError as exc:raise AssertionError('Missing usability source: '+path) from exc
 
 
@@ -180,7 +181,7 @@ def readability_scope(overrides=None,*,historical=None):
     return scope,previous
 
 
-def current_sources(parent_sources,overrides=None,*,prefix='Unreviewed current source: '):
+def readability_sources(parent_sources,overrides=None,*,prefix='Unreviewed current source: '):
     scope,parents=load_scope(overrides=overrides)
     current,previous=readability_scope(overrides,historical=scope)
     boundary=ROOT.resolve()
@@ -231,13 +232,39 @@ def current_sources(parent_sources,overrides=None,*,prefix='Unreviewed current s
     return expected
 
 
+def current_sources(parent_sources,overrides=None,*,prefix='Unreviewed current source: '):
+    """Verify reviewed live replacements and keep the previous scope immutable."""
+    from physics_core_scope import MANIFEST,ARCHIVE,load,prior_sources
+
+    for path in overrides or {}:safe_name(path)
+    core,prior=load(ROOT,overrides)
+    boundary=ROOT.resolve()
+    for path,entry in core['files'].items():
+        raw=read(ROOT,path,overrides,resolved_root=boundary)
+        assert digest(raw,entry['mode'])==entry['sha256'],prefix+path
+    for path,successor in core['changes'].items():
+        if path!=successor:
+            assert not (ROOT/path).exists() and not (ROOT/path).is_symlink(),(
+                prefix+path+' (retired source reintroduced)')
+    legacy={path:raw for path,raw in (overrides or {}).items()
+        if path not in core['files'] and path not in {MANIFEST,ARCHIVE}}
+    with prior_sources(prior):
+        expected=readability_sources(parent_sources,legacy,prefix=prefix)
+    for path in core['changes']:expected.pop(path,None)
+    expected.update({path:entry['sha256'] for path,entry in core['files'].items() if entry['mode']=='canonical'})
+    return expected
+
+
 def support_paths():
     """Closed source set for disposable isolation trees; not a changed identity map."""
     scope,parents=load_scope()
     current,previous=readability_scope(historical=scope)
     from packaging_content_source_scope import support_paths as packaging_support
-    paths=set(scope['protected'])|set(scope['candidate'])|set(scope['bootstrap'])|packaging_support(ROOT,{**previous,**parents})
-    return (paths-set(READABILITY_RENAMES))|set(current['files'])|{READABILITY_PATH}
+    from physics_core_scope import load,live_paths,prior_sources
+    core,prior=load(ROOT)
+    with prior_sources(prior):
+        paths=set(scope['protected'])|set(scope['candidate'])|set(scope['bootstrap'])|packaging_support(ROOT,{**previous,**parents})
+    return live_paths(core,(paths-set(READABILITY_RENAMES))|set(current['files'])|{READABILITY_PATH})|{'tests/physics_core_scope.py'}
 
 
 def packaging_parent_scope():
@@ -249,4 +276,7 @@ def packaging_parent_scope():
     _,parents=load_scope()
     _,previous=readability_scope()
     from packaging_content_source_scope import load
-    return load(ROOT,{**previous,**parents})
+    from physics_core_scope import load as load_core,prior_sources
+    _,prior=load_core(ROOT)
+    with prior_sources(prior):
+        return load(ROOT,{**previous,**parents})
