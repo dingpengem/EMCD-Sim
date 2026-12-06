@@ -84,7 +84,7 @@ def test_each_reviewed_path_mutation(isolated, path):
 @pytest.mark.parametrize('path,before,after', [
  ('src/emcd_sim/double_channeling.py', "'...ab,ba->...'", "'...ab,ab->...'"),
  ('src/emcd_sim/double_channeling.py', 'np.asarray(incoming_hkl)[:,None,:]-np.asarray(outgoing_hkl)[None,:,:]', 'np.asarray(outgoing_hkl)[None,:,:]-np.asarray(incoming_hkl)[:,None,:]'),
- ('src/emcd_sim/multislice_double_channeling.py', 'transition_modes(tensor).conj()', 'transition_modes(tensor)'),
+ ('src/emcd_sim/multislice_double_channeling.py', 'reciprocal[:,oi].conj()', 'reciprocal[:,oi]'),
 ])
 def test_scientific_mutations_report_intended_path(isolated,path,before,after):
     path=core.current_path(isolated,path)

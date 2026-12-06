@@ -134,7 +134,7 @@ def test_historical_evidence_mutation(path):
 @pytest.mark.parametrize('path,before,after',[
  ('src/emcd_sim/double_channeling.py',"'...ab,ba->...'","'...ab,ab->...'"),
  ('src/emcd_sim/double_channeling.py','np.asarray(incoming_hkl)[:,None,:]-np.asarray(outgoing_hkl)[None,:,:]','np.asarray(outgoing_hkl)[None,:,:]-np.asarray(incoming_hkl)[:,None,:]'),
- ('src/emcd_sim/multislice_double_channeling.py','transition_modes(tensor).conj()','transition_modes(tensor)')])
+ ('src/emcd_sim/multislice_double_channeling.py','reciprocal[:,oi].conj()','reciprocal[:,oi]')])
 def test_existing_bw_ms_scientific_sentinels(path,before,after):
     path=core.current_path(scope.ROOT,path)
     positive();text=(scope.ROOT/path).read_text(encoding='utf-8-sig');assert text.count(before)==1

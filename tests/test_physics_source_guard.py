@@ -27,7 +27,7 @@ def test_registered_correction_preserves_historical_source_identity():
     ('src/emcd_sim/inelastic_transitions/bloch_double_channeling.py',
      'np.asarray(incoming_hkl)[:,None,:]-np.asarray(outgoing_hkl)[None,:,:]',
      'np.asarray(outgoing_hkl)[None,:,:]-np.asarray(incoming_hkl)[:,None,:]'),
-    ('src/emcd_sim/elastic_propagation/multislice_fft.py', 'transition_modes(tensor).conj()', 'transition_modes(tensor)'),
+    ('src/emcd_sim/elastic_propagation/multislice_fft.py', 'reciprocal[:,oi].conj()', 'reciprocal[:,oi]'),
 ])
 def test_guard_rejects_reverted_conventions_without_writing_source(path,before,after,ordinary_registration,monkeypatch):
     if ordinary_registration=='already_approved':
