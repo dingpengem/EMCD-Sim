@@ -2,7 +2,11 @@
 from pathlib import Path
 from types import SimpleNamespace
 import importlib.util
+import json
+import os
+import re
 import subprocess
+import sys
 
 import pytest
 
@@ -71,3 +75,17 @@ def test_spec_shares_license_inventory_and_preflight_precedes_pyinstaller():
     assert 'pyinstaller' in metadata.REQUIRED_DISTRIBUTIONS
     assert len(metadata.LICENSE_DISTRIBUTIONS) == 19
     assert {'spglib','typing_extensions'} <= set(metadata.LICENSE_DISTRIBUTIONS)
+
+
+def test_builder_can_read_headless_metadata_from_the_sources():
+    from emcd_sim.provenance import LABEL, __version__, __display_version__
+
+    script = (ROOT/'packaging/build_windows.ps1').read_text()
+    probe = re.search(r'\$sourceInfoJson = & \$Python -c "([^"]+)"', script)
+    assert probe is not None
+    code = probe.group(1) + "; import sys; assert 'emcd_sim.gui.runtime' not in sys.modules"
+    env = dict(os.environ, PYTHONPATH=str(ROOT/'src') + os.pathsep + os.environ.get('PYTHONPATH', ''))
+    result = subprocess.run([sys.executable, '-B', '-c', code], env=env, cwd=ROOT,
+                            capture_output=True, text=True, timeout=45)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == dict(version=__version__, display_version=__display_version__, label=LABEL)

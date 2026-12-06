@@ -45,7 +45,7 @@ stage.mkdir(parents=True, exist_ok=True)
 # Only the explicitly tracked example, never the modified working copy or companions.
 reference = stage / 'Ni_fm.xmcd'
 reference.write_bytes(subprocess.check_output(['git', '-C', str(root), 'show', 'HEAD:data/wien2k_ni/Ni_fm.xmcd']))
-from emcd_sim.gui.runtime import build_info
+from emcd_sim.provenance import build_info
 info = build_info()
 info['label']=os.environ.get('EMCD_GUI_BUILD_LABEL',info['label'])
 info.update(build_utc=datetime.now(timezone.utc).isoformat(), reference_sha256=hashlib.sha256(reference.read_bytes()).hexdigest(),

@@ -14,10 +14,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Windows build metadata preflight failed; install the declared build requirements into the selected interpreter.' }
     & $Python "$PSScriptRoot/check_package_contents.py" --environment --source-root $CorrespondingSourceRoot
     if ($LASTEXITCODE -ne 0) { throw 'Required packaging assets or reviewed Qt environment failed preflight.' }
-    $applicationVersion = (& $Python -c "from emcd_sim import __version__; print(__version__)").Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $applicationVersion) { throw 'Cannot read source application version' }
-    $displayVersion = (& $Python -c "from emcd_sim import __display_version__; print(__display_version__)").Trim()
-    if (-not $BuildLabel) { $BuildLabel = (& $Python -c "from emcd_sim.gui.runtime import LABEL; print(LABEL)").Trim() }
+    $sourceInfoJson = & $Python -c "import json; from emcd_sim.provenance import LABEL, __version__, __display_version__; print(json.dumps(dict(version=__version__, display_version=__display_version__, label=LABEL)))"
+    if ($LASTEXITCODE -ne 0 -or -not $sourceInfoJson) { throw 'Cannot read source application metadata.' }
+    $sourceInfo = $sourceInfoJson | ConvertFrom-Json
+    $applicationVersion = $sourceInfo.version
+    $displayVersion = $sourceInfo.display_version
+    if (-not $BuildLabel) { $BuildLabel = $sourceInfo.label }
     if (-not $ArchiveName) { $ArchiveName = "EMCD-Sim-$displayVersion-Windows.zip" }
     if (-not $SourceArchiveName) { $SourceArchiveName = "EMCD-Sim-$displayVersion-Qt-sources.zip" }
     # PyInstaller logs progress to stderr; Windows PowerShell must not treat
