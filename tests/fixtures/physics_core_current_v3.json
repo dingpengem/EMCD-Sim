@@ -1,0 +1,1138 @@
+{
+  "changes": {
+    ".github/workflows/tests.yml": ".github/workflows/tests.yml",
+    "examples/compare_voltage.py": "examples/compare_voltage.py",
+    "examples/ni_elastic_convergence.py": "examples/ni_elastic_convergence.py",
+    "packaging/build_windows.ps1": "packaging/build_windows.ps1",
+    "packaging/emcd_gui.spec": "packaging/emcd_gui.spec",
+    "packaging/native_acceptance.py": "packaging/native_acceptance.py",
+    "pyproject.toml": "pyproject.toml",
+    "scripts/analyze_generalized_emcd.py": "scripts/analyze_generalized_emcd.py",
+    "scripts/analyze_generalized_merge_review.py": "scripts/analyze_generalized_merge_review.py",
+    "scripts/angular_resolution_assessment.py": "scripts/angular_resolution_assessment.py",
+    "scripts/audit_ni_thickness.py": "scripts/audit_ni_thickness.py",
+    "scripts/benchmark_energy_angular_sampling.py": "scripts/benchmark_energy_angular_sampling.py",
+    "scripts/benchmark_ms_double_buffers.py": "scripts/benchmark_ms_double_buffers.py",
+    "scripts/diagnose_bw_cutoff_crash.py": "scripts/diagnose_bw_cutoff_crash.py",
+    "scripts/gui_stage_b_validation.py": "scripts/gui_stage_b_validation.py",
+    "scripts/gui_stage_d_validation.py": "scripts/gui_stage_d_validation.py",
+    "scripts/mdff_corrective_walkthrough.py": "scripts/mdff_corrective_walkthrough.py",
+    "scripts/ni_117_emcd_validation.py": "scripts/ni_117_emcd_validation.py",
+    "scripts/ni_117_exact_depth_probe.py": "scripts/ni_117_exact_depth_probe.py",
+    "scripts/ni_117_final_symmetry.py": "scripts/ni_117_final_symmetry.py",
+    "scripts/ni_117_historical_double.py": "scripts/ni_117_historical_double.py",
+    "scripts/ni_117_magnetization.py": "scripts/ni_117_magnetization.py",
+    "scripts/ni_117_magnetization_report.py": "scripts/ni_117_magnetization_report.py",
+    "scripts/ni_117_root_cause.py": "scripts/ni_117_root_cause.py",
+    "scripts/profile_ms_double.py": "scripts/profile_ms_double.py",
+    "scripts/research/audit_legacy_mott.py": "scripts/research/audit_legacy_mott.py",
+    "scripts/research/plot_wien2k_xmcd.py": "scripts/research/plot_wien2k_xmcd.py",
+    "scripts/research/unified_elastic_acceptance.py": "scripts/research/unified_elastic_acceptance.py",
+    "scripts/research/validate_atomic_elastic.py": "scripts/research/validate_atomic_elastic.py",
+    "scripts/research/validate_single_element_emcd.py": "scripts/research/validate_single_element_emcd.py",
+    "scripts/review_generalized_multislice.py": "scripts/review_generalized_multislice.py",
+    "scripts/summarize_general_zolz.py": "scripts/summarize_general_zolz.py",
+    "scripts/validate_general_zolz.py": "scripts/validate_general_zolz.py",
+    "scripts/validate_generalized_emcd.py": "scripts/validate_generalized_emcd.py",
+    "scripts/validate_generalized_outgoing.py": "scripts/validate_generalized_outgoing.py",
+    "scripts/validate_physics_correction_ni017.py": "scripts/validate_physics_correction_ni017.py",
+    "scripts/windows_beta_frozen_compare.py": "scripts/windows_beta_frozen_compare.py",
+    "src/emcd_sim/__init__.py": "src/emcd_sim/__init__.py",
+    "src/emcd_sim/adaptive_scattering.py": "src/emcd_sim/elastic_propagation/adaptive_factors.py",
+    "src/emcd_sim/atomic_dipole.py": "src/emcd_sim/inelastic_transitions/atomic_dipoles.py",
+    "src/emcd_sim/atomic_ionization.py": "src/emcd_sim/inelastic_transitions/atomic_model.py",
+    "src/emcd_sim/benchmark.py": "benchmarks/ni_geometry.py",
+    "src/emcd_sim/channeling.py": "src/emcd_sim/elastic_propagation/dispatch.py",
+    "src/emcd_sim/crystal.py": "src/emcd_sim/crystal_geometry/lattice.py",
+    "src/emcd_sim/crystallography.py": "src/emcd_sim/crystal_geometry/orientation.py",
+    "src/emcd_sim/detector_signals.py": "src/emcd_sim/detector_response/signals.py",
+    "src/emcd_sim/double_channeling.py": "src/emcd_sim/inelastic_transitions/bloch_double_channeling.py",
+    "src/emcd_sim/elastic.py": "src/emcd_sim/elastic_propagation/beam_basis.py",
+    "src/emcd_sim/elastic_providers.py": "src/emcd_sim/elastic_propagation/factor_providers.py",
+    "src/emcd_sim/emcd_angular_plots.py": "src/emcd_sim/detector_response/angular_maps.py",
+    "src/emcd_sim/forward_pipeline.py": "src/emcd_sim/forward_pipeline.py",
+    "src/emcd_sim/forward_results.py": "src/emcd_sim/detector_response/results.py",
+    "src/emcd_sim/forward_settings.py": "src/emcd_sim/forward_settings.py",
+    "src/emcd_sim/generalized_xmcd.py": "src/emcd_sim/inelastic_transitions/declared_xmcd.py",
+    "src/emcd_sim/geometry.py": "src/emcd_sim/detector_response/apertures.py",
+    "src/emcd_sim/gui/app.py": "src/emcd_sim/gui/app.py",
+    "src/emcd_sim/gui/atomic_editor.py": "src/emcd_sim/gui/atomic_editor.py",
+    "src/emcd_sim/gui/atomic_editor_model.py": "src/emcd_sim/gui/atomic_editor_model.py",
+    "src/emcd_sim/gui/calculation_controls.py": "src/emcd_sim/gui/calculation_controls.py",
+    "src/emcd_sim/gui/cancellation_acceptance.py": "src/emcd_sim/acceptance/cancellation_acceptance.py",
+    "src/emcd_sim/gui/compare_results.py": "src/emcd_sim/gui/compare_results.py",
+    "src/emcd_sim/gui/component_display.py": "src/emcd_sim/gui/component_display.py",
+    "src/emcd_sim/gui/desktop_acceptance.py": "src/emcd_sim/acceptance/desktop_acceptance.py",
+    "src/emcd_sim/gui/forward_pipeline.py": "src/emcd_sim/forward_pipeline.py",
+    "src/emcd_sim/gui/geometry.py": "src/emcd_sim/gui/geometry.py",
+    "src/emcd_sim/gui/imported_tensor_ui.py": "src/emcd_sim/gui/imported_tensor_ui.py",
+    "src/emcd_sim/gui/manual_l23_editor.py": "src/emcd_sim/gui/manual_l23_editor.py",
+    "src/emcd_sim/gui/mdff_usability.py": "src/emcd_sim/gui/mdff_usability.py",
+    "src/emcd_sim/gui/memory_budget.py": "src/emcd_sim/memory_budget.py",
+    "src/emcd_sim/gui/normalization_export.py": null,
+    "src/emcd_sim/gui/numerical_settings.py": "src/emcd_sim/gui/numerical_settings.py",
+    "src/emcd_sim/gui/parallel_acceptance.py": "src/emcd_sim/acceptance/parallel_acceptance.py",
+    "src/emcd_sim/gui/prb_benchmark.py": "src/emcd_sim/gui/prb_benchmark.py",
+    "src/emcd_sim/gui/prb_controls.py": "src/emcd_sim/gui/prb_controls.py",
+    "src/emcd_sim/gui/project_io.py": "src/emcd_sim/gui/project_io.py",
+    "src/emcd_sim/gui/provider_ui.py": "src/emcd_sim/gui/provider_ui.py",
+    "src/emcd_sim/gui/result_export.py": "src/emcd_sim/gui/result_export.py",
+    "src/emcd_sim/gui/result_presentation.py": "src/emcd_sim/gui/result_presentation.py",
+    "src/emcd_sim/gui/results.py": "src/emcd_sim/gui/results.py",
+    "src/emcd_sim/gui/results_browser.py": "src/emcd_sim/gui/results_browser.py",
+    "src/emcd_sim/gui/runtime.py": "src/emcd_sim/gui/runtime.py",
+    "src/emcd_sim/gui/saved_atomic_ui.py": "src/emcd_sim/gui/saved_atomic_ui.py",
+    "src/emcd_sim/gui/scientific_acceptance.py": "src/emcd_sim/acceptance/scientific_acceptance.py",
+    "src/emcd_sim/gui/signal_normalization.py": "src/emcd_sim/gui/signal_normalization.py",
+    "src/emcd_sim/gui/tensor_spectrum_preview.py": "src/emcd_sim/gui/tensor_spectrum_preview.py",
+    "src/emcd_sim/gui/unified_elastic_acceptance.py": "src/emcd_sim/acceptance/unified_elastic_acceptance.py",
+    "src/emcd_sim/gui/xmcd_preview.py": "src/emcd_sim/gui/xmcd_preview.py",
+    "src/emcd_sim/historical_ni.py": "src/emcd_sim/historical_ni.py",
+    "src/emcd_sim/imported_mdff.py": "src/emcd_sim/inelastic_transitions/imported_tensor.py",
+    "src/emcd_sim/ionization_sites.py": "src/emcd_sim/magnetic_sites/active_atoms.py",
+    "src/emcd_sim/legacy_atomic_factors.py": "src/emcd_sim/elastic_propagation/tabulated_factors.py",
+    "src/emcd_sim/manual_l23.py": "src/emcd_sim/inelastic_transitions/manual_tensor.py",
+    "src/emcd_sim/material_inputs.py": "src/emcd_sim/inelastic_transitions/source_providers.py",
+    "src/emcd_sim/mdff_edges.py": "src/emcd_sim/inelastic_transitions/edge_sampling.py",
+    "src/emcd_sim/mdff_orientation.py": "src/emcd_sim/magnetic_sites/moment_directions.py",
+    "src/emcd_sim/mdff_providers.py": "src/emcd_sim/inelastic_transitions/source_providers.py",
+    "src/emcd_sim/mdff_tensor.py": "src/emcd_sim/inelastic_transitions/tensors.py",
+    "src/emcd_sim/memory_budget.py": "src/emcd_sim/memory_budget.py",
+    "src/emcd_sim/mirror_parity.py": "scripts/mirror_parity.py",
+    "src/emcd_sim/multisite_integration.py": "src/emcd_sim/inelastic_transitions/group_integration.py",
+    "src/emcd_sim/multislice_double_channeling.py": "src/emcd_sim/elastic_propagation/multislice_fft.py",
+    "src/emcd_sim/multislice_reference.py": "tests/fft_reference.py",
+    "src/emcd_sim/parallel_resources.py": "src/emcd_sim/parallel_resources.py",
+    "src/emcd_sim/physical_elastic.py": "src/emcd_sim/elastic_propagation/bloch_wave.py",
+    "src/emcd_sim/projected_geometry.py": "src/emcd_sim/crystal_geometry/projected_cell.py",
+    "src/emcd_sim/projected_potential.py": "src/emcd_sim/elastic_propagation/projected_potential.py",
+    "src/emcd_sim/propagation.py": "src/emcd_sim/elastic_propagation/sampling_plan.py",
+    "src/emcd_sim/provenance.py": "src/emcd_sim/provenance.py",
+    "src/emcd_sim/scattering.py": "src/emcd_sim/elastic_propagation/potentials.py",
+    "src/emcd_sim/simulation.py": "src/emcd_sim/detector_response/result_types.py",
+    "src/emcd_sim/single_channeling_tensor.py": "src/emcd_sim/inelastic_transitions/single_channeling.py",
+    "src/emcd_sim/structure_geometry.py": "src/emcd_sim/crystal_geometry/structure.py",
+    "src/emcd_sim/study_presets.py": "src/emcd_sim/study_presets.py",
+    "src/emcd_sim/transition_csv.py": "src/emcd_sim/transition_csv.py",
+    "src/emcd_sim/wien2k_source_audit.py": "src/emcd_sim/inelastic_transitions/wien2k_audit.py",
+    "src/emcd_sim/wien2k_xmcd.py": "src/emcd_sim/inelastic_transitions/wien2k_xmcd.py",
+    "src/emcd_sim/xmcd_effective_mdff.py": "src/emcd_sim/inelastic_transitions/xmcd_constrained.py",
+    "src/emcd_sim/xmcd_postedge_normalization.py": null,
+    "src/emcd_sim/xmcd_source.py": "src/emcd_sim/inelastic_transitions/wien2k_xmcd.py",
+    "tests/conftest.py": "tests/conftest.py",
+    "tests/legacy_geometry.py": "tests/legacy_geometry.py",
+    "tests/mdff_editor_source_scope.py": "tests/mdff_editor_source_scope.py",
+    "tests/mdff_usability_source_scope.py": "tests/mdff_usability_source_scope.py",
+    "tests/mdff_workflow_registration.py": "tests/mdff_workflow_registration.py",
+    "tests/packaging_content_source_scope.py": "tests/packaging_content_source_scope.py",
+    "tests/physics_source_guard.py": "tests/physics_source_guard.py",
+    "tests/reference_imports.py": "tests/reference_imports.py",
+    "tests/runtime_fixtures.py": "tests/runtime_fixtures.py",
+    "tests/single_element_helpers.py": "tests/single_element_helpers.py",
+    "tests/test_apertures.py": "tests/test_apertures.py",
+    "tests/test_atomic_ionization.py": "tests/test_atomic_ionization.py",
+    "tests/test_atomic_parameter_editor.py": "tests/test_atomic_parameter_editor.py",
+    "tests/test_automatic_numerical_settings.py": "tests/test_automatic_numerical_settings.py",
+    "tests/test_bcc_fe_cif_gui.py": "tests/test_bcc_fe_cif_gui.py",
+    "tests/test_bcc_fe_gui_source_scope.py": "tests/test_bcc_fe_gui_source_scope.py",
+    "tests/test_bw_native_guard.py": "tests/test_bw_native_guard.py",
+    "tests/test_calculation_api.py": "tests/test_calculation_api.py",
+    "tests/test_cancellation_acceptance_profile.py": "tests/test_cancellation_acceptance_profile.py",
+    "tests/test_desktop_acceptance_routing.py": "tests/test_desktop_acceptance_routing.py",
+    "tests/test_detector_signals.py": "tests/test_detector_signals.py",
+    "tests/test_diffraction.py": "tests/test_diffraction.py",
+    "tests/test_diffraction_view_toggle.py": "tests/test_diffraction_view_toggle.py",
+    "tests/test_double_cancellation.py": "tests/test_double_cancellation.py",
+    "tests/test_double_channeling_bw.py": "tests/test_double_channeling_bw.py",
+    "tests/test_double_channeling_foundation.py": "tests/test_double_channeling_foundation.py",
+    "tests/test_double_channeling_full_benchmark.py": "tests/test_double_channeling_full_benchmark.py",
+    "tests/test_elastic_reference.py": "tests/test_elastic_reference.py",
+    "tests/test_emcd_angular_plots.py": "tests/test_emcd_angular_plots.py",
+    "tests/test_energy_angular_schedule.py": "tests/test_energy_angular_schedule.py",
+    "tests/test_energy_resolved_double_channeling.py": "tests/test_energy_resolved_double_channeling.py",
+    "tests/test_fractional_aperture.py": "tests/test_fractional_aperture.py",
+    "tests/test_full_field_emcd.py": "tests/test_full_field_emcd.py",
+    "tests/test_general_crystallography.py": "tests/test_general_crystallography.py",
+    "tests/test_general_projected_equivalence.py": "tests/test_general_projected_equivalence.py",
+    "tests/test_generalized_emcd_gui.py": "tests/test_generalized_emcd_gui.py",
+    "tests/test_generalized_emcd_integration.py": "tests/test_generalized_emcd_integration.py",
+    "tests/test_generalized_merge_review.py": "tests/test_generalized_merge_review.py",
+    "tests/test_generalized_xmcd_atomic.py": "tests/test_generalized_xmcd_atomic.py",
+    "tests/test_gui_component_display.py": "tests/test_gui_component_display.py",
+    "tests/test_gui_double_channeling.py": "tests/test_gui_double_channeling.py",
+    "tests/test_gui_responsive.py": "tests/test_gui_responsive.py",
+    "tests/test_gui_stage_a.py": "tests/test_gui_stage_a.py",
+    "tests/test_gui_stage_b.py": "tests/test_gui_stage_b.py",
+    "tests/test_gui_stage_c.py": "tests/test_gui_stage_c.py",
+    "tests/test_gui_stage_d.py": "tests/test_gui_stage_d.py",
+    "tests/test_gui_stage_e.py": "tests/test_gui_stage_e.py",
+    "tests/test_gui_stage_f.py": "tests/test_gui_stage_f.py",
+    "tests/test_legacy_atomic_factors.py": "tests/test_legacy_atomic_factors.py",
+    "tests/test_manual_l23.py": "tests/test_manual_l23.py",
+    "tests/test_mdff_corrective.py": "tests/test_mdff_corrective.py",
+    "tests/test_mdff_editor_source_scope.py": "tests/test_mdff_editor_source_scope.py",
+    "tests/test_mdff_tensor.py": "tests/test_mdff_tensor.py",
+    "tests/test_mdff_usability.py": "tests/test_mdff_usability.py",
+    "tests/test_mdff_usability_source_scope.py": "tests/test_mdff_usability_source_scope.py",
+    "tests/test_memory_budget.py": "tests/test_memory_budget.py",
+    "tests/test_ms_double_buffers.py": "tests/test_ms_double_buffers.py",
+    "tests/test_ms_double_profiler.py": "tests/test_ms_double_profiler.py",
+    "tests/test_multislice_double_channeling.py": "tests/test_multislice_double_channeling.py",
+    "tests/test_multislice_emcd_reference.py": "tests/test_multislice_emcd_reference.py",
+    "tests/test_multislice_slice_step_range.py": "tests/test_multislice_slice_step_range.py",
+    "tests/test_ni_017.py": "tests/test_ni_017.py",
+    "tests/test_ni_117.py": "tests/test_ni_117.py",
+    "tests/test_ni_117_final_symmetry.py": "tests/test_ni_117_final_symmetry.py",
+    "tests/test_ni_117_magnetization.py": "tests/test_ni_117_magnetization.py",
+    "tests/test_ni_atomic_reference.py": "tests/test_ni_atomic_reference.py",
+    "tests/test_ni_local_mdff.py": "tests/test_ni_local_mdff.py",
+    "tests/test_packaging_content_source_scope.py": "tests/test_packaging_content_source_scope.py",
+    "tests/test_packaging_contents.py": "tests/test_packaging_contents.py",
+    "tests/test_parallel_resources.py": "tests/test_parallel_resources.py",
+    "tests/test_part1c_provider_interface.py": "tests/test_part1c_provider_interface.py",
+    "tests/test_part1c_refactor.py": "tests/test_part1c_refactor.py",
+    "tests/test_physical_elastic.py": "tests/test_physical_elastic.py",
+    "tests/test_physics.py": "tests/test_physics.py",
+    "tests/test_physics_correction_engines.py": "tests/test_physics_correction_engines.py",
+    "tests/test_physics_correction_proposal.py": "tests/test_physics_correction_proposal.py",
+    "tests/test_physics_matrix_audit.py": "tests/test_physics_matrix_audit.py",
+    "tests/test_physics_source_guard.py": "tests/test_physics_source_guard.py",
+    "tests/test_postedge_emcd_maps.py": "tests/test_aperture_pair_maps.py",
+    "tests/test_prb_benchmark.py": "tests/test_prb_benchmark.py",
+    "tests/test_raw_angular_overlays.py": "tests/test_raw_angular_overlays.py",
+    "tests/test_runtime_interfaces.py": "tests/test_runtime_interfaces.py",
+    "tests/test_single_channeling_tensor.py": "tests/test_single_channeling_tensor.py",
+    "tests/test_single_element_contracts.py": "tests/test_single_element_contracts.py",
+    "tests/test_single_element_forward.py": "tests/test_single_element_forward.py",
+    "tests/test_single_element_gui.py": "tests/test_single_element_gui.py",
+    "tests/test_single_element_invariance.py": "tests/test_single_element_invariance.py",
+    "tests/test_single_element_ni_compatibility.py": "tests/test_single_element_ni_compatibility.py",
+    "tests/test_solver_settings_ui.py": "tests/test_solver_settings_ui.py",
+    "tests/test_species_weighted_elastic.py": "tests/test_species_weighted_elastic.py",
+    "tests/test_two_beam_geometry_comparison.py": "tests/test_two_beam_geometry_comparison.py",
+    "tests/test_unified_elastic_acceptance.py": "tests/test_unified_elastic_acceptance.py",
+    "tests/test_unified_mdff_providers.py": "tests/test_unified_mdff_providers.py",
+    "tests/test_unified_provider_gui.py": "tests/test_unified_provider_gui.py",
+    "tests/test_unit_labels.py": "tests/test_unit_labels.py",
+    "tests/test_v060_presentation.py": "tests/test_v060_presentation.py",
+    "tests/test_v070_metadata.py": "tests/test_v070_metadata.py",
+    "tests/test_windows_build_metadata.py": "tests/test_windows_build_metadata.py",
+    "tests/test_xmcd_effective_mdff.py": "tests/test_xmcd_effective_mdff.py",
+    "tests/test_xmcd_postedge_normalization.py": null,
+    "tests/test_xmcd_reversal.py": "tests/test_xmcd_reversal.py",
+    "tests/test_xmcd_usability_preview.py": "tests/test_xmcd_usability_preview.py",
+    "tests/test_zolz_drag_state.py": "tests/test_zolz_drag_state.py",
+    "tests/test_zolz_laue_overlay.py": "tests/test_zolz_laue_overlay.py",
+    "tests/unified_elastic_cases.py": "tests/unified_elastic_cases.py"
+  },
+  "files": {
+    ".github/workflows/tests.yml": {
+      "mode": "canonical",
+      "sha256": "0d0d0e00f5fa661f6a780eca7021eabed30e7bee0e3616dd0e7ddfbbd2e2eeeb"
+    },
+    "benchmarks/ni_geometry.py": {
+      "mode": "canonical",
+      "sha256": "884e5fa35d9dbc06ee36d4e32bccef15fd727b41b4730634ab6a1186e0605000"
+    },
+    "examples/cli/fe-017/alpha_Fe_bcc_Im-3m.cif": {
+      "mode": "canonical",
+      "sha256": "e841d08df6ba5a2860385397a85da36856568d19e72250e1bebaa37885f595df"
+    },
+    "examples/cli/fe-017/fe-017-two-edge.xmcd": {
+      "mode": "canonical",
+      "sha256": "c7d2e535f0c9584bbbc3c4ec362683791c06c74ad99e6de8a478e88da017bb65"
+    },
+    "examples/cli/fe-017/input.yaml": {
+      "mode": "canonical",
+      "sha256": "f483c076e428c9050b26b8b92e4867c9c6ef82423a6b5aa28e46d4f79c08cbc9"
+    },
+    "examples/compare_voltage.py": {
+      "mode": "canonical",
+      "sha256": "dea6591229a0168b518b0b2857a9cfab899ad174377b13065db5c0ecf8bccbb3"
+    },
+    "examples/ni_elastic_convergence.py": {
+      "mode": "canonical",
+      "sha256": "a154a1d4000ee606e188d02614da1ef576e3e6a3ac2fe8e4a56106edb9e1bd1e"
+    },
+    "packaging/build_windows.ps1": {
+      "mode": "canonical",
+      "sha256": "8a9085cbb463f2ea049ec9f482388dcd3afadd45cef09b934a7944f27da555f6"
+    },
+    "packaging/emcd_gui.spec": {
+      "mode": "canonical",
+      "sha256": "68090bf9a5ca793100e022135c2717593abab31bbbac868d8a3f2d40239450b1"
+    },
+    "packaging/native_acceptance.py": {
+      "mode": "canonical",
+      "sha256": "711a1b89353042401d4411a5c87780884da4876973b704628e5f098691c0042f"
+    },
+    "pyproject.toml": {
+      "mode": "canonical",
+      "sha256": "27d964936d90d2439773b6a6c973496fffe6b3e76ac9a91c0728ce93ce357ce0"
+    },
+    "scripts/analyze_generalized_emcd.py": {
+      "mode": "canonical",
+      "sha256": "fcfe99b1bdd52cab85e4644b525eae959191bffbbde0ad45585577ce26f71d28"
+    },
+    "scripts/analyze_generalized_merge_review.py": {
+      "mode": "canonical",
+      "sha256": "415d117ab4a7de32fe2242c0ffef3a111e357e1588418e199ef6a5912ebf918a"
+    },
+    "scripts/angular_resolution_assessment.py": {
+      "mode": "canonical",
+      "sha256": "2f584285084a4417237505d216116b3ea85d88640ae8fc01812493b503ff0fba"
+    },
+    "scripts/audit_ni_thickness.py": {
+      "mode": "canonical",
+      "sha256": "c17a21905bf4c0e0a615aaeb20b75fdbecf274478d0687e88172b7129c555935"
+    },
+    "scripts/benchmark_energy_angular_sampling.py": {
+      "mode": "canonical",
+      "sha256": "dd8c213ca2154427e1a794096ee7ca96d9288b2ff6616b45e7f68860a0d9a3b7"
+    },
+    "scripts/benchmark_ms_double_buffers.py": {
+      "mode": "canonical",
+      "sha256": "21f8f2bf4fd874cca329032cf1cf4f428f329ba54e96bf9876d59bcfc146f259"
+    },
+    "scripts/diagnose_bw_cutoff_crash.py": {
+      "mode": "canonical",
+      "sha256": "e45ab686028a7364c68694c0be7aeae9c054f5d9729c5dcc34f631fe48cc49b8"
+    },
+    "scripts/gui_stage_b_validation.py": {
+      "mode": "canonical",
+      "sha256": "0465caa4f5c6bc2751e1fada7a00b9e14387ab09537e82e6c242d92ae0dd7460"
+    },
+    "scripts/gui_stage_d_validation.py": {
+      "mode": "canonical",
+      "sha256": "4c2bc1264cdaffa43bfffb1ba8d53366a30d93e1a94ad34be0a21098ee452d72"
+    },
+    "scripts/mdff_corrective_walkthrough.py": {
+      "mode": "canonical",
+      "sha256": "ae6d50558c7d48a63bf6382fb0039702c1ec616e7aaa6775e9c28e7ee48a98a6"
+    },
+    "scripts/mirror_parity.py": {
+      "mode": "canonical",
+      "sha256": "b7be29ebe1708790bbfa194d08fe4915be54d8c37e661965e2da67c1f2b79a17"
+    },
+    "scripts/ni_117_emcd_validation.py": {
+      "mode": "canonical",
+      "sha256": "5ef16158bab99334c516859a289399c37f8c7225e44b2bbc791c93eeeeee9d37"
+    },
+    "scripts/ni_117_exact_depth_probe.py": {
+      "mode": "canonical",
+      "sha256": "31d30a92afdcb7b901df6782b4146a61b8180cccdbc4dd1c460f8f85c5045b2d"
+    },
+    "scripts/ni_117_final_symmetry.py": {
+      "mode": "canonical",
+      "sha256": "02bd4b7131d306705f0a93e8f5fedae72142b207d94d550a6268008326f2543e"
+    },
+    "scripts/ni_117_historical_double.py": {
+      "mode": "canonical",
+      "sha256": "d541b152d06564a3f1f34612e62734ef1bc7b3968dc8951470b41b8406aca47b"
+    },
+    "scripts/ni_117_magnetization.py": {
+      "mode": "canonical",
+      "sha256": "95063a7cc62680cfc8ee9ebcfeb463b3adf092ebff082218a50fa39c5906bd78"
+    },
+    "scripts/ni_117_magnetization_report.py": {
+      "mode": "canonical",
+      "sha256": "2e92c0ef703cf0ee0881ac2851cf2f65a7514a5d3203ab0604e9b5e2ad98afcf"
+    },
+    "scripts/ni_117_root_cause.py": {
+      "mode": "canonical",
+      "sha256": "ccdf94b797eb7508a8793094eb04fe628c8dc584254be84ef90025ccd293bb99"
+    },
+    "scripts/profile_ms_double.py": {
+      "mode": "canonical",
+      "sha256": "319486b6a93aed7fd9d1c73669697a3f56e88951491f89134e523cdfb1f80b4f"
+    },
+    "scripts/research/audit_legacy_mott.py": {
+      "mode": "canonical",
+      "sha256": "dbbbaeef189dcc744fa00e173aa2b4abde78452c01d11eea64d42869cbda1539"
+    },
+    "scripts/research/plot_wien2k_xmcd.py": {
+      "mode": "canonical",
+      "sha256": "7261005b4883430451b9580ba42e00e43c0636a25685f6162b2587e317b6a455"
+    },
+    "scripts/research/unified_elastic_acceptance.py": {
+      "mode": "canonical",
+      "sha256": "0e1482a3b47121d99e34fa20965b86883064e8f01a676343858fed413fd78475"
+    },
+    "scripts/research/validate_atomic_elastic.py": {
+      "mode": "canonical",
+      "sha256": "fa2523944bd5aec6960f218055ee998362fe14b85b1868c824b2ef4a526f6a91"
+    },
+    "scripts/research/validate_single_element_emcd.py": {
+      "mode": "canonical",
+      "sha256": "f9dd97f30bc15ee932f9532df6ebaba5d4586965f2eaf659955758b92d2b7139"
+    },
+    "scripts/review_generalized_multislice.py": {
+      "mode": "canonical",
+      "sha256": "fb4fa8bbf969c4d8c60d876fc0804cd8bc211a1e82cbfc98341265a468cb22fa"
+    },
+    "scripts/summarize_general_zolz.py": {
+      "mode": "canonical",
+      "sha256": "d369a3e5adb0e7b8959afe0e41d4b745e391496c15ec12917c6865d8598db649"
+    },
+    "scripts/validate_general_zolz.py": {
+      "mode": "canonical",
+      "sha256": "e4b02f65a51e5c0e065bc3791cfbaf9765c0193bcf39132e742e38c5c45509bc"
+    },
+    "scripts/validate_generalized_emcd.py": {
+      "mode": "canonical",
+      "sha256": "c129a125586f54812b144e3a0f3e8c9b7bc5793965bb4ef9f9a56ed89792ed15"
+    },
+    "scripts/validate_generalized_outgoing.py": {
+      "mode": "canonical",
+      "sha256": "148d94a229444a1723ecaa193b0ab621fc3b42ba1814759d8a63b7cd7d09c2d1"
+    },
+    "scripts/validate_physics_correction_ni017.py": {
+      "mode": "canonical",
+      "sha256": "afec0799afcb6e2fca288649f339caf27bf9514b69360fe5f0238ee0c7572d79"
+    },
+    "scripts/windows_beta_frozen_compare.py": {
+      "mode": "canonical",
+      "sha256": "848700a807617a803f69d7b574043793b8be016f5ce9fe22621b1968393ebd25"
+    },
+    "src/emcd_sim/__init__.py": {
+      "mode": "canonical",
+      "sha256": "7f7bbdacb87af1a146c4b88aca341a76be60603e5c52f9330b45b039616f81cd"
+    },
+    "src/emcd_sim/acceptance/cancellation_acceptance.py": {
+      "mode": "canonical",
+      "sha256": "facc66b1d136a66f0eb50d5f686831af289654acfbed9fbec6cfdee00f52d4c6"
+    },
+    "src/emcd_sim/acceptance/desktop_acceptance.py": {
+      "mode": "canonical",
+      "sha256": "02325e8fd3b00882b4d255ec1804575cf8286c9d56f4a58198aebbeec65cd4b8"
+    },
+    "src/emcd_sim/acceptance/parallel_acceptance.py": {
+      "mode": "canonical",
+      "sha256": "018d0858ae83d900c0c17a75c82de456a834c74c92c1c8bcab27873725f14f65"
+    },
+    "src/emcd_sim/acceptance/scientific_acceptance.py": {
+      "mode": "canonical",
+      "sha256": "76a08a483d742327520b222639474ca0e5081f3c33e9fa4fff0848bc87e06865"
+    },
+    "src/emcd_sim/acceptance/unified_elastic_acceptance.py": {
+      "mode": "canonical",
+      "sha256": "2133ba25b56f92b7da50980e36905b94ec80b16c73d125e38759174439367791"
+    },
+    "src/emcd_sim/cli.py": {
+      "mode": "canonical",
+      "sha256": "f0ac4c43495c9eea86ab91805dc171079ce8fa3f9f5bee1c6862f8b948e7cbc0"
+    },
+    "src/emcd_sim/crystal_geometry/electron_beam.py": {
+      "mode": "canonical",
+      "sha256": "0ef7e2b0b154601f23c0403ae9068430142013973e2afb5a3401e4a0d6cae420"
+    },
+    "src/emcd_sim/crystal_geometry/lattice.py": {
+      "mode": "canonical",
+      "sha256": "4bae7103ecbe303cd0b937822fcc1cdf7db0d03bb55ce175d9300f90a6fe106b"
+    },
+    "src/emcd_sim/crystal_geometry/orientation.py": {
+      "mode": "canonical",
+      "sha256": "68d4891924381174efcea2a28316345563d5bb4cf70d8ccf2ca74b3c01412355"
+    },
+    "src/emcd_sim/crystal_geometry/projected_cell.py": {
+      "mode": "canonical",
+      "sha256": "e74dbc55c0d83fb6eac4fd0c374a68abead1a03f0aaa1b3da915d1a87c312f06"
+    },
+    "src/emcd_sim/crystal_geometry/structure.py": {
+      "mode": "canonical",
+      "sha256": "85b6b878c5e0666e322e953a3067c48d6e4a5f1c8a96b486afd8c1979a07bac1"
+    },
+    "src/emcd_sim/detector_response/angular_maps.py": {
+      "mode": "canonical",
+      "sha256": "6c07ad4c7288334c9beafe553ecb8c96ab22bb1b2c2534e34526cd91eb7a8bb4"
+    },
+    "src/emcd_sim/detector_response/apertures.py": {
+      "mode": "canonical",
+      "sha256": "4d3420fdf45e6240e2ab07a900f63f690f6ad8d020c176224faebaa6c7212782"
+    },
+    "src/emcd_sim/detector_response/result_types.py": {
+      "mode": "canonical",
+      "sha256": "bed9c3bb8864900b5f453ed6ad0b3bb5fdb0a3bb9f0eb39362eff14ee23e1d70"
+    },
+    "src/emcd_sim/detector_response/results.py": {
+      "mode": "canonical",
+      "sha256": "e48e08d1e6e6f0af425aa456571368884e41426fcc8c3f2fbc7584ade9a73e3c"
+    },
+    "src/emcd_sim/detector_response/signals.py": {
+      "mode": "canonical",
+      "sha256": "d49cb67330382a69dfd9b0606ff6a691305f1aa0baaa85e99e00766efe6b056d"
+    },
+    "src/emcd_sim/elastic_propagation/adaptive_factors.py": {
+      "mode": "canonical",
+      "sha256": "957e8bed318e983f494bfb1f332ff1d8d1188df42e83cd594287681a4328555a"
+    },
+    "src/emcd_sim/elastic_propagation/beam_basis.py": {
+      "mode": "canonical",
+      "sha256": "59ff1efbd1c5bedf264febc2046380a926d23abd1e35a05afcf61a6a8155ba72"
+    },
+    "src/emcd_sim/elastic_propagation/bloch_wave.py": {
+      "mode": "canonical",
+      "sha256": "1622a4ed863af0a9e18831d93875e67082bd04e3d2e8b716455a074543cc12b7"
+    },
+    "src/emcd_sim/elastic_propagation/dispatch.py": {
+      "mode": "canonical",
+      "sha256": "cbbc31dac28a343f22a3d95a89e961e18f0ec370ada16c1f0cf8939ce2b5791b"
+    },
+    "src/emcd_sim/elastic_propagation/factor_providers.py": {
+      "mode": "canonical",
+      "sha256": "4c3db656c2486ff1dfb8976446f52a7f1cb7303216e1c6edf165e7c7e002978d"
+    },
+    "src/emcd_sim/elastic_propagation/multislice_fft.py": {
+      "mode": "canonical",
+      "sha256": "abb2691626e5132bf1cd7d5fa645c56c3fa50e98a409703fe991240926171ec4"
+    },
+    "src/emcd_sim/elastic_propagation/potentials.py": {
+      "mode": "canonical",
+      "sha256": "bfcf935a13fe3a640cc9ba4016adb9f9edf64ad8ef830597ffbe558de562fefe"
+    },
+    "src/emcd_sim/elastic_propagation/projected_potential.py": {
+      "mode": "canonical",
+      "sha256": "ffe83713ff7c4fb8ce702fc3e822a1e244a5581a0af8e143bdbb881ec639d31e"
+    },
+    "src/emcd_sim/elastic_propagation/sampling_plan.py": {
+      "mode": "canonical",
+      "sha256": "9559c664df59ad753024fc1b0a8f518f2d81319f0ff9599c970877700dd26b51"
+    },
+    "src/emcd_sim/elastic_propagation/tabulated_factors.py": {
+      "mode": "canonical",
+      "sha256": "cac4008c67b255f5198a6afdf4f8aa71c561e6f0ac0fcf151fc39ab21872a067"
+    },
+    "src/emcd_sim/forward_pipeline.py": {
+      "mode": "canonical",
+      "sha256": "3ab1fa58585d2269b9a9c6a9f00e720a18a97fb26b541562f7d795d11fdcf2ed"
+    },
+    "src/emcd_sim/forward_settings.py": {
+      "mode": "canonical",
+      "sha256": "c1050571302ca41f2d77df17d2e2e1a73791b7e9e7050f974db40901cf23d61b"
+    },
+    "src/emcd_sim/gui/app.py": {
+      "mode": "canonical",
+      "sha256": "15097bd882a4b4857e44acd9028d07e60bb832dcfc84063da6f1d1c61098bfa9"
+    },
+    "src/emcd_sim/gui/atomic_editor.py": {
+      "mode": "canonical",
+      "sha256": "9523eac1499bc9abfc84c0470cb7c40f8cf757dc20fe6b3963decae664d24248"
+    },
+    "src/emcd_sim/gui/atomic_editor_model.py": {
+      "mode": "canonical",
+      "sha256": "ce8c6852fc1cd1a3417c5ab0b185cc70da8ce52e03332988aa09dccd23307e28"
+    },
+    "src/emcd_sim/gui/calculation_controls.py": {
+      "mode": "canonical",
+      "sha256": "029ac3cbe766b85bb7623ca05040b96b33ef5b061393fb545c7d15962fa5dae3"
+    },
+    "src/emcd_sim/gui/compare_results.py": {
+      "mode": "canonical",
+      "sha256": "8ee9601728e764e7a72db69f520a57739d10d0fd2582d7da409a661f897c7590"
+    },
+    "src/emcd_sim/gui/component_display.py": {
+      "mode": "canonical",
+      "sha256": "ae9f51365fafa83bc313ed05059b1fb69728e0e7a02650c6dd798237672788ef"
+    },
+    "src/emcd_sim/gui/geometry.py": {
+      "mode": "canonical",
+      "sha256": "e8125d38d0fb33b9968572a88be4a7c684a2200f4566ce7a17e2590a0356e370"
+    },
+    "src/emcd_sim/gui/imported_tensor_ui.py": {
+      "mode": "canonical",
+      "sha256": "2cdad0fca48dc20ae7125bd3fa426a910a642c7d0e49da5ca1d27bfe372c9bfd"
+    },
+    "src/emcd_sim/gui/manual_l23_editor.py": {
+      "mode": "canonical",
+      "sha256": "9d5d91d25dfdb02f6221fb831a9925c71d7b184d31c175b32c23233f7f988681"
+    },
+    "src/emcd_sim/gui/mdff_usability.py": {
+      "mode": "canonical",
+      "sha256": "ca90ed99ec900812c9dcd5125ee6094a77fc54fcc6c41f86fa43c342c24f4b46"
+    },
+    "src/emcd_sim/gui/numerical_settings.py": {
+      "mode": "canonical",
+      "sha256": "c674fac82755d0d977a7812d4ba6bd34de04adace879bc4db52550cc2f0a92b1"
+    },
+    "src/emcd_sim/gui/prb_benchmark.py": {
+      "mode": "canonical",
+      "sha256": "36349c8ea362d5a6a9af71527c2dd3c49f18682d62e1ec9a98d1df4431e076af"
+    },
+    "src/emcd_sim/gui/prb_controls.py": {
+      "mode": "canonical",
+      "sha256": "af7a62210f94ca8158c35b8a5ee7f74cf4c6fe13aebb43bf85ded8bfa10bb6c0"
+    },
+    "src/emcd_sim/gui/project_io.py": {
+      "mode": "canonical",
+      "sha256": "5e38dea096f6fa36a08f1d9a5c44757271275c896bad2e74386d7b3767e1f56f"
+    },
+    "src/emcd_sim/gui/provider_ui.py": {
+      "mode": "canonical",
+      "sha256": "ab16cba4b4605be15037b2ea8772bfe47dc16ba456b8e41beb98601b29ef3b25"
+    },
+    "src/emcd_sim/gui/result_export.py": {
+      "mode": "canonical",
+      "sha256": "bd5fa8f1923187554fb1b1c94d8b5b89d3f1ee461bd9b50ddd3bb58b2b44e864"
+    },
+    "src/emcd_sim/gui/result_presentation.py": {
+      "mode": "canonical",
+      "sha256": "8f43d590ae60249e9851981c8e6ead90f2a1036d1bcc55303df3b679747c0e08"
+    },
+    "src/emcd_sim/gui/results.py": {
+      "mode": "canonical",
+      "sha256": "42d15c42e42d3259c8ab78027228a335ddff1e86820d65a6cbd10eb75429ae48"
+    },
+    "src/emcd_sim/gui/results_browser.py": {
+      "mode": "canonical",
+      "sha256": "ca8dfb283980ac44f2c3643c348889a101558000c885c00d084d712b015bdbcf"
+    },
+    "src/emcd_sim/gui/runtime.py": {
+      "mode": "canonical",
+      "sha256": "0cf368cd82948f76cf33b5cb6895ae2c4cff701bb3dc755d73f5f8dda138fd0f"
+    },
+    "src/emcd_sim/gui/saved_atomic_ui.py": {
+      "mode": "canonical",
+      "sha256": "35bc1ae73ba0a7485a2226d03e13be893ed0e117c169a493515946af2f26385f"
+    },
+    "src/emcd_sim/gui/signal_normalization.py": {
+      "mode": "canonical",
+      "sha256": "1c36a5a17f60a7e31e8681103efe49863ffb69d9b35b8fb686b1e63618a3cab5"
+    },
+    "src/emcd_sim/gui/tensor_spectrum_preview.py": {
+      "mode": "canonical",
+      "sha256": "1170254da664640ecd4afc24e8cd9cf0d383cfdaf1409df79b074a9782fd7342"
+    },
+    "src/emcd_sim/gui/xmcd_preview.py": {
+      "mode": "canonical",
+      "sha256": "ded5b3b39a8a26b83c8181cc550e2e6da99e153bb7e16f290f0c143c14b15911"
+    },
+    "src/emcd_sim/historical_ni.py": {
+      "mode": "canonical",
+      "sha256": "83d4222e6bc20f655f9159e3198b54d845178713efec63dfa60bc23569161532"
+    },
+    "src/emcd_sim/inelastic_transitions/atomic_dipoles.py": {
+      "mode": "canonical",
+      "sha256": "826a323e5cb51b12454171598f5bea4dfa8cf4d53d0f31ee057079146e9a5cfb"
+    },
+    "src/emcd_sim/inelastic_transitions/atomic_model.py": {
+      "mode": "canonical",
+      "sha256": "cb55f7cc68f79d9d97e4bf69ffe3f0cdb4af4081d0c29aa0e67381dc65582674"
+    },
+    "src/emcd_sim/inelastic_transitions/bloch_double_channeling.py": {
+      "mode": "canonical",
+      "sha256": "32e2067d8b9d7612390929afabba81b11f1a2b182a2ecf43e572a82fb4b270b9"
+    },
+    "src/emcd_sim/inelastic_transitions/declared_xmcd.py": {
+      "mode": "canonical",
+      "sha256": "84a75f55da47edf6872dd3531ded535434a05c6322ef777aecff101402e00126"
+    },
+    "src/emcd_sim/inelastic_transitions/edge_sampling.py": {
+      "mode": "canonical",
+      "sha256": "ff82025d914b333dc1f1575339ee5dc09cf77e5e1cb75ec1a6d7936f143fad1f"
+    },
+    "src/emcd_sim/inelastic_transitions/group_integration.py": {
+      "mode": "canonical",
+      "sha256": "51fe991b5cfea2e560765da02adfc9bee7d48541e5d53536ec32e7a155f8c892"
+    },
+    "src/emcd_sim/inelastic_transitions/imported_tensor.py": {
+      "mode": "canonical",
+      "sha256": "a4a4a8290699281ef818794497d721d998ab60d9ca1de744adb5e16c326d37f3"
+    },
+    "src/emcd_sim/inelastic_transitions/manual_tensor.py": {
+      "mode": "canonical",
+      "sha256": "170761ecd4c662a7a9a805136d49ce612d814b11e5b833e335f1ed1c88315af8"
+    },
+    "src/emcd_sim/inelastic_transitions/single_channeling.py": {
+      "mode": "canonical",
+      "sha256": "96b594dddf7abebb594a26f4380e32224cdc5bf55a9508b64b4f73200882560b"
+    },
+    "src/emcd_sim/inelastic_transitions/source_providers.py": {
+      "mode": "canonical",
+      "sha256": "1de2904cdb2f3c4215f8c193a9d2a007597e90f63f5e68c2df74190205393e94"
+    },
+    "src/emcd_sim/inelastic_transitions/tensors.py": {
+      "mode": "canonical",
+      "sha256": "9ad35bebf244ca81d816b1885488f6cf32e93263c1c62270c9fd512491cbdd07"
+    },
+    "src/emcd_sim/inelastic_transitions/wien2k_audit.py": {
+      "mode": "canonical",
+      "sha256": "f8b9c095b1ee5c11cadecd6459f08b06070a24a94332ea82676568a6bb28a789"
+    },
+    "src/emcd_sim/inelastic_transitions/wien2k_xmcd.py": {
+      "mode": "canonical",
+      "sha256": "c9a9fb6e03bcf00e51462ff0ca70d89f7235d132453fcd23d6e8bcd0ce32eefa"
+    },
+    "src/emcd_sim/inelastic_transitions/xmcd_constrained.py": {
+      "mode": "canonical",
+      "sha256": "b0e0e524072af9e4f0b3bbdae21ba05e6ded20d276c523136545d0a67bf04cb0"
+    },
+    "src/emcd_sim/magnetic_sites/active_atoms.py": {
+      "mode": "canonical",
+      "sha256": "eebbabf7e95a83f6fe4e4e2e2dc3dd03da111ebfda88f94b19d4c90fa66ed302"
+    },
+    "src/emcd_sim/magnetic_sites/moment_directions.py": {
+      "mode": "canonical",
+      "sha256": "eb25b96e734f68cdafb3581f19a1798b52f8441ea68a886ed3ede9cd89a5dbe5"
+    },
+    "src/emcd_sim/memory_budget.py": {
+      "mode": "canonical",
+      "sha256": "327ec38c828574aa96e2c75e33215408ff344deed4345b14278db858a749b960"
+    },
+    "src/emcd_sim/parallel_resources.py": {
+      "mode": "canonical",
+      "sha256": "74ec5a23921d5d3e97af5e27e83085381c23fe7883c8569a474589d48d206166"
+    },
+    "src/emcd_sim/provenance.py": {
+      "mode": "canonical",
+      "sha256": "8c9d997dcc828ab50ba894b31588538d4f86326604e1a238130bc16d62858242"
+    },
+    "src/emcd_sim/study_presets.py": {
+      "mode": "canonical",
+      "sha256": "5fa044a9f3e1c9e7fa9672360cbe5c67d3a31a55c8e3e14059ac6883383db40b"
+    },
+    "src/emcd_sim/transition_csv.py": {
+      "mode": "canonical",
+      "sha256": "25bffd1de1a5eef62c4d8b2b19a542d7558faf6b7071000f7761d7f4841e1883"
+    },
+    "src/emcd_sim/yaml_export.py": {
+      "mode": "canonical",
+      "sha256": "f48fd276c1ec5b0960aad7997617abfbcfa0258c89b41fa5e84557b98252b43c"
+    },
+    "src/emcd_sim/yaml_input.py": {
+      "mode": "canonical",
+      "sha256": "915ae1d709a0746b112e42973e4ba04b398ead7890e4f7a658a51034b24dab34"
+    },
+    "tests/conftest.py": {
+      "mode": "canonical",
+      "sha256": "7360e4c5456b163f74dc74def97a8c1cdae0d033d049df04b4c79cb1a0491645"
+    },
+    "tests/fft_reference.py": {
+      "mode": "canonical",
+      "sha256": "07f045f52443be6dbd07ced77181d42d88948bc043f78f30397f4538d16fd432"
+    },
+    "tests/headless_imports.py": {
+      "mode": "canonical",
+      "sha256": "a7117e62c59776caa6d066ffba7f814e8752afffbfb999d1762075f2caa264b5"
+    },
+    "tests/legacy_geometry.py": {
+      "mode": "canonical",
+      "sha256": "435575bd22d5038bd9ef5e0bc8f0a52346628a4eeb6738251fac7d0f3cecfebe"
+    },
+    "tests/mdff_editor_source_scope.py": {
+      "mode": "canonical",
+      "sha256": "b7b70053aa33b4adf5b15c6764664bc600f7990177d5a5eafbfeb63f03eebda0"
+    },
+    "tests/mdff_usability_source_scope.py": {
+      "mode": "canonical",
+      "sha256": "8c14473af5b5a811c915a3d30aa4483e390533622af2c0c10dfc23b98f67ffb7"
+    },
+    "tests/mdff_workflow_registration.py": {
+      "mode": "canonical",
+      "sha256": "81f9535ab872a3857b0f0208d4621d128019a6d6dd084f274f012b4d013be27b"
+    },
+    "tests/packaging_content_source_scope.py": {
+      "mode": "canonical",
+      "sha256": "6a9d5d61ed1f3cea1e81d6298335347dd6883195dd48585c7b3f0b74badce9b8"
+    },
+    "tests/physics_source_guard.py": {
+      "mode": "canonical",
+      "sha256": "581dc78b1eee2530946ae88c4e4d6e0969514e826a03f687b6cf305ae347bec6"
+    },
+    "tests/reference_imports.py": {
+      "mode": "canonical",
+      "sha256": "b12ef4196a37eee7f1b06747b03dcade4a3b1f63213c3be665e86d14eb149b52"
+    },
+    "tests/runtime_fixtures.py": {
+      "mode": "canonical",
+      "sha256": "a4756f3e97bbbbdaaab6bdffb19f322265269bfdad3e2839f8bfae14a1a5996f"
+    },
+    "tests/single_element_helpers.py": {
+      "mode": "canonical",
+      "sha256": "26976b6d3f0ebd0507f2c4bc262d08d8f120c800aef03febcf8ab34cced9585c"
+    },
+    "tests/test_aperture_pair_maps.py": {
+      "mode": "canonical",
+      "sha256": "c0de93afd146e13fc31d9c29da4db507eb3f013fc818bd55e639101c78e3dd8d"
+    },
+    "tests/test_apertures.py": {
+      "mode": "canonical",
+      "sha256": "dd57027a04b2b6c26745cc9ab591e66dcd0847ed589e6970d317716b172ba353"
+    },
+    "tests/test_atomic_ionization.py": {
+      "mode": "canonical",
+      "sha256": "3369076afc3d1a87cac28ef770a74497213b2a94b194a796fe0f2527dd5fb80a"
+    },
+    "tests/test_atomic_parameter_editor.py": {
+      "mode": "canonical",
+      "sha256": "2d56a5bab76b7e0d6336df8d3af24c3ad520b0a77df6bceae95a635e9235d20c"
+    },
+    "tests/test_automatic_numerical_settings.py": {
+      "mode": "canonical",
+      "sha256": "366d5a91d5127ddce0d21e116783b2ca4a611ba59ac0da471c367e4f34c36ed6"
+    },
+    "tests/test_bcc_fe_cif_gui.py": {
+      "mode": "canonical",
+      "sha256": "63b9e9ea285e30745f755e549eebdb6b0910f8c9e9fc1552574493fcd5e6242a"
+    },
+    "tests/test_bcc_fe_gui_source_scope.py": {
+      "mode": "canonical",
+      "sha256": "3d76da207e21482b0268f4f8dac7536de9df69d92574fead64957818151c5432"
+    },
+    "tests/test_bw_native_guard.py": {
+      "mode": "canonical",
+      "sha256": "f65681e3a1e1e8b81d07e563a610bd40e0968e13d1d77ff45f5799181d587a01"
+    },
+    "tests/test_calculation_api.py": {
+      "mode": "canonical",
+      "sha256": "43ae3afa26f750a5a418c493515b19d63e6ec6ed5c7a937bcdba50fef8af0534"
+    },
+    "tests/test_cancellation_acceptance_profile.py": {
+      "mode": "canonical",
+      "sha256": "b0d92c3d4b9a739a0a2ce3317a98ada166231ac912f25dc55dfe6b85e752ff36"
+    },
+    "tests/test_desktop_acceptance_routing.py": {
+      "mode": "canonical",
+      "sha256": "dcce07a8d3db6d9fdfcb2a32b1d4ebd976047cbc6c41100b7ef7e6b505e18799"
+    },
+    "tests/test_detector_signals.py": {
+      "mode": "canonical",
+      "sha256": "427cd59b679faf5b788f385092a5d99f33f6c58595e950da6225e1f3f838528c"
+    },
+    "tests/test_diffraction.py": {
+      "mode": "canonical",
+      "sha256": "5f8329793842ab50c6a8c31f9892640b462c6e68ae8b40cd3b63981151cfc568"
+    },
+    "tests/test_diffraction_view_toggle.py": {
+      "mode": "canonical",
+      "sha256": "7841cd53bfd3b77c87dde052e2d35279a5b786dd2f674f0d32e9be47b510c2f1"
+    },
+    "tests/test_double_cancellation.py": {
+      "mode": "canonical",
+      "sha256": "416f50d8c794c3ba38e1d29c8899a4b1d19f4f958cad19b69d5a1bf185e7a868"
+    },
+    "tests/test_double_channeling_bw.py": {
+      "mode": "canonical",
+      "sha256": "620bd141e582f7369a8209dfb298b90e92ddda4a76b6f41f10a8222cb9eff604"
+    },
+    "tests/test_double_channeling_foundation.py": {
+      "mode": "canonical",
+      "sha256": "55fa80633aae66c7df3931fcbd694cd49f1b91e153432a4ec2671dd202d794e2"
+    },
+    "tests/test_double_channeling_full_benchmark.py": {
+      "mode": "canonical",
+      "sha256": "a4f46329e2c6896d3cd740efe4e606eb8bf94e71e61212b9b60de7232222f94f"
+    },
+    "tests/test_elastic_reference.py": {
+      "mode": "canonical",
+      "sha256": "b2d0743a5cfc408ee44d70ad6466cbe19a6e1e17177500955b5a121b88bb25ae"
+    },
+    "tests/test_emcd_angular_plots.py": {
+      "mode": "canonical",
+      "sha256": "df843b19f9cc7144d8bb243e70e9167f588075deaa5c08f9a972eaed86215770"
+    },
+    "tests/test_energy_angular_schedule.py": {
+      "mode": "canonical",
+      "sha256": "9481d01f11e83ab9a7232cc6f48d1ab05cf949dd3ece9d900aeb97d02c867b46"
+    },
+    "tests/test_energy_resolved_double_channeling.py": {
+      "mode": "canonical",
+      "sha256": "80ba3a04951656cc3f46123601af26cc9b5dface52dade49447fd1f27f773990"
+    },
+    "tests/test_fractional_aperture.py": {
+      "mode": "canonical",
+      "sha256": "a2dd618b61ca6006f96b0f989e126cc5f1508afd111710070fa1c1e4f7de257d"
+    },
+    "tests/test_full_field_emcd.py": {
+      "mode": "canonical",
+      "sha256": "2ee464ffdc2b62ee6af30e8a9e65f0beeff894f5eb85a87932b0d267437f7a2c"
+    },
+    "tests/test_general_crystallography.py": {
+      "mode": "canonical",
+      "sha256": "9df6cdf03ff8a644aa25cea9babeb1a70ac19b1d5501cd59a968040045d03d49"
+    },
+    "tests/test_general_projected_equivalence.py": {
+      "mode": "canonical",
+      "sha256": "83758026ec1e9b74e6a0e5ad19a1fab4878e109246dd7f0c0db635b41703fe88"
+    },
+    "tests/test_generalized_emcd_gui.py": {
+      "mode": "canonical",
+      "sha256": "19a4f291ff70c2fe10c1858df7cf1eb39b7ee3fa056c68a2eb6941e4329604be"
+    },
+    "tests/test_generalized_emcd_integration.py": {
+      "mode": "canonical",
+      "sha256": "9d4194bb5b834ed51918fad99cb57380f57b21d5b7fc3dc5ba6b40331764471b"
+    },
+    "tests/test_generalized_merge_review.py": {
+      "mode": "canonical",
+      "sha256": "a83b54f158b1e2bcf597a471c6eb6b1a2d8f9756ab87870c2a8b03df896770e8"
+    },
+    "tests/test_generalized_xmcd_atomic.py": {
+      "mode": "canonical",
+      "sha256": "5c97a3965da21a37854a7a4175ba0537d1279b618f60895438721b67bee85244"
+    },
+    "tests/test_gui_component_display.py": {
+      "mode": "canonical",
+      "sha256": "601792c6a82b06b9d83f59a9f47927490af001bb75ba8e52e6d5c0fef1152f95"
+    },
+    "tests/test_gui_double_channeling.py": {
+      "mode": "canonical",
+      "sha256": "14d12686a90c24d2259cc9c3d2023128bd5b88cfe4622d7f00d0a4072b127620"
+    },
+    "tests/test_gui_responsive.py": {
+      "mode": "canonical",
+      "sha256": "7ca72e2c2aeb131d9c7939042e9ca41ebcb8c5e3e6b6cfefaafeb0f61da2eb7c"
+    },
+    "tests/test_gui_stage_a.py": {
+      "mode": "canonical",
+      "sha256": "5da80620bd99b45703070031af5f9d82c44a6df1cbf58b63c8616295f8c2d21c"
+    },
+    "tests/test_gui_stage_b.py": {
+      "mode": "canonical",
+      "sha256": "ef61f6a9d1f4aba9b38c896fed38bac601bdaecf47139cf0af875c92c3a49728"
+    },
+    "tests/test_gui_stage_c.py": {
+      "mode": "canonical",
+      "sha256": "42ce7741eb8828320149541eba37ea13bf6bcf8dbaf353bea53efad63b90ace8"
+    },
+    "tests/test_gui_stage_d.py": {
+      "mode": "canonical",
+      "sha256": "d92905d003d1773db9f1bba795e56937a486c586e93cdddc5221df4b2d76363b"
+    },
+    "tests/test_gui_stage_e.py": {
+      "mode": "canonical",
+      "sha256": "2ecb3a74870e03d4dca7929ff14d2db18642e733dea2edef0bca45cbce5583d6"
+    },
+    "tests/test_gui_stage_f.py": {
+      "mode": "canonical",
+      "sha256": "7fa35baa7ecc3eb74d18bf28c59a3564cbd792699dc65882ca884e9280977d6e"
+    },
+    "tests/test_legacy_atomic_factors.py": {
+      "mode": "canonical",
+      "sha256": "6a6921882c89cc9d881149c26aa4ecf0a91c333a6d6f6d044e94da2912734724"
+    },
+    "tests/test_manual_l23.py": {
+      "mode": "canonical",
+      "sha256": "7a75f824b26f134db589087ce33fff781605836f80e7223f59277ec0509ed7db"
+    },
+    "tests/test_mdff_corrective.py": {
+      "mode": "canonical",
+      "sha256": "695a5e370ddd59cb0fb7c9cb18a32448cac59172097ef6196b4165024fd59c85"
+    },
+    "tests/test_mdff_editor_source_scope.py": {
+      "mode": "canonical",
+      "sha256": "a208d9265dd3119879bb2c4283b260a8c407186a4d5fc954455f63c51d9acebe"
+    },
+    "tests/test_mdff_tensor.py": {
+      "mode": "canonical",
+      "sha256": "4870cac472b93255db7aa1e66397b6a14f4eeb940ce44748e3f456a9d8e0b82f"
+    },
+    "tests/test_mdff_usability.py": {
+      "mode": "canonical",
+      "sha256": "fce4ac9f65746e244e023fac342c81e9ba76588acab88ad1d018cead1b072641"
+    },
+    "tests/test_mdff_usability_source_scope.py": {
+      "mode": "canonical",
+      "sha256": "9cd5976f603ddc59c3810e77e97f44104b345f8bcddaa543587abf923f4193bc"
+    },
+    "tests/test_memory_budget.py": {
+      "mode": "canonical",
+      "sha256": "f70383efc51716059fe8c53ae5118f8f8cb3089f9c183fd09f9016d5801f3e12"
+    },
+    "tests/test_ms_double_buffers.py": {
+      "mode": "canonical",
+      "sha256": "facb41ec9fd7e50f29a48ca0f1b50579b95d90fdb05749feb234d58b14bc3045"
+    },
+    "tests/test_ms_double_profiler.py": {
+      "mode": "canonical",
+      "sha256": "5cad4ed9dac830092bca615ee14c59611efc58692563c6ff4c1c34bb7e9031ce"
+    },
+    "tests/test_multislice_double_channeling.py": {
+      "mode": "canonical",
+      "sha256": "3ec8517e89fd5c8eaa4eba11128c4f885bbaba886c73af557ee068c42012e6de"
+    },
+    "tests/test_multislice_emcd_reference.py": {
+      "mode": "canonical",
+      "sha256": "d5ab5ea8e9820f8c56dc7e7e02b4168c9773a2d21826610c0e4a95f1ea3de9c8"
+    },
+    "tests/test_multislice_slice_step_range.py": {
+      "mode": "canonical",
+      "sha256": "25c938a2b124677ed3e20bf3d247aa1114e27f5266a4b5cb5f9e3036d6a51c26"
+    },
+    "tests/test_ni_017.py": {
+      "mode": "canonical",
+      "sha256": "a97586c93aaa2773503529e8ca9fb4c8fcb0fde69f7a1f76fb4c5084be13ce99"
+    },
+    "tests/test_ni_117.py": {
+      "mode": "canonical",
+      "sha256": "97c29c648a946cd26e730e93d18cb4461b9ebef15f492775f3be09f941facd03"
+    },
+    "tests/test_ni_117_final_symmetry.py": {
+      "mode": "canonical",
+      "sha256": "e63d5080764063394517e2209a15e2626db77106073fe4fd2a156c99d8c4a92f"
+    },
+    "tests/test_ni_117_magnetization.py": {
+      "mode": "canonical",
+      "sha256": "d78084c777e11b72916b2b12dce6a44c756406c9aadfaca8997f2b5ce6d98a2d"
+    },
+    "tests/test_ni_atomic_reference.py": {
+      "mode": "canonical",
+      "sha256": "0e12524ecaa974f731cc5c7d090ee62cf78bfb68729a5a5b6f3b445a3031099d"
+    },
+    "tests/test_ni_local_mdff.py": {
+      "mode": "canonical",
+      "sha256": "a63208b73490ad3011bba0112d2b393163feb78c728cda0156f2d6a718ca62c6"
+    },
+    "tests/test_packaging_content_source_scope.py": {
+      "mode": "canonical",
+      "sha256": "2385cf257924ac51cbc08cd3a0cb182f395e06385d9d22508fde0fddd69de052"
+    },
+    "tests/test_packaging_contents.py": {
+      "mode": "canonical",
+      "sha256": "4b94a7428d8ad83f02284ba98ed7b5cc4234745ac499c740d88819dcd321724c"
+    },
+    "tests/test_parallel_resources.py": {
+      "mode": "canonical",
+      "sha256": "1ba324b57772d7894116f7837e6a4cd9d641db2c029aab183d2965f43cb2a323"
+    },
+    "tests/test_part1c_provider_interface.py": {
+      "mode": "canonical",
+      "sha256": "d2684112007686360b722b943cabe357cb83b1c1244ee42e2c5f95355a2b0151"
+    },
+    "tests/test_part1c_refactor.py": {
+      "mode": "canonical",
+      "sha256": "8fe99ef998b47c0edc651a44bddd31d2478a242a454411e13da166ab143fc974"
+    },
+    "tests/test_physical_elastic.py": {
+      "mode": "canonical",
+      "sha256": "a8982a706afb1b3f9e74a76114a6f464620c7a7c8a2dc0df3604d52ab9dc4443"
+    },
+    "tests/test_physics.py": {
+      "mode": "canonical",
+      "sha256": "b22683609dfed7918b9447ed0be08d0c3d9e94900bdf2a154ee3a92112aaeacb"
+    },
+    "tests/test_physics_core_scope.py": {
+      "mode": "canonical",
+      "sha256": "2308380278d67ec8806b654616e08c565749094a352daa27f451db73099e32aa"
+    },
+    "tests/test_physics_correction_engines.py": {
+      "mode": "canonical",
+      "sha256": "aa4136c36fe9d386f55c3bc81a6e3b9dfd479d29a3ca27803b1ea6886ffc265c"
+    },
+    "tests/test_physics_correction_proposal.py": {
+      "mode": "canonical",
+      "sha256": "2b3303e2ab00a8a3c5a2ea6a9396012361b096fd653af4d2064d5bedea7760a4"
+    },
+    "tests/test_physics_matrix_audit.py": {
+      "mode": "canonical",
+      "sha256": "8937094a659da4667bd68279d331a938dbc37fb6a431b96561549e8ef2abda68"
+    },
+    "tests/test_physics_source_guard.py": {
+      "mode": "canonical",
+      "sha256": "89c65784ababbd38e5e1575c659d2d104f21317c2a6fcfc8bf2b455ca19311be"
+    },
+    "tests/test_prb_benchmark.py": {
+      "mode": "canonical",
+      "sha256": "9d2331d630758670cbadccf0d1e8a00d6fb87c00c221a6e4ea9ee858643fa2a1"
+    },
+    "tests/test_raw_angular_overlays.py": {
+      "mode": "canonical",
+      "sha256": "a1110c1d817b1a09dbe21d87da5f60a94be940b90fc61b07d4560a3b7145e9f9"
+    },
+    "tests/test_runtime_interfaces.py": {
+      "mode": "canonical",
+      "sha256": "36e39c00a4ec33f914627236373ff8d076efdd035b16bb28ddc811066cd45f93"
+    },
+    "tests/test_single_channeling_tensor.py": {
+      "mode": "canonical",
+      "sha256": "b00411971e2ba117f1a1b516e01a1221d3bf71fe798fe5891fadc5ed048b4689"
+    },
+    "tests/test_single_element_contracts.py": {
+      "mode": "canonical",
+      "sha256": "806582787fa50649f0e6e84b314724ddbecf7b58b8544442a63bac5ee571600c"
+    },
+    "tests/test_single_element_forward.py": {
+      "mode": "canonical",
+      "sha256": "275af2250d15565ac070ca687bdc72c74375106045b4436c61b16bbf80c83fcb"
+    },
+    "tests/test_single_element_gui.py": {
+      "mode": "canonical",
+      "sha256": "f0d3b6d69f4bc62244b858ff24007d42216440aede3a72dd48da75b177b3a5ac"
+    },
+    "tests/test_single_element_invariance.py": {
+      "mode": "canonical",
+      "sha256": "b7593cdee1063ce2ae5d5f91c0ee6e83bca0b1fe0b32e422eb6f5f8ded2c21d2"
+    },
+    "tests/test_single_element_ni_compatibility.py": {
+      "mode": "canonical",
+      "sha256": "399ba49694d3df17aec8f52450af3e544f0de03e4078fb116c0bbb0941f04514"
+    },
+    "tests/test_solver_settings_ui.py": {
+      "mode": "canonical",
+      "sha256": "ccc036845309e11f1b0ed9dfa3701c6699661f36174f2dd542aaa90b6117f3ea"
+    },
+    "tests/test_species_weighted_elastic.py": {
+      "mode": "canonical",
+      "sha256": "12647b4038b6a12843a36ca3cf7b18ea192e0796c53f59ff594ae541a3348df3"
+    },
+    "tests/test_two_beam_geometry_comparison.py": {
+      "mode": "canonical",
+      "sha256": "7e019a972f2653a40e83f3f11620fced261298f39078a62d1b96305e7d56e3ee"
+    },
+    "tests/test_unified_elastic_acceptance.py": {
+      "mode": "canonical",
+      "sha256": "60ff68bbf57935f0eabe0fa20824234576e3d75f37545ae2f7819c1a7a7d3379"
+    },
+    "tests/test_unified_mdff_providers.py": {
+      "mode": "canonical",
+      "sha256": "dc95a0f6bebd8269cd602e79bdb9d75e60cbba864a79c660ec37d91f492d13a8"
+    },
+    "tests/test_unified_provider_gui.py": {
+      "mode": "canonical",
+      "sha256": "f3320caac996f87986da46e524c3505bc6f992169bc7b476661cce7de04e3765"
+    },
+    "tests/test_unit_labels.py": {
+      "mode": "canonical",
+      "sha256": "386f5a89fff3d2e42c75f52565a86c7db9a0ac2c14a435b447aae8aaa3ae8bd3"
+    },
+    "tests/test_v060_presentation.py": {
+      "mode": "canonical",
+      "sha256": "370e108706d9f18e357d9f018866a572ade122a9f29ef9d879860fbdba3c9d99"
+    },
+    "tests/test_v070_metadata.py": {
+      "mode": "canonical",
+      "sha256": "e91a3ed76007cd7226d76f81299a26f1e43d532d394334db9900773b06f4168e"
+    },
+    "tests/test_windows_build_metadata.py": {
+      "mode": "canonical",
+      "sha256": "0cf37be0797910f65c09716582b322d43b857e907be37f57e3988175abe8e394"
+    },
+    "tests/test_xmcd_effective_mdff.py": {
+      "mode": "canonical",
+      "sha256": "d840fc46deb4fef5a3fcc70a094065223e6056b4d2fa61fa8320d18b15d6cb33"
+    },
+    "tests/test_xmcd_reversal.py": {
+      "mode": "canonical",
+      "sha256": "387634ebd90de131d5b5a401c3ae7920a76e1104e3f0fd9f4139eac65c5c0075"
+    },
+    "tests/test_xmcd_usability_preview.py": {
+      "mode": "canonical",
+      "sha256": "7e6a67b07e99caaba303a58ec848be1d81c8979872314fad9337c3a57aab1b4d"
+    },
+    "tests/test_zolz_drag_state.py": {
+      "mode": "canonical",
+      "sha256": "4cf3b3d4d33a9250740fc972fd82f4a16e251223476b47c1c0bb586eb1109950"
+    },
+    "tests/test_zolz_laue_overlay.py": {
+      "mode": "canonical",
+      "sha256": "2fd8b690db751325278b93072ca6a14ad1cc73955e07760a05f2342f077880b1"
+    },
+    "tests/unified_elastic_cases.py": {
+      "mode": "canonical",
+      "sha256": "2675d9e9c27fc2235247180e082dc963cf80bacb6cb90fbbd3ae9cf6d5ae11fd"
+    }
+  },
+  "parent": "d3d35302a247beab166ab1fe4da40c9bac61fe15",
+  "prior_sha256": "f1c3c66617fc21a762dcf84da314fdaf3ea7d6e0af35312ddd8c046e9795f697",
+  "reviewed_commit": "ab74d08b3ef3caf1d1bd37ba1db415223a625e2a",
+  "schema": 1
+}
