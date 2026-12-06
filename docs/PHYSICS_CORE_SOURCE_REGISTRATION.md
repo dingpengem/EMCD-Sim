@@ -24,6 +24,13 @@ The first cross-platform draft runs reached the 25-minute limit during the
 full suite. The CI budget is now 120 minutes. The pytest command and collected
 checks are unchanged.
 
+The frozen Ni [111] desktop check also inherited a reference to the former
+memory label. The live resource panel places numerical warnings on the estimate
+tooltip and uses that label for worker information. Acceptance now checks the
+actual disclaimer in the tooltip and records it separately from the worker
+preview. The numerical warning and the scientific acceptance thresholds
+remain unchanged.
+
 The archive contains the previous bytes needed by the old review and offline
 mutation checks. Its members come from the frozen Git revision. The active
 identities come from the separate reviewed Git commit named in the new

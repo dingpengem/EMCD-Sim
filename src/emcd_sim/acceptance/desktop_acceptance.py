@@ -171,8 +171,12 @@ def run(output, orientation='017'):
             assert abs(float(excitation(g, s.tilt, s.voltage))) < 1e-10
             report['bragg_verified'] = True
             report['resource_preview'] = w.memory_label.text()
+            report['resource_warnings'] = w.compute_resources.estimate.toolTip().splitlines()
             if orientation == '111':
-                assert '[111]' in report['resource_preview']
+                assert any(
+                    '[111]' in warning and 'convergence is not certified' in warning
+                    for warning in report['resource_warnings']
+                ), 'The resource estimate did not display the Ni [111] convergence warning'
             state['stage'] = 'preview'
             w.start_preview()
             assert w.busy
