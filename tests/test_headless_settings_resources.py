@@ -35,12 +35,12 @@ def test_headless_settings_and_resources(tmp_path, mode):
 
 
 def _child(mode, directory):
-    from test_headless_calculation import forbidden
+    from headless_imports import is_presentation_import
     attempts = []
 
     class RejectGUI(importlib.abc.MetaPathFinder):
         def find_spec(self, name, path=None, target=None):
-            if forbidden(name) or name == 'emcd_sim.gui' or name.startswith('emcd_sim.gui.'):
+            if is_presentation_import(name) or name == 'emcd_sim.gui' or name.startswith('emcd_sim.gui.'):
                 attempts.append(name)
                 raise AssertionError('Unexpected GUI import: '+name)
 

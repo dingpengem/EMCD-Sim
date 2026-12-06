@@ -1,7 +1,7 @@
 """Provider contract and exact historical evaluation through common preparation."""
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.forward_settings import NiForwardSettings
-from dataclasses import replace
+from dataclasses import fields, replace
 import numpy as np
 import pytest
 from emcd_sim import forward_pipeline as forward_pipeline
@@ -26,10 +26,14 @@ def test_historical_provider_grid_and_direct_tensors_are_exact(model,scope):
     provider=prepare_provider(cfg)
     assert not provider.declared
     assert not provider.material_reason(Structure.nickel())
-    expected=reference.energy_grid(cfg)
+    # Only the archived implementation has post-edge controls. Use its own
+    # defaults for retired fields, with identical shared inputs on both sides.
+    old_cfg=reference.ForwardSettings(**{f.name:getattr(cfg,f.name)
+        for f in fields(reference.ForwardSettings) if hasattr(cfg,f.name)})
+    expected=reference.energy_grid(old_cfg)
     np.testing.assert_array_equal(provider.energy_grid(),expected)
     rotation=np.array([[0.,1.,0.],[-1.,0.,0.],[0.,0.,1.]])
-    for old,new in zip(reference.tensors(cfg,expected,rotation),provider.tensors(expected,rotation)):
+    for old,new in zip(reference.tensors(old_cfg,expected,rotation),provider.tensors(expected,rotation)):
         np.testing.assert_array_equal(new.tensor_angstrom2_per_ev,old.tensor_angstrom2_per_ev)
         assert new.source==old.source
 

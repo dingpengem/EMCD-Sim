@@ -2,6 +2,7 @@
 from copy import deepcopy
 from dataclasses import asdict, replace
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -112,7 +113,7 @@ def test_result_roundtrip_without_qt_or_presentation(tmp_path,kind,channeling):
     program=r'''
 import importlib.abc, sys
 from collections.abc import Mapping
-from test_headless_calculation import forbidden as presentation_import
+from headless_imports import is_presentation_import
 block_gui=True
 attempts=[]
 forbidden={'results','result_presentation','result_export','forward_pipeline',
@@ -122,7 +123,7 @@ forbidden={'results','result_presentation','result_export','forward_pipeline',
            'emcd_sim.elastic_propagation.dispatch','emcd_sim.inelastic_transitions.group_integration'}
 class HeadlessImports(importlib.abc.MetaPathFinder):
     def find_spec(self,name,path=None,target=None):
-        if presentation_import(name) or name in forbidden or (block_gui and (name=='emcd_sim.gui' or name.startswith('emcd_sim.gui.'))):
+        if is_presentation_import(name) or name in forbidden or (block_gui and (name=='emcd_sim.gui' or name.startswith('emcd_sim.gui.'))):
             attempts.append(name)
             raise AssertionError('Scientific data imported GUI ownership/presentation/execution: '+name)
 sys.meta_path.insert(0,HeadlessImports())
@@ -161,8 +162,11 @@ assert not any(n=='PySide6' or n.startswith('PySide6.') for n in sys.modules)
 assert not forbidden.intersection(sys.modules)
 assert not attempts
 '''
+    env=dict(os.environ)
+    paths=[str(Path(__file__).resolve().parent),env.get('PYTHONPATH')]
+    env['PYTHONPATH']=os.pathsep.join(path for path in paths if path)
     completed=subprocess.run([sys.executable,'-B','-c',program,str(root),str(tmp_path/'again')],
-        capture_output=True,text=True,timeout=60)
+        env=env,capture_output=True,text=True,timeout=60)
     assert completed.returncode==0,completed.stdout+completed.stderr
 
 
