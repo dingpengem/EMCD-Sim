@@ -16,7 +16,6 @@ from emcd_sim.elastic_propagation import multislice_fft as ms
 from emcd_sim.inelastic_transitions import group_double_channeling as multi
 from emcd_sim.cancellation import Cancelled, check_cancelled
 from emcd_sim.elastic_propagation import dispatch as channeling
-from emcd_sim import memory_budget as memory_budget
 from emcd_sim import parallel_resources as parallel_resources
 from emcd_sim.forward_pipeline import calculate
 from emcd_sim.elastic_propagation.sampling_plan import numerical_info
@@ -78,22 +77,26 @@ def test_legacy_single_element_parallel_preserved(tmp_path,method):
         np.testing.assert_allclose(parallel['spectra'][key],serial['spectra'][key],rtol=3e-13,atol=1e-17)
 
 
-def test_group_memory_limits_automatic_workers_and_rejects_manual(tmp_path,monkeypatch):
+def test_group_memory_limits_automatic_workers_and_rejects_manual(tmp_path):
     structure,settings,sites=system(tmp_path)
     # Resource admission only: no propagation or allocation of the estimated
     # 64 MiB result storage occurs in this controlled-memory case.
-    monkeypatch.setattr(memory_budget,'memory_snapshot',lambda:dict(available_ram_mib=32768.,process_rss_mib=100.))
+    inputs = dict(
+        ionization_sites=sites, additional_retained_working_mib=64.,
+        resource_snapshot=dict(available_ram_mib=32768., process_rss_mib=100.,
+                               logical_processors=8, available_physical_cores=4),
+        native=dict(threads=1, automatic_thread_control=True),
+    )
     # Full-field tasks ensure that memory, rather than aperture task count,
     # limits the automatic plan. No estimated arrays are actually allocated.
     cfg=configuration(propagation='fft-multislice',channeling_model='double',depth=257,fft_grid=64,angular_evaluation='all',
                       memory_budget_mib=512,worker_mode='automatic')
-    info=numerical_info(structure,settings,cfg,ionization_sites=sites,additional_retained_working_mib=64.)
+    info=numerical_info(structure,settings,cfg,**inputs)
     assert info['execution']['effective_workers']['fft-multislice']==1
     assert info['retained_results_working_mib']>=64.
     assert any('limited by' in m for m in info['execution']['messages'])
     with pytest.raises(ValueError,match='Memory admission rejected'):
-        numerical_info(structure,settings,replace(cfg,worker_mode='manual',parallel_workers=4),
-            ionization_sites=sites,additional_retained_working_mib=64.)
+        numerical_info(structure,settings,replace(cfg,worker_mode='manual',parallel_workers=4),**inputs)
 
 
 def owned_threads():

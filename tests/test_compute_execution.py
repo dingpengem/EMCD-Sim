@@ -8,6 +8,7 @@ import pytest
 from emcd_sim.cancellation import Cancelled,check_cancelled
 from emcd_sim import memory_budget as memory_budget
 from emcd_sim.elastic_propagation.dispatch import map_detector_batches
+from emcd_sim.hardware_resources import cpu_capacity
 from emcd_sim.parallel_resources import calculation_blas_guard, _blas_runtimes
 from emcd_sim.forward_pipeline import calculate
 from test_multisite_forward import system,configuration
@@ -17,6 +18,9 @@ from test_multisite_parallel import compare
 @pytest.mark.parametrize('method',['bloch','fft-multislice'])
 @pytest.mark.parametrize('channel',['single','double'])
 def test_cr_auto_and_manual_preserve_existing_serial_intensities(tmp_path,method,channel):
+    workers = 1 if channel == 'single' else min(5, cpu_capacity()['logical_processors'])
+    if channel == 'double' and workers < 2:
+        pytest.skip('Parallel intensity comparison requires two available processors')
     structure,settings,sites,_=system(tmp_path,'Cr')
     cfg=configuration(propagation=method,channeling_model=channel,angular_maps=True,
         selected_edges=(('first',710.),('last',723.)))
@@ -24,14 +28,14 @@ def test_cr_auto_and_manual_preserve_existing_serial_intensities(tmp_path,method
     with calculation_blas_guard():
         reference=calculate(structure, settings, cfg, energy_ev=[710.0, 723.0], sites=sites)
         changed=replace(cfg,memory_mode='automatic',worker_mode='automatic' if channel=='single' else 'manual',
-            parallel_workers=1 if channel=='single' else 5)
+            parallel_workers=workers)
         actual=calculate(structure, settings, changed, energy_ev=[710.0, 723.0], sites=sites)
         compare(actual,reference)
         assert actual['config'].memory_budget_mib==2048 and actual['config'].memory_mode=='automatic'
         assert actual['config'].calculation_memory_budget_mib==actual['metadata']['numerics']['memory_budget_mib']
         if channel=='double':
-            assert actual['metadata']['execution']['effective_workers'][method]==5
-            assert all(d['executor']['requested_workers']==5 for d in actual['metadata']['angular_evaluation'])
+            assert actual['metadata']['execution']['effective_workers'][method]==workers
+            assert all(d['executor']['requested_workers']==workers for d in actual['metadata']['angular_evaluation'])
         for key in ('I_A_plus','I_B_plus','I_A_minus','I_B_minus'):
             assert np.isfinite(actual['spectra'][key]).all() and np.min(actual['spectra'][key])>=-1e-14
         assert all(int(get())==1 for get,_,_ in _blas_runtimes())

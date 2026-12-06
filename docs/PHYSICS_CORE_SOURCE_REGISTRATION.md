@@ -31,6 +31,12 @@ actual disclaimer in the tooltip and records it separately from the worker
 preview. The numerical warning and the scientific acceptance thresholds
 remain unchanged.
 
+The full Ubuntu job exposed inherited host assumptions in the resource
+tests. The real Cr comparison now requests at most the process's available
+workers, the memory-only test provides its own capacity, and the Windows
+BLAS preflight test provides a Windows runtime fixture on every host.
+Production allocation and the intensity tolerances are unchanged.
+
 The archive contains the previous bytes needed by the old review and offline
 mutation checks. Its members come from the frozen Git revision. The active
 identities come from the separate reviewed Git commit named in the new

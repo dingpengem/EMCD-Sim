@@ -55,7 +55,7 @@ def test_failed_verification_restores_partial_changes(monkeypatch):
 
 
 def test_preflight_preserves_four_workers_without_claiming_limits_applied():
-    native=dict(resources.native_backend_info(),threads=12,automatic_thread_control=True)
+    native=dict(platform='win32',cpu_count=8,threads=12,automatic_thread_control=True)
     cfg=replace(NiForwardSettings(),channeling_model='double',worker_mode='manual',parallel_workers=4)
     plan=resources.worker_plan(nickel_geometry_settings(),cfg,21,native=native)
     assert not plan['blocked'] and plan['effective_workers']['bloch']==4
