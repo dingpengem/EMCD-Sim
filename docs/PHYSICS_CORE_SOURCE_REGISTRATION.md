@@ -37,6 +37,10 @@ workers, the memory-only test provides its own capacity, and the Windows
 BLAS preflight test provides a Windows runtime fixture on every host.
 Production allocation and the intensity tolerances are unchanged.
 
+The macOS job stalled after Qt ignored the Retain Calculation message-box
+title. The test-owned dialog fixture now matches the default Keep as New
+Calculation action. Application Save and Replace behavior is unchanged.
+
 The archive contains the previous bytes needed by the old review and offline
 mutation checks. Its members come from the frozen Git revision. The active
 identities come from the separate reviewed Git commit named in the new

@@ -41,8 +41,12 @@ def release_test_owned_gui_resources(request, monkeypatch):
                 pytest.fail(f'Unexpected GUI error: {title}: {args[0] if args else ""}')
             return warning(parent, title, *args, **kwargs)
         def retain_calculation(dialog, *args, **kwargs):
-            if owned(dialog.parent()) and dialog.windowTitle() == 'Retain Calculation':
-                dialog.defaultButton().click()  # keep as a new test calculation
+            button = dialog.defaultButton()
+            # macOS QMessageBox ignores window titles, even offscreen.
+            if (owned(dialog.parent()) and button is not None
+                    and button.text() == 'Keep as New Calculation'
+                    and dialog.buttonRole(button) == qt.QMessageBox.ButtonRole.AcceptRole):
+                button.click()
                 return qt.QDialog.DialogCode.Accepted
             return execute(dialog, *args, **kwargs)
         def unexpected_error(parent, title, message, *args, **kwargs):
