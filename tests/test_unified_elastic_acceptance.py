@@ -205,12 +205,20 @@ def test_packaged_resources_and_no_upstream_runtime_dependencies(tmp_path):
     assert 'emcd_sim/data/adaptive_dirac_pade_2026' in (root/'packaging/emcd_gui.spec').read_text()
     archive=tmp_path/'package.zip'
     with zipfile.ZipFile(archive,'w') as z:
-        for source in (root/'src/emcd_sim').glob('*.py'):
-            z.write(source,'emcd_sim/'+source.name)
+        for source in (root/'src/emcd_sim').rglob('*.py'):
+            z.write(source,source.relative_to(root/'src').as_posix())
         for name in ('coefficients.json','provenance.json','LICENSE','NOTICE'):
             z.writestr('emcd_sim/data/adaptive_dirac_pade_2026/'+name,data_resource(name).read_bytes())
-    code="import sys; sys.path.insert(0,sys.argv[1]); from emcd_sim.elastic_propagation.adaptive_factors import adaptive_factor; print(adaptive_factor(28,0)); assert not any(n in sys.modules for n in ('h5py','scipy','sympy','adaptive_dirac_pade_scattering_factor_2026'))"
-    result=subprocess.run([sys.executable,'-c',code,str(archive)],cwd=tmp_path,capture_output=True,text=True,check=True)
+    code="""
+import sys, zipimport
+sys.path.insert(0,sys.argv[1])
+from emcd_sim.elastic_propagation import adaptive_factors
+assert isinstance(adaptive_factors.__loader__,zipimport.zipimporter)
+print(adaptive_factors.adaptive_factor(28,0))
+assert not any(n in sys.modules for n in ('h5py','scipy','sympy','adaptive_dirac_pade_scattering_factor_2026'))
+"""
+    result=subprocess.run([sys.executable,'-c',code,str(archive)],cwd=tmp_path,capture_output=True,text=True,timeout=60)
+    assert result.returncode==0,result.stderr
     assert float(result.stdout)>0
 
 
