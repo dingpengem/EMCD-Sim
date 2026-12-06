@@ -2,6 +2,7 @@
   "changes": {
     "examples/compare_voltage.py": "examples/compare_voltage.py",
     "examples/ni_elastic_convergence.py": "examples/ni_elastic_convergence.py",
+    "packaging/build_windows.ps1": "packaging/build_windows.ps1",
     "packaging/emcd_gui.spec": "packaging/emcd_gui.spec",
     "packaging/native_acceptance.py": "packaging/native_acceptance.py",
     "pyproject.toml": "pyproject.toml",
@@ -212,6 +213,7 @@
     "tests/test_unit_labels.py": "tests/test_unit_labels.py",
     "tests/test_v060_presentation.py": "tests/test_v060_presentation.py",
     "tests/test_v070_metadata.py": "tests/test_v070_metadata.py",
+    "tests/test_windows_build_metadata.py": "tests/test_windows_build_metadata.py",
     "tests/test_xmcd_effective_mdff.py": "tests/test_xmcd_effective_mdff.py",
     "tests/test_xmcd_postedge_normalization.py": null,
     "tests/test_xmcd_reversal.py": "tests/test_xmcd_reversal.py",
@@ -245,9 +247,13 @@
       "mode": "canonical",
       "sha256": "a154a1d4000ee606e188d02614da1ef576e3e6a3ac2fe8e4a56106edb9e1bd1e"
     },
+    "packaging/build_windows.ps1": {
+      "mode": "canonical",
+      "sha256": "8a9085cbb463f2ea049ec9f482388dcd3afadd45cef09b934a7944f27da555f6"
+    },
     "packaging/emcd_gui.spec": {
       "mode": "canonical",
-      "sha256": "12ff45793f2213b058f732a6ecea5acb94ef12b93413d5b293299bd102935abc"
+      "sha256": "68090bf9a5ca793100e022135c2717593abab31bbbac868d8a3f2d40239450b1"
     },
     "packaging/native_acceptance.py": {
       "mode": "canonical",
@@ -1081,6 +1087,10 @@
       "mode": "canonical",
       "sha256": "e91a3ed76007cd7226d76f81299a26f1e43d532d394334db9900773b06f4168e"
     },
+    "tests/test_windows_build_metadata.py": {
+      "mode": "canonical",
+      "sha256": "0cf37be0797910f65c09716582b322d43b857e907be37f57e3988175abe8e394"
+    },
     "tests/test_xmcd_effective_mdff.py": {
       "mode": "canonical",
       "sha256": "d840fc46deb4fef5a3fcc70a094065223e6056b4d2fa61fa8320d18b15d6cb33"
@@ -1107,7 +1117,7 @@
     }
   },
   "parent": "d3d35302a247beab166ab1fe4da40c9bac61fe15",
-  "prior_sha256": "7cc3381c16d0667ae0d353653b8aac37dc6771bdedeaf4ae9f5b3ca7b99a68b5",
-  "reviewed_commit": "45338bc63129a9d7ce90c33c41ef18e512d5ec7b",
+  "prior_sha256": "1a11d7258804a4bf5ba4e5b8b67733162122bfd8d0705b9dc34aa76404fa8689",
+  "reviewed_commit": "e2b552c3fc483b9260034328b361bf703dbbe51e",
   "schema": 1
 }
