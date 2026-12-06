@@ -7,9 +7,9 @@ import json
 from pathlib import PurePosixPath
 import zipfile
 
-MANIFEST = 'tests/fixtures/physics_core_current_v3.json'
-ARCHIVE = 'tests/fixtures/physics_core_prior_v2.zip'
-MANIFEST_SHA256 = '4a3d2ecfe10d1daa394c7307b47b7ef3d4e6acfa4d2be7a93eb80a83b07c9c84'
+MANIFEST = 'tests/fixtures/physics_core_current_v4.json'
+ARCHIVE = 'tests/fixtures/physics_core_prior_v3.zip'
+MANIFEST_SHA256 = 'b894f15f4bf4e46c4a66fe24b9182116d9f3d754e74d9ca9503778edb6687804'
 BASE = 'd3d35302a247beab166ab1fe4da40c9bac61fe15'
 _prior = ContextVar('reviewed_physics_core_prior', default=None)
 
