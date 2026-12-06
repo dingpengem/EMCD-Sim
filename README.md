@@ -2,6 +2,8 @@
 
 Research software for electron magnetic circular dichroism (EMCD), core-loss EELS and dynamical electron diffraction in transmission electron microscopy. Developed by Ding Peng; distributed under the MIT License.
 
+For calculations from a terminal, the [CLI tutorial](docs/CLI.md) covers installation from `main`, a bcc Fe example, and thickness and mistilt sweeps.
+
 ## Download — Research Beta
 
 | Platform | Version and package | Installation | First calculation | Release notes |
@@ -95,15 +97,16 @@ See the [Windows report and matched comparison](docs/WINDOWS_SC_DC_RESOURCE_BENC
 
 The [Windows Quick Start](docs/QUICK_START.md) covers the packaged, verified 243-energy/97×97 Ni example. [Complete Tutorial](docs/TUTORIAL.md) includes Local groups and exclusions. Also see [macOS Quick Start](docs/QUICK_START_MACOS.md), [User Guide](docs/USER_GUIDE.md), [MDFF workflows](docs/MDFF_WORKFLOWS.md) and [documentation index](docs/INDEX.md).
 
-### Development CLI
+### Command-line quick start
 
-Install the command from this source branch using the [CLI tutorial](docs/CLI.md), then run the bundled Fe example from the checkout:
+From the root of a `main` checkout, use an activated Python 3.11 environment to install the headless CLI and run Fe [017] at 20 nm.
 
 ```sh
+python -m pip install .
 emcd-sim run examples/cli/fe-017/input.yaml --thickness-nm 20 --output fe-017-20nm
 ```
 
-This headless CLI is a development feature of the source branch, separate from the published Windows and macOS beta.3 desktop downloads above.
+The run writes a GUI-readable `fe-017-20nm/project.json`. Choose a fresh output directory for each run. See the [CLI tutorial](docs/CLI.md) for the expected Fe L₃/L₂ signals and for exporting a saved multisite calculation to portable YAML.
 
 ## Scientific References
 

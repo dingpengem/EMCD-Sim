@@ -1,30 +1,56 @@
-# EMCD-Sim development CLI
+# EMCD-Sim command-line tutorial
 
 Use the headless command to replay one saved calculation, run a standalone
 YAML input, or export a saved multisite calculation as portable input files.
-This tutorial installs from the development source branch. The published
-Windows and macOS beta.3 downloads are separate desktop builds.
+The CLI is included in the repository's `main` branch. The Windows and macOS
+beta.3 downloads on the homepage provide the desktop application.
 
 ## Install in a clean environment
 
-Use Python 3.11 and Git. Run the following from a new working directory outside
-the source tree. Keep this directory as your working directory for the tutorial.
+Use Git and Python 3.11. Start in a new working directory and keep it as the
+working directory for the tutorial. The commands below create `EMCD-Sim/`
+and its sibling `.venv/`.
 
 ```sh
-git clone --branch feat/saved-project-cli https://github.com/dingpengem/EMCD-Sim.git
-python -m venv .venv
+git clone --branch main https://github.com/dingpengem/EMCD-Sim.git
 ```
 
-Activate `.venv` with `. ./.venv/Scripts/Activate.ps1` in PowerShell or
-`source .venv/bin/activate` in a macOS/Linux shell. Then run the clean,
-non-editable install:
+Create and activate the environment on macOS or Linux with Bash.
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows, use PowerShell and the Python launcher.
+
+```powershell
+py -3.11 -m venv .venv
+. .\.venv\Scripts\Activate.ps1
+```
+
+With the environment active, install the CLI and check both commands.
 
 ```sh
 python -m pip install ./EMCD-Sim
-emcd-sim --help
+emcd-sim run --help
+emcd-sim export-input --help
 ```
 
 This install needs neither the desktop app nor Qt.
+
+### Update an existing installation
+
+If you already have a clone, use `git worktree list` inside it to locate the
+checkout marked `[main]`. From that checkout, pull the latest source and
+reinstall it in your active CLI environment.
+
+```sh
+git pull --ff-only origin main
+python -m pip install .
+```
+
+The examples below use paths relative to the **parent** of the checkout.
 
 ## Run the 20 nm bcc Fe example
 
@@ -94,6 +120,40 @@ adds the offsets once. The saved settings contain the effective tilt, and
 `replay_overrides.mistilt_mrad` records the reference, offsets, effective
 tilt, and target excitation error `s_g` in inverse angstroms. Replaying the
 output without overrides uses its already-effective tilt.
+
+### Sweep thickness and transverse mistilt
+
+This four-run example combines 20 and 40 nm with y offsets of 0 and +15 mrad,
+all from the same Fe YAML. Choose a fresh parent directory when repeating it.
+
+**Bash (macOS, Linux, or WSL)**
+
+```bash
+(
+  set -e
+  out=./fe-sweep
+  mkdir "$out"
+  for nm in 20 40; do
+    for y in 0 15; do
+      emcd-sim run ./EMCD-Sim/examples/cli/fe-017/input.yaml \
+        --thickness-nm "$nm" --mistilt-y-mrad "$y" --output "$out/t${nm}_y${y}"
+    done
+  done
+)
+```
+
+**Windows PowerShell**
+
+```powershell
+$out = New-Item -ItemType Directory -Path ./fe-sweep -ErrorAction Stop
+foreach ($nm in 20, 40) {
+    foreach ($y in 0, 15) {
+        $dest = Join-Path $out.FullName "t${nm}_y${y}"
+        emcd-sim run ./EMCD-Sim/examples/cli/fe-017/input.yaml --thickness-nm $nm --mistilt-y-mrad $y --output $dest
+        if ($LASTEXITCODE -ne 0) { throw "Calculation failed at $nm nm, y = $y mrad" }
+    }
+}
+```
 
 ## Write a YAML recipe
 
