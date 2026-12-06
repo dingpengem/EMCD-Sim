@@ -1,5 +1,6 @@
 {
   "changes": {
+    ".github/workflows/tests.yml": ".github/workflows/tests.yml",
     "examples/compare_voltage.py": "examples/compare_voltage.py",
     "examples/ni_elastic_convergence.py": "examples/ni_elastic_convergence.py",
     "packaging/build_windows.ps1": "packaging/build_windows.ps1",
@@ -223,6 +224,10 @@
     "tests/unified_elastic_cases.py": "tests/unified_elastic_cases.py"
   },
   "files": {
+    ".github/workflows/tests.yml": {
+      "mode": "canonical",
+      "sha256": "0d0d0e00f5fa661f6a780eca7021eabed30e7bee0e3616dd0e7ddfbbd2e2eeeb"
+    },
     "benchmarks/ni_geometry.py": {
       "mode": "canonical",
       "sha256": "884e5fa35d9dbc06ee36d4e32bccef15fd727b41b4730634ab6a1186e0605000"
@@ -1117,7 +1122,7 @@
     }
   },
   "parent": "d3d35302a247beab166ab1fe4da40c9bac61fe15",
-  "prior_sha256": "1a11d7258804a4bf5ba4e5b8b67733162122bfd8d0705b9dc34aa76404fa8689",
-  "reviewed_commit": "e2b552c3fc483b9260034328b361bf703dbbe51e",
+  "prior_sha256": "9365b56a3225185c0cd17ed287b19c9a78354c9d2c9ca206c80dd0b7fd469ba7",
+  "reviewed_commit": "08901431411f71db55976ba6cb2723202b47308f",
   "schema": 1
 }
