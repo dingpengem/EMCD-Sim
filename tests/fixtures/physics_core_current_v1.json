@@ -402,7 +402,7 @@
     },
     "src/emcd_sim/acceptance/desktop_acceptance.py": {
       "mode": "canonical",
-      "sha256": "40da2d32f51ed10c919962bba28a6703d4046797d464e42c99fc5fb0100fccf0"
+      "sha256": "02325e8fd3b00882b4d255ec1804575cf8286c9d56f4a58198aebbeec65cd4b8"
     },
     "src/emcd_sim/acceptance/parallel_acceptance.py": {
       "mode": "canonical",
@@ -1123,6 +1123,6 @@
   },
   "parent": "d3d35302a247beab166ab1fe4da40c9bac61fe15",
   "prior_sha256": "9365b56a3225185c0cd17ed287b19c9a78354c9d2c9ca206c80dd0b7fd469ba7",
-  "reviewed_commit": "08901431411f71db55976ba6cb2723202b47308f",
+  "reviewed_commit": "ad63248071434369e0ee872fb435e05476c7e2c1",
   "schema": 1
 }
