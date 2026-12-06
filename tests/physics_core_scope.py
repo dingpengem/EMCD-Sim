@@ -9,7 +9,7 @@ import zipfile
 
 MANIFEST = 'tests/fixtures/physics_core_current_v1.json'
 ARCHIVE = 'tests/fixtures/physics_core_prior_v1.zip'
-MANIFEST_SHA256 = '55180118a187674d997ca746915cb36dd1a93130c6127dad8b330365cce8788c'
+MANIFEST_SHA256 = 'a5aa657c52333c42b30d1c6233a7f15c07e51c17383372a8d018c29d223c6e25'
 BASE = 'd3d35302a247beab166ab1fe4da40c9bac61fe15'
 _prior = ContextVar('reviewed_physics_core_prior', default=None)
 

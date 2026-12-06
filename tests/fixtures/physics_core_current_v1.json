@@ -1059,7 +1059,7 @@
     },
     "tests/test_unified_elastic_acceptance.py": {
       "mode": "canonical",
-      "sha256": "248231e508bcde06d020a005d40c6653c741eb101f99eed0bff99dd9309aef82"
+      "sha256": "60ff68bbf57935f0eabe0fa20824234576e3d75f37545ae2f7819c1a7a7d3379"
     },
     "tests/test_unified_mdff_providers.py": {
       "mode": "canonical",
@@ -1108,6 +1108,6 @@
   },
   "parent": "d3d35302a247beab166ab1fe4da40c9bac61fe15",
   "prior_sha256": "7cc3381c16d0667ae0d353653b8aac37dc6771bdedeaf4ae9f5b3ca7b99a68b5",
-  "reviewed_commit": "c465a06f81e6176eb3b395532fb4b8a69a2946d1",
+  "reviewed_commit": "45338bc63129a9d7ce90c33c41ef18e512d5ec7b",
   "schema": 1
 }
