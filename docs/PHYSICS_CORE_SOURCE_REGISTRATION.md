@@ -20,6 +20,10 @@ The classifications behind those entries are:
 | CLI and test infrastructure | Intentional installed replay, override and export routes, tutorial input, and live test adapters. Frozen release docs and historical MDFF fixtures retain their original identities. |
 | Windows spec and acceptance | The adaptive-factor provenance import moved to its elastic-propagation module. Acceptance imports are discoverable by PyInstaller through the launcher and desktop entry point. The CLI guide and three Fe inputs are copied only as documentation, correcting dangling links. The workflow also exposed an obsolete label import before PyInstaller. The builder and spec now read metadata directly from the headless provenance module. No solver coefficients, runtime DLL policy, or published release assets changed. |
 
+The first cross-platform draft runs reached the 25-minute limit during the
+full suite. The CI budget is now 120 minutes. The pytest command and collected
+checks are unchanged.
+
 The archive contains the previous bytes needed by the old review and offline
 mutation checks. Its members come from the frozen Git revision. The active
 identities come from the separate reviewed Git commit named in the new
