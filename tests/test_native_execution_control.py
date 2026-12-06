@@ -5,6 +5,11 @@ from dataclasses import replace
 import pytest
 from emcd_sim.cancellation import Cancelled,check_cancelled
 from emcd_sim import parallel_resources as resources
+from emcd_sim import hardware_resources
+
+
+def detector_workers():
+    return min(4, hardware_resources.cpu_capacity()['logical_processors'])
 from emcd_sim.elastic_propagation.dispatch import map_detector_batches
 from emcd_sim.crystal_geometry.structure import Settings
 from emcd_sim.forward_settings import NiForwardSettings
@@ -12,12 +17,14 @@ from emcd_sim.forward_settings import NiForwardSettings
 
 def test_real_runtimes_limit_and_restore_without_environment_overrides():
     before=resources.native_backend_info()
-    assert len(before['runtimes'])>=2
+    # NumPy and SciPy may share one Accelerate runtime. Exercise every
+    # discovered library; multiple independent runtimes are covered below.
+    assert before['runtimes'] and before['automatic_thread_control']
     with resources.calculation_blas_guard():
         during=resources.native_backend_info()
         assert all(row['threads']==1 for row in during['runtimes'])
         observed=map_detector_batches(lambda batch,cancelled:resources.native_backend_info()['runtimes'],
-                                      range(4),4,'bloch',lambda:False)
+                                      range(4),detector_workers(),'bloch',lambda:False)
         assert all(row['threads']==1 for rows in observed for row in rows)
     assert resources.native_backend_info()['runtimes']==before['runtimes']
 
@@ -75,6 +82,8 @@ def test_memory_admission_still_rejects_without_reducing_manual_workers(monkeypa
 
 
 def test_completion_progress_does_not_wait_for_first_batch_and_keeps_order():
+    if detector_workers()<2:
+        pytest.skip('Completion-order test requires two available CPUs')
     release=threading.Event();progress=[];diagnostics={}
     def response(batch,cancelled):
         if batch==0:assert release.wait(2)
@@ -82,7 +91,7 @@ def test_completion_progress_does_not_wait_for_first_batch_and_keeps_order():
     def notify(done,total):
         progress.append((done,total))
         if done:release.set()
-    result=map_detector_batches(response,range(4),4,'fft-multislice',lambda:False,
+    result=map_detector_batches(response,range(4),detector_workers(),'fft-multislice',lambda:False,
                                 diagnostics=diagnostics,progress=notify)
     assert result==[0,1,4,9] and progress[0]==(0,4) and progress[-1]==(4,4)
     assert diagnostics['active_tasks_after_join']==0
@@ -99,7 +108,20 @@ def test_cancel_error_joins_workers_restores_limits_and_allows_next_run(failure)
             check_cancelled(cancelled)
             stop.wait(.01)
     with pytest.raises(Cancelled if failure=='cancel' else ValueError):
-        map_detector_batches(response,range(8),4,'bloch',stop.is_set,diagnostics=diagnostics)
+        map_detector_batches(response,range(8),detector_workers(),'bloch',stop.is_set,diagnostics=diagnostics)
     assert diagnostics['active_tasks_after_join']==0
     assert resources.native_backend_info()['runtimes']==before
-    assert map_detector_batches(lambda b,c:b,range(4),4,'bloch',lambda:False)==list(range(4))
+    assert map_detector_batches(lambda b,c:b,range(4),detector_workers(),'bloch',lambda:False)==list(range(4))
+
+
+def test_three_cpu_capacity_rejects_four_workers_without_dispatch(monkeypatch):
+    from emcd_sim import hardware_resources
+    monkeypatch.setattr(hardware_resources,'cpu_capacity',lambda:dict(logical_processors=3))
+    called=[]
+    def response(batch,cancelled):
+        called.append(batch)
+        return batch
+    with pytest.raises(ValueError,match='current process CPU capacity'):
+        map_detector_batches(response,range(4),4,'bloch',lambda:False)
+    assert called==[]
+    assert map_detector_batches(response,range(3),3,'bloch',lambda:False)==[0,1,2]

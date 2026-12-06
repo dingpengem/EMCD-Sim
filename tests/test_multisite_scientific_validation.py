@@ -242,8 +242,8 @@ def test_bcc_cr_independent_events_and_symmetry(tmp_path, method, channel, unequ
     expected_spectra = {key: sum(g.multiplicity*result['groups'][g.group_id]['spectra'][key]
                        for g in sites.groups)/2 for key in RAW_KEYS+PARITY_KEYS}
     for key, expected in expected_spectra.items():
-        if method=='bloch' and channel=='double' and unequal and key in ('M_A','M_B','D_mag'):
-            # The two positive pixel/group reductions commute only in exact
+        if unequal and (method=='fft-multislice' or channel=='double') and key in ('M_A','M_B','D_mag'):
+            # FFT and Bloch double-channeling pixel/group reductions commute only in exact
             # arithmetic. Zero-weight terms are exact, so count their nonzero
             # support, and scale by parent intensities rather than weak M.
             budget=gamma(2*int(support.sum())+2*len(sites.groups)+10)

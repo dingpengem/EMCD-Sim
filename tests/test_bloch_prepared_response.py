@@ -61,6 +61,8 @@ def test_pixel_batches_reuse_reference_and_reject_wrong_energy(elastic,monkeypat
 
 @pytest.mark.parametrize('workers',[1,2,4])
 def test_executor_records_actual_shared_process_activity(workers):
+    from emcd_sim.hardware_resources import cpu_capacity
+    workers=min(workers,cpu_capacity()['logical_processors'])
     barrier=threading.Barrier(workers)
     details={}
     def task(i,cancelled):
