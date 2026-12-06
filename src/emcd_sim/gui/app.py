@@ -589,9 +589,44 @@ class MainWindow(ProjectWorkspace,CalculationControls,QtWidgets.QMainWindow):
 
 
 def add_about_menu(window):
-    from emcd_sim.provenance import LABEL, build_info
+    from emcd_sim.provenance import build_info
+
+    def show_about():
+        info = build_info()
+        dialog = QtWidgets.QDialog(window)
+        dialog.setWindowTitle('About EMCD-Sim')
+        layout = QtWidgets.QVBoxLayout(dialog)
+
+        summary = QtWidgets.QLabel(f"EMCD-Sim {info['display_version']}\nSource commit {info['commit']}")
+        summary.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        summary.setWordWrap(True)
+        summary.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
+        summary_policy = summary.sizePolicy()
+        summary_policy.setHorizontalPolicy(QtWidgets.QSizePolicy.Policy.Ignored)
+        summary.setSizePolicy(summary_policy)
+        layout.addWidget(summary)
+
+        details = QtWidgets.QPlainTextEdit(json.dumps(info, indent=2))
+        details.setAccessibleName('Complete build information')
+        details.setReadOnly(True)
+        details.setLineWrapMode(QtWidgets.QPlainTextEdit.LineWrapMode.NoWrap)
+        details.setSizePolicy(QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Ignored)
+        layout.addWidget(details, 1)
+
+        buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Ok)
+        buttons.accepted.connect(dialog.accept)
+        layout.addWidget(buttons)
+
+        # Qt reports logical pixels. Leave room for the native window frame.
+        area = window.screen().availableGeometry().adjusted(16, 32, -16, -16)
+        dialog.setMaximumSize(area.size())
+        dialog.resize(min(760, area.width()), min(600, area.height()))
+        dialog.move(area.center() - dialog.rect().center())
+        dialog.exec()
+        dialog.deleteLater()
+
     action=window.menuBar().addMenu('Help').addAction('About / build')
-    action.triggered.connect(lambda:QtWidgets.QMessageBox.information(window,LABEL,json.dumps(build_info(),indent=2)))
+    action.triggered.connect(show_about)
     return action
 
 

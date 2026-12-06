@@ -97,14 +97,25 @@ def run(output, orientation='017'):
                                     logical_dpi=w.screen().logicalDotsPerInch(),
                                     device_pixel_ratio=w.devicePixelRatioF())
             def dismiss_about():
-                box = app.activeModalWidget()
-                if not isinstance(box, QtWidgets.QMessageBox):
+                dialog = app.activeModalWidget()
+                if not isinstance(dialog, QtWidgets.QDialog):
                     fail('About dialog did not open'); return
-                assert info['application_version'] in box.text()
-                assert info['display_version'] in box.text()
-                assert info['physics_convention'] in box.text()
-                report['about_verified'] = True
-                box.accept()
+                try:
+                    summary = dialog.findChild(QtWidgets.QLabel)
+                    details = dialog.findChild(QtWidgets.QPlainTextEdit)
+                    buttons = dialog.findChild(QtWidgets.QDialogButtonBox)
+                    ok = buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Ok)
+                    assert info['display_version'] in summary.text()
+                    assert info['commit'] in summary.text()
+                    assert details.isReadOnly() and details.toPlainText() == json.dumps(info, indent=2)
+                    assert w.screen().availableGeometry().contains(dialog.frameGeometry())
+                    assert ok.isVisible() and ok.isEnabled() and not details.isAncestorOf(ok)
+                    ok.click()
+                    assert not dialog.isVisible()
+                    report['about_verified'] = True
+                except Exception as exc:
+                    dialog.reject()
+                    fail(exc)
             QtCore.QTimer.singleShot(150, dismiss_about)
             about.trigger()
             w.resize(1280, 720)
