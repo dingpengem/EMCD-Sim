@@ -5,39 +5,49 @@ YAML input, or export a saved multisite calculation as portable input files.
 The CLI is included in the repository's `main` branch. The Windows and macOS
 beta.3 downloads on the homepage provide the desktop application.
 
-## Install in a clean environment
+## Install from `main` in a clean environment
 
-Use Git and Python 3.11. Start in a new working directory and keep it as the
-working directory for the tutorial. The commands below create `EMCD-Sim/`
-and its sibling `.venv/`.
+Use Git and Python 3.11. The following commands create a new `emcd-tutorial/`
+parent containing the checkout, environment and output folders. Keep that parent
+as your working directory for **all** examples below. Choose another unused
+parent name if it already exists.
 
-```sh
-git clone --branch main https://github.com/dingpengem/EMCD-Sim.git
-```
-
-Create and activate the environment on macOS or Linux with Bash.
+**Bash — macOS or Linux**
 
 ```bash
+mkdir emcd-tutorial
+cd emcd-tutorial
+git clone --branch main https://github.com/dingpengem/EMCD-Sim.git
 python3.11 -m venv .venv
 source .venv/bin/activate
+python -m pip install ./EMCD-Sim
+mkdir results
 ```
 
-On Windows, use PowerShell and the Python launcher.
+**Windows PowerShell**
 
 ```powershell
+New-Item -ItemType Directory -Path emcd-tutorial -ErrorAction Stop
+Set-Location emcd-tutorial
+git clone --branch main https://github.com/dingpengem/EMCD-Sim.git
 py -3.11 -m venv .venv
 . .\.venv\Scripts\Activate.ps1
+python -m pip install ./EMCD-Sim
+New-Item -ItemType Directory -Path results -ErrorAction Stop
 ```
 
-With the environment active, install the CLI and check both commands.
+With the environment active, verify the commands and record the installed
+checkout's revision:
 
 ```sh
-python -m pip install ./EMCD-Sim
 emcd-sim run --help
 emcd-sim export-input --help
+git -C ./EMCD-Sim rev-parse HEAD
 ```
 
-This install needs neither the desktop app nor Qt.
+The headless installation needs neither Qt nor the desktop app. GitHub's source
+ZIP can also be extracted and installed with `python -m pip install ./EMCD-Sim-main`,
+but it does not include Git history. A source ZIP is not a desktop application.
 
 ### Update an existing installation
 
@@ -50,6 +60,8 @@ git pull --ff-only origin main
 python -m pip install .
 ```
 
+Return to the tutorial parent directory before using the paths below.
+
 The examples below use paths relative to the **parent** of the checkout.
 
 ## Run the 20 nm bcc Fe example
@@ -60,7 +72,7 @@ The repository includes the [YAML input](../examples/cli/fe-017/input.yaml),
 You do not need a saved project or a result archive.
 
 ```sh
-emcd-sim run ./EMCD-Sim/examples/cli/fe-017/input.yaml --thickness-nm 20 --output ./fe-017-20nm
+emcd-sim run ./EMCD-Sim/examples/cli/fe-017/input.yaml --thickness-nm 20 --output ./results/fe-017-20nm
 ```
 
 The case uses [017] at exact (200) Bragg excitation, 300 kV, and Bloch-wave
@@ -72,7 +84,7 @@ intended for scans over other energies.
 Read the signed A/B percentages from the saved spectrum:
 
 ```sh
-python -c "import numpy as np; r=np.load('fe-017-20nm/virtual_detector_eels.npz'); print('\n'.join(f'{e:.3f} eV  {c:+.6f}%' for e,c in zip(r['bloch__energy_ev'],r['bloch__prb_relative_dichroism_percent'])))"
+python -c "import numpy as np; r=np.load('results/fe-017-20nm/virtual_detector_eels.npz'); print('\n'.join(f'{e:.3f} eV  {c:+.6f}%' for e,c in zip(r['bloch__energy_ev'],r['bloch__prb_relative_dichroism_percent'])))"
 ```
 
 | Edge | Energy (eV) | Signed EMCD |
@@ -83,18 +95,18 @@ python -c "import numpy as np; r=np.load('fe-017-20nm/virtual_detector_eels.npz'
 The signed percentage is `100 × (I_A − I_B) / (I_A + I_B)` at each selected
 energy, using the recorded +M detector intensities. It is not an integrated
 edge ratio. Use a new directory for each run. EMCD-Sim can reopen the saved
-result from `fe-017-20nm/project.json`.
+result from `results/fe-017-20nm/project.json`.
 
 ## Replay a saved calculation
 
-For this and the following sections, replace `path/to/calculation/project.json`
-with a result you have already saved. A collection's top-level `project.json`
+The first command below replays the Fe calculation just created. For other
+cases, supply an individual saved calculation's `project.json`. A collection's top-level `project.json`
 lists the calculations. Use the manifest under `calculations/<id>/project.json`
 or the manifest of a standalone saved result. A configuration without a
 saved calculation cannot be replayed.
 
 ```sh
-emcd-sim run path/to/calculation/project.json --output ./replayed-run
+emcd-sim run ./results/fe-017-20nm/project.json --output ./results/fe-replayed
 ```
 
 The command performs a fresh calculation on the recorded structure, source
@@ -106,7 +118,7 @@ declared external inputs intact. The command never overwrites an output.
 ## Override thickness or mistilt
 
 ```sh
-emcd-sim run ./EMCD-Sim/examples/cli/fe-017/input.yaml --thickness-nm 20 --mistilt-y-mrad 2.5 --output ./fe-017-offset
+emcd-sim run ./EMCD-Sim/examples/cli/fe-017/input.yaml --thickness-nm 20 --mistilt-x-mrad -2.5 --mistilt-y-mrad 2.5 --output ./results/fe-017-offset
 ```
 
 `--thickness-nm` accepts 0.1 to 1000 nm inclusive, the same range as the
@@ -131,7 +143,7 @@ all from the same Fe YAML. Choose a fresh parent directory when repeating it.
 ```bash
 (
   set -e
-  out=./fe-sweep
+  out=./results/fe-sweep
   mkdir "$out"
   for nm in 20 40; do
     for y in 0 15; do
@@ -145,7 +157,7 @@ all from the same Fe YAML. Choose a fresh parent directory when repeating it.
 **Windows PowerShell**
 
 ```powershell
-$out = New-Item -ItemType Directory -Path ./fe-sweep -ErrorAction Stop
+$out = New-Item -ItemType Directory -Path ./results/fe-sweep -ErrorAction Stop
 foreach ($nm in 20, 40) {
     foreach ($y in 0, 15) {
         $dest = Join-Path $out.FullName "t${nm}_y${y}"
@@ -183,17 +195,20 @@ optional. `exact_bragg` adjusts tilt x while keeping the reference y tilt
 before adding any CLI mistilt.
 
 ```sh
-emcd-sim run ./recipe.yaml --mistilt-x-mrad -2.5 --mistilt-y-mrad 15 --output ./recipe-offset
+emcd-sim run ./recipe.yaml --mistilt-x-mrad -2.5 --mistilt-y-mrad 15 --output ./results/recipe-offset
 ```
 
 ## Export a standalone multisite calculation
 
 ```sh
-emcd-sim export-input path/to/calculation/project.json --output ./multisite-inputs
-emcd-sim run ./multisite-inputs/input.yaml --thickness-nm 20 --output ./multisite-20nm
+emcd-sim export-input path/to/calculation/project.json --output ./results/multisite-inputs
+emcd-sim run ./results/multisite-inputs/input.yaml --thickness-nm 20 --output ./results/multisite-20nm
 ```
 
-Pass an individual, rerunnable multisite calculation and choose a new
+Replace `path/to/calculation/project.json` with an individual rerunnable
+multisite calculation saved by the desktop app, such as a Fe(A)/Fe(B) Local
+site-group run. The uniform Fe example above is a standalone XMCD calculation;
+use a multisite result to exercise group-preserving export. Choose a new
 folder. Copy the whole exported folder when moving the case. The export
 includes `input.yaml`, a crystal file, and the distinct MDFF source files.
 It keeps the CIF when it reproduces the saved structure and atom order,

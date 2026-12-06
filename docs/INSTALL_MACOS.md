@@ -4,6 +4,11 @@ EMCD-Sim is a desktop application. You do not need programming experience, Termi
 
 Use the published **v0.9.0-beta.3-macos-arm64.1** Research Beta on the [official releases page](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.3-macos-arm64.1). Download the macOS application ZIP from its **Assets** list. Do not download a Windows ZIP or GitHub's **Source code** ZIP as a Mac application. After installing, follow the [normal Ni spectrum + 97×97 momentum-map Quick Start](QUICK_START_MACOS.md). The smaller two-energy example below is retained only as an optional packaged diagnostic.
 
+Published application: [EMCD-Sim-v0.9.0-beta.3-macos-arm64.zip](https://github.com/dingpengem/EMCD-Sim/releases/download/v0.9.0-beta.3-macos-arm64.1/EMCD-Sim-v0.9.0-beta.3-macos-arm64.zip).
+Embedded source: `05eb7b372003f177e03e65846e720260b7d3ad9c`.
+SHA-256: `f5f752a16e524a0baf1684d0141dbd38e7772e2cf389f2111a72fc5e1da98180`.
+The merged refactor and CLI are available from `main`; [install the CLI separately](CLI.md).
+
 ## 1. Check your Mac
 
 1. Click the **Apple menu  → About This Mac**.
