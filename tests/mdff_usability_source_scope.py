@@ -32,6 +32,7 @@ BOOTSTRAP=INTEGRATIONS+('tests/mdff_usability_source_scope.py','tests/mdff_workf
 TRUST_ROOTS=('tests/mdff_usability_source_scope.py',MANIFEST_PATH,ARCHIVE_PATH)
 READABILITY_PATH='tests/fixtures/physics_readability_current_v1.json'
 READABILITY_SHA256='b72be6a8d18513054a134f0d1eb286f61cbf94bbbcd4bc0ee91f1b10004ce3b1'
+RELEASE_README='README.md'
 READABILITY_RENAMES={
  'src/emcd_sim/gui/channeling.py':'src/emcd_sim/channeling.py',
  'src/emcd_sim/gui/propagation.py':'src/emcd_sim/propagation.py',
@@ -184,11 +185,14 @@ def current_sources(parent_sources,overrides=None,*,prefix='Unreviewed current s
     current,previous=readability_scope(overrides,historical=scope)
     boundary=ROOT.resolve()
     old_paths=set(scope['protected'])|set(ACCEPTED_PATHS)|set(BOOTSTRAP)
-    allowed=(old_paths-set(READABILITY_RENAMES))|set(current['files'])|{READABILITY_PATH}
+    # The release README is checked against the exact Git revision in
+    # test_release_readme.py. Current documentation has behavioral checks of its own.
+    live_files={path:entry for path,entry in current['files'].items() if path!=RELEASE_README}
+    allowed=((old_paths-set(READABILITY_RENAMES))|set(live_files)|{READABILITY_PATH})-{RELEASE_README}
     for path in overrides or {}:
         safe_name(path)
         assert path in allowed,'Unregistered source override: '+path
-    for path,entry in current['files'].items():
+    for path,entry in live_files.items():
         raw=read(ROOT,path,overrides,resolved_root=boundary)
         assert digest(raw,entry['mode'])==entry['sha256'],prefix+path
     # Authenticate current bytes first. Only then use unchanged registered
@@ -222,7 +226,8 @@ def current_sources(parent_sources,overrides=None,*,prefix='Unreviewed current s
     expected.update({path:entry['canonical_sha256'] for path,entry in scope['candidate'].items()})
     expected.update({path:entry['canonical_sha256'] for path,entry in scope['bootstrap_hashes'].items() if entry['mode']=='canonical'})
     for path in READABILITY_RENAMES:expected.pop(path,None)
-    expected.update({path:entry['sha256'] for path,entry in current['files'].items()})
+    expected.pop(RELEASE_README,None)
+    expected.update({path:entry['sha256'] for path,entry in live_files.items()})
     return expected
 
 

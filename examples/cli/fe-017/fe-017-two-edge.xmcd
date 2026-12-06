@@ -1,0 +1,6 @@
+# Selected native bcc Fe WIEN2k samples for the 20 nm CLI tutorial.
+# 688.766 eV retains the source-wide XAS normalization and is not an output energy.
+# ENERGY(eV) RIGHT_POL(RP) LEFT_POL(LP) XMCD XAS
+0.688766E+03     0.382587E-02     0.611757E-02    -0.229170E-02     0.994344E-02
+0.688793E+03     0.381348E-02     0.610905E-02    -0.229556E-02     0.992253E-02
+0.701166E+03     0.257709E-02     0.125069E-02     0.132640E-02     0.382778E-02

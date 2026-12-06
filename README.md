@@ -95,6 +95,16 @@ See the [Windows report and matched comparison](docs/WINDOWS_SC_DC_RESOURCE_BENC
 
 The [Windows Quick Start](docs/QUICK_START.md) covers the packaged, verified 243-energy/97×97 Ni example. [Complete Tutorial](docs/TUTORIAL.md) includes Local groups and exclusions. Also see [macOS Quick Start](docs/QUICK_START_MACOS.md), [User Guide](docs/USER_GUIDE.md), [MDFF workflows](docs/MDFF_WORKFLOWS.md) and [documentation index](docs/INDEX.md).
 
+### Development CLI
+
+Install the command from this source branch using the [CLI tutorial](docs/CLI.md), then run the bundled Fe example from the checkout:
+
+```sh
+emcd-sim run examples/cli/fe-017/input.yaml --thickness-nm 20 --output fe-017-20nm
+```
+
+This headless CLI is a development feature of the source branch, separate from the published Windows and macOS beta.3 desktop downloads above.
+
 ## Scientific References
 
 EMCD-Sim implements and integrates established scattering methods; it does not claim to originate Bloch waves, multislice, MDFF or EMCD. Key sources include [Rusz, Rubino & Schattschneider (2007)](https://doi.org/10.1103/PhysRevB.75.214425), [Negi, Idrobo & Rusz (2018)](https://doi.org/10.1038/s41598-018-22234-8), [Dwyer (2005)](https://doi.org/10.1016/j.ultramic.2005.03.005), [Lobato & Van Dyck (2014)](https://doi.org/10.1107/S205327331401643X), and the [Adaptive Dirac–Padé preprint](https://arxiv.org/abs/2608.14934v1).

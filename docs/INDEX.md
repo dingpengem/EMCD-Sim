@@ -16,6 +16,7 @@ Current developer maps: [physics and implementation](PHYSICS_CODE_MAP.md) ·
 |[macOS ARM64 Quick Start](QUICK_START_MACOS.md)|Packaged-app-validated 243-energy Ni spectrum and 97×97 momentum maps; genuine figures and measurements|
 |[macOS Quick Start acceptance](MACOS_QUICK_START_ACCEPTANCE.md)|Exact published-app identity, native automation, numerical checks and remaining limits|
 |[Quick Start](QUICK_START.md)|Small first Ni simulation, explicitly not converged research settings|
+|[Development CLI tutorial](CLI.md)|Clean install, runnable Fe example, saved-calculation replay, and portable multisite export|
 |[MDFF construction and workflows](MDFF_WORKFLOWS.md)|Current XMCD, Atomic, constant/manual spectral and imported methods; explicit selections, units/defaults, existing-input example, and normal project creation|
 |[Complete Tutorial](TUTORIAL.md)|From crystal/diffraction through MDFF, channeling and measurement definitions|
 |[User Manual](USER_GUIDE.md)|Control-by-control reference, projects, warnings and exports|

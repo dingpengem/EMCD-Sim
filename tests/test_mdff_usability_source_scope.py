@@ -26,6 +26,7 @@ def positive_gate():
     d,_=scope.load_scope()
     paths={scope.READABILITY_RENAMES.get(p,p) for p in set(d['protected'])|set(d['candidate'])|set(d['bootstrap'])}
     paths.update(scope.READABILITY_ADDED);paths.add(scope.READABILITY_PATH)
+    paths.discard(scope.RELEASE_README)
     _VALID_BYTES={p:(scope.ROOT/p).read_bytes() for p in paths}
     yield
     _VALID_BYTES=None
