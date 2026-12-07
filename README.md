@@ -8,7 +8,7 @@ These are the currently published desktop applications. Download the application
 
 | Platform | Application ZIP | Embedded source | Installation |
 | --- | --- | --- | --- |
-| Windows x64 | [EMCD-Sim-v0.9.0-beta.3-Windows.zip](https://github.com/dingpengem/EMCD-Sim/releases/download/v0.9.0-beta.3/EMCD-Sim-v0.9.0-beta.3-Windows.zip) | [`f2965cb`](https://github.com/dingpengem/EMCD-Sim/commit/f2965cbfbddb0b839c5eb4db8e1b50d2047fa4a6) | [Windows guide](docs/INSTALL_WINDOWS.md) |
+| Windows x64 | [EMCD-Sim-v0.9.0-beta.3-Windows.zip](https://github.com/dingpengem/EMCD-Sim/releases/download/v0.9.0-beta.3-main-11aa9ff/EMCD-Sim-v0.9.0-beta.3-Windows.zip) | [`11aa9ff`](https://github.com/dingpengem/EMCD-Sim/commit/11aa9ff66ee31e223056eeac1131f3b215fb8ae0) | [Windows guide](docs/INSTALL_WINDOWS.md) |
 | macOS Apple Silicon | [EMCD-Sim-v0.9.0-beta.3-macos-arm64.zip](https://github.com/dingpengem/EMCD-Sim/releases/download/v0.9.0-beta.3-macos-arm64.1/EMCD-Sim-v0.9.0-beta.3-macos-arm64.zip) | [`05eb7b3`](https://github.com/dingpengem/EMCD-Sim/commit/05eb7b372003f177e03e65846e720260b7d3ad9c) | [macOS guide](docs/INSTALL_MACOS.md) |
 
 **Extract the complete ZIP.** On Windows, keep `_internal` beside `EMCD-Sim.exe`; the EXE alone is incomplete. Windows needs the Microsoft x64 VC++ v14 runtime described in its guide. The Mac app requires Apple Silicon and macOS 15+, and is **ad-hoc signed, not Developer ID signed or notarized**. Read the platform guide before first launch.
