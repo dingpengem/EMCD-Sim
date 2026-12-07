@@ -2,14 +2,14 @@
 
 [Home](../README.md) · [Quick Start](QUICK_START.md) · [Tutorial](TUTORIAL.md) · [User Guide](USER_GUIDE.md)
 
-Published application: [EMCD-Sim-v0.9.0-beta.3-Windows.zip](https://github.com/dingpengem/EMCD-Sim/releases/download/v0.9.0-beta.3/EMCD-Sim-v0.9.0-beta.3-Windows.zip).
-Embedded source: `f2965cbfbddb0b839c5eb4db8e1b50d2047fa4a6`.
-SHA-256: `da12fff50ec062f9c1054c40cf34b0435924d3091dfd99f31e44fe6ea4c1089e`.
+Published application: [EMCD-Sim-v0.9.0-beta.3-Windows.zip](https://github.com/dingpengem/EMCD-Sim/releases/download/v0.9.0-beta.3-main-11aa9ff/EMCD-Sim-v0.9.0-beta.3-Windows.zip).
+Embedded source: `11aa9ff66ee31e223056eeac1131f3b215fb8ae0`.
+SHA-256: `1b1d7ef12c747ea6aef642f4a292702957e53d31a96eb38c63792a6757b8ba99`.
 The merged refactor and CLI are available from `main`; [install the CLI separately](CLI.md).
 
 ## Ordinary packaged use
 
-1. Open the [Windows Research Beta release](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.3). Under **Assets**, download **EMCD-Sim-v0.9.0-beta.3-Windows.zip**. GitHub's automatic Source code ZIP is not the Windows application. Earlier releases remain unchanged.
+1. Open the [Windows Research Beta release](https://github.com/dingpengem/EMCD-Sim/releases/tag/v0.9.0-beta.3-main-11aa9ff). Under **Assets**, download **EMCD-Sim-v0.9.0-beta.3-Windows.zip**. GitHub's automatic Source code ZIP is not the Windows application. Earlier releases remain unchanged.
 2. Use Windows 11 x64 and install/repair the official [Microsoft Visual C++ v14 x64 Redistributable](https://aka.ms/vc14/vc_redist.x64.exe) if needed. The tested runtime is **14.44.35211**; use a compatible current v14 runtime. This remains an external dependency: Microsoft runtime DLLs are not bundled contrary to the established redistribution policy.
 3. In File Explorer, right-click the downloaded ZIP and choose **Extract All…** into a new writable folder. Wait for extraction to finish. Keep the **complete EMCD-Sim folder** and all `_internal` contents together.
 4. Open the extracted folder and double-click **EMCD-Sim.exe**, beside `_internal`. Do not run from inside the ZIP or copy the EXE alone. Follow local SmartScreen/security policy; the research binary is not code-signed. Do not disable antivirus as a workaround.
